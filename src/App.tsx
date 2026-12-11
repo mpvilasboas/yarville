@@ -1327,8 +1327,8 @@ export function App() {
             if (prev.health < 10) {
               showToast(
                 lang === 'pt-BR'
-                  ? 'Energia insuficiente para conversar (precisa de 10%)!'
-                  : 'Not enough energy to talk (needs 10%)!'
+                  ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+                  : 'You are out of energy! Rest at home or eat something bought at the market.'
               );
               setDialogue(buildNpcDialogue(targetNpc, prev));
               return prev;
@@ -1401,8 +1401,8 @@ export function App() {
         if (saveState.health < 10) {
           showToast(
             lang === 'pt-BR'
-              ? 'Energia insuficiente para flertar (precisa de 10%)!'
-              : 'Not enough energy to flirt (needs 10%)!'
+              ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+              : 'You are out of energy! Rest at home or eat something bought at the market.'
           );
           return;
         }
@@ -1489,8 +1489,8 @@ export function App() {
     if (saveState.health < 10) {
       showToast(
         lang === 'pt-BR'
-          ? 'Energia insuficiente para conversar (precisa de 10%)!'
-          : 'Not enough energy to talk (needs 10%)!'
+          ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+          : 'You are out of energy! Rest at home or eat something bought at the market.'
       );
       return;
     }
@@ -1558,8 +1558,8 @@ export function App() {
     if (saveState.health < 10) {
       showToast(
         lang === 'pt-BR'
-          ? 'Energia insuficiente para flertar (precisa de 10%)!'
-          : 'Not enough energy to flirt (needs 10%)!'
+          ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+          : 'You are out of energy! Rest at home or eat something bought at the market.'
       );
       return;
     }

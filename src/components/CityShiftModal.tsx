@@ -125,8 +125,8 @@ export function CityShiftModal({
         {!canWork ? (
           <div className="text-xs font-bold text-[#852844] bg-[#eb7a6c]/25 border-2 border-[#852844] p-3">
             {lang === 'pt-BR'
-              ? 'Energia insuficiente! Durma na cama do seu apartamento para recuperar.'
-              : 'Not enough energy! Sleep in your apartment bed to restore energy.'}
+              ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+              : 'You are out of energy! Rest at home or eat something bought at the market.'}
           </div>
         ) : (
           <div className="flex flex-col gap-2">

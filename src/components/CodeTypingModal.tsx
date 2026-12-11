@@ -113,8 +113,8 @@ export function CodeTypingModal({
         {!canWork ? (
           <div className="p-4 bg-[#d64545]/20 border-2 border-[#d64545] text-xs font-bold text-[#7a1c1c] text-center">
             {isPt
-              ? 'Energia insuficiente! Descanse ou coma algo antes de programar.'
-              : 'Not enough energy! Rest or eat something before coding.'}
+              ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+              : 'You are out of energy! Rest at home or eat something bought at the market.'}
           </div>
         ) : (
           <>
