@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Analytics } from '@vercel/analytics/react';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
 import { AuthScreen } from './components/AuthScreen';
 import { AvatarModal } from './components/AvatarModal';
@@ -2656,7 +2655,7 @@ export function App() {
           onClose={() => setIsSuggestionOpen(false)}
         />
       )}
-      <Analytics />
+      <footer className="hidden" />
     </main>
   );
 }
