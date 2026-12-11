@@ -110,8 +110,19 @@ export function QuestHud({
 
         {expanded && (
           <div className="p-3 text-xs flex flex-col gap-2">
-            <div className="font-bold text-[#3e2226]">{pt ? pt.title : chapter.title}</div>
-            <div className="flex flex-col gap-1.5">
+            {currentChapter >= 2 ? (
+              <div className="flex items-start gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-2.5 text-[#3e2226]">
+                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#ab6527]" />
+                <div className="font-bold leading-snug">
+                  {lang === 'pt-BR'
+                    ? 'Capítulo 2 será liberado em breve!'
+                    : 'Chapter 2 will be released soon!'}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="font-bold text-[#3e2226]">{pt ? pt.title : chapter.title}</div>
+                <div className="flex flex-col gap-1.5">
               {visibleTasks.length === 0 ? (
                 <div className="font-pixel-body text-sm text-[#6b3e2e] leading-tight">
                   {lang === 'pt-BR'
@@ -174,7 +185,9 @@ export function QuestHud({
                   </span>
                 </div>
               )}
-            </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
