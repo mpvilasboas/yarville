@@ -395,6 +395,29 @@ class AmbientAudioService {
     cluck(0.11, 335, 465, 0.075);
     cluck(0.24, 290, 390, 0.14);
   }
+
+  /** Crisp mechanical keystroke sound for the office coding task */
+  playKeyClickSound(isError = false) {
+    if (this.muted) return;
+    this.unlock();
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = isError ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(isError ? 210 : 1250, now);
+    osc.frequency.exponentialRampToValueAtTime(isError ? 120 : 620, now + (isError ? 0.06 : 0.025));
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(isError ? 0.14 : 0.12, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (isError ? 0.065 : 0.028));
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + (isError ? 0.07 : 0.032));
+  }
 }
 
 export const audioService = new AmbientAudioService();

@@ -253,9 +253,10 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (screen !== 'playing') return;
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === "'") {
-        const tag = (document.activeElement as HTMLElement | null)?.tagName;
-        if (!isConsoleOpen && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        if (!isConsoleOpen) {
           e.preventDefault();
           setIsConsoleOpen(true);
         }
@@ -267,12 +268,38 @@ export function App() {
           setIsMapOpen(false);
           return;
         }
-        if (!isShopOpen && !isAvatarOpen && !isInventoryOpen && !isIntroCutsceneOpen && !isFishingOpen && !dialogue && !activeJob) {
+        if (
+          !isShopOpen &&
+          !isAvatarOpen &&
+          !isInventoryOpen &&
+          !isSuggestionOpen &&
+          !isHelpOpen &&
+          !isChapter1EndingOpen &&
+          !isCafeMenuOpen &&
+          !isIntroCutsceneOpen &&
+          !isFishingOpen &&
+          !dialogue &&
+          !activeJob
+        ) {
           setIsPauseOpen((prev) => !prev);
         }
         return;
       }
-      if (isPauseOpen || isShopOpen || isAvatarOpen || isIntroCutsceneOpen || isFishingOpen || Boolean(dialogue) || Boolean(activeJob)) return;
+      if (
+        isPauseOpen ||
+        isShopOpen ||
+        isAvatarOpen ||
+        isSuggestionOpen ||
+        isHelpOpen ||
+        isChapter1EndingOpen ||
+        isCafeMenuOpen ||
+        isIntroCutsceneOpen ||
+        isFishingOpen ||
+        Boolean(dialogue) ||
+        Boolean(activeJob)
+      ) {
+        return;
+      }
       if (e.key.toLowerCase() === 'm' && !isInventoryOpen) {
         setIsMapOpen((prev) => !prev);
       } else if (e.key.toLowerCase() === 'i' && !isMapOpen) {
@@ -283,7 +310,23 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [screen, isConsoleOpen, isPauseOpen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isIntroCutsceneOpen, isFishingOpen, dialogue, activeJob]);
+  }, [
+    screen,
+    isConsoleOpen,
+    isPauseOpen,
+    isShopOpen,
+    isAvatarOpen,
+    isInventoryOpen,
+    isMapOpen,
+    isSuggestionOpen,
+    isHelpOpen,
+    isChapter1EndingOpen,
+    isCafeMenuOpen,
+    isIntroCutsceneOpen,
+    isFishingOpen,
+    dialogue,
+    activeJob,
+  ]);
 
   const buildNpcDialogue = useCallback(
     (npcId: NpcId, state: PlayerSaveState, activeLang: Language = lang): DialogueState => {
@@ -2081,7 +2124,9 @@ export function App() {
           lang={lang}
           coffeeBeans={saveState.coffeeBeans}
           coffeeQuestActive={Boolean(saveState.coffeeQuestActive)}
+          coffeeTaskDone={Boolean(saveState.chapterTasksDone?.includes('ch1_coffee'))}
           cafeCleanTaskActive={Boolean(saveState.cafeCleanTaskActive)}
+          cleanTaskDone={Boolean(saveState.chapterTasksDone?.includes('ch1_cafe_clean'))}
           cafeTablesCleaned={cafeTablesCleaned}
           onStartShift={() => {
             setIsCafeMenuOpen(false);

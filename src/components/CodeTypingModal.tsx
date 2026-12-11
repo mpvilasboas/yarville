@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, Terminal, X } from 'lucide-react';
 import type { Language } from '../i18n/translations';
+import { audioService } from '../services/audioService';
 
 interface CodeTypingModalProps {
   lang: Language;
@@ -62,6 +63,7 @@ export function CodeTypingModal({
 
       e.preventDefault();
       if (pressed === expected) {
+        audioService.playKeyClickSound(false);
         const nextCount = typedCount + 1;
         setTypedCount(nextCount);
         setWrongFlash(false);
@@ -72,6 +74,7 @@ export function CodeTypingModal({
           }, 180);
         }
       } else {
+        audioService.playKeyClickSound(true);
         setWrongFlash(true);
         window.setTimeout(() => setWrongFlash(false), 180);
       }
@@ -87,7 +90,7 @@ export function CodeTypingModal({
       onClick={onClose}
     >
       <div
-        className="pixel-panel w-full max-w-lg p-4 flex flex-col gap-3"
+        className="pixel-panel w-full max-w-xl p-5 flex flex-col gap-3"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b-2 border-[#cf9359] pb-2">
@@ -119,7 +122,7 @@ export function CodeTypingModal({
         ) : (
           <>
             <div
-              className={`p-4 bg-[#121528] border-2 font-mono text-sm leading-relaxed whitespace-pre select-none transition-colors ${
+              className={`p-5 bg-[#121528] border-2 font-mono text-xl sm:text-2xl leading-relaxed whitespace-pre select-none transition-colors ${
                 wrongFlash ? 'border-[#eb7a6c]' : 'border-[#2b4570]'
               }`}
             >

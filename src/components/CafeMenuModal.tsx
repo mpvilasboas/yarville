@@ -7,7 +7,9 @@ interface CafeMenuModalProps {
   lang: Language;
   coffeeBeans: number;
   coffeeQuestActive: boolean;
+  coffeeTaskDone?: boolean;
   cafeCleanTaskActive: boolean;
+  cleanTaskDone?: boolean;
   cafeTablesCleaned: number;
   onStartShift: () => void;
   onStartCoffeeTask: () => void;
@@ -20,7 +22,9 @@ export function CafeMenuModal({
   lang,
   coffeeBeans,
   coffeeQuestActive,
+  coffeeTaskDone = false,
   cafeCleanTaskActive,
+  cleanTaskDone = false,
   cafeTablesCleaned,
   onStartShift,
   onStartCoffeeTask,
@@ -95,7 +99,7 @@ export function CafeMenuModal({
             {isPt ? 'Tarefas da Cafeteria:' : 'Coffee Shop Tasks:'}
           </div>
 
-          {/* Task 1: Will Needs Coffee (10 beans) */}
+          {/* Task 1: Will Needs Coffee (20 beans) */}
           <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3 flex items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-1.5 font-bold text-xs text-[#3e2226]">
@@ -104,27 +108,31 @@ export function CafeMenuModal({
               </div>
               <p className="font-pixel-body text-sm text-[#6b3e2e] mt-0.5">
                 {isPt
-                  ? `Colha 10 grãos/sementes no Cafezal Rural com sua enxada (${Math.min(10, coffeeBeans)}/10).`
-                  : `Harvest 10 coffee seeds at the Rural Coffee Field with your hoe (${Math.min(10, coffeeBeans)}/10).`}
+                  ? `Colha 20 grãos no Cafezal Rural com sua enxada (${Math.min(20, coffeeBeans)}/20).`
+                  : `Harvest 20 coffee beans at the Rural Coffee Field with your hoe (${Math.min(20, coffeeBeans)}/20).`}
               </p>
             </div>
-            {!coffeeQuestActive ? (
+            {coffeeTaskDone ? (
+              <span className="text-[11px] font-bold text-[#295e3a] shrink-0">
+                {isPt ? 'Concluída ✓' : 'Done ✓'}
+              </span>
+            ) : !coffeeQuestActive ? (
               <button
                 onClick={onStartCoffeeTask}
                 className="pixel-btn px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0"
               >
                 {isPt ? 'Aceitar' : 'Accept'}
               </button>
-            ) : coffeeBeans >= 10 ? (
+            ) : coffeeBeans >= 20 ? (
               <button
                 onClick={onDeliverCoffeeTask}
                 className="pixel-btn px-3 py-1.5 text-xs font-bold cursor-pointer bg-[#92c956] shrink-0"
               >
-                {isPt ? 'Entregar (+$75)' : 'Deliver (+$75)'}
+                {isPt ? 'Entregar (+$200)' : 'Deliver (+$200)'}
               </button>
             ) : (
               <span className="text-[11px] font-bold text-[#ab6527] shrink-0">
-                {coffeeBeans}/10
+                {coffeeBeans}/20
               </span>
             )}
           </div>
@@ -142,7 +150,11 @@ export function CafeMenuModal({
                   : 'Clean all 4 dirty tables inside the coffee shop.'}
               </p>
             </div>
-            {!cafeCleanTaskActive ? (
+            {cleanTaskDone ? (
+              <span className="text-[11px] font-bold text-[#295e3a] shrink-0">
+                {isPt ? 'Concluída ✓' : 'Done ✓'}
+              </span>
+            ) : !cafeCleanTaskActive ? (
               <button
                 onClick={onStartCleanTask}
                 className="pixel-btn px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0"

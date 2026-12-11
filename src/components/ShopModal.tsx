@@ -149,9 +149,17 @@ export function ShopModal({
                 onClick={onSellFarmProduce}
                 className="pixel-btn px-3 py-1.5 text-xs font-bold cursor-pointer bg-[#fae078]"
               >
-                {lang === 'pt-BR'
-                  ? `Vender Fazenda (+$${eggsCount * 15 + milkCount * 25})`
-                  : `Sell Farm Produce (+$${eggsCount * 15 + milkCount * 25})`}
+                {eggsCount > 0 && milkCount > 0
+                  ? lang === 'pt-BR'
+                    ? `Vender Ovos e Leite (+$${eggsCount * 15 + milkCount * 25})`
+                    : `Sell Eggs & Milk (+$${eggsCount * 15 + milkCount * 25})`
+                  : milkCount > 0
+                  ? lang === 'pt-BR'
+                    ? `Vender ${milkCount} Leite(s) (+$${milkCount * 25})`
+                    : `Sell ${milkCount} Milk (+$${milkCount * 25})`
+                  : lang === 'pt-BR'
+                  ? `Vender ${eggsCount} Ovo(s) (+$${eggsCount * 15})`
+                  : `Sell ${eggsCount} Egg(s) (+$${eggsCount * 15})`}
               </button>
             )}
             {mode === 'market' && fishToSell > 0 && onSellFish && (
