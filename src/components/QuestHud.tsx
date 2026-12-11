@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Circle, ScrollText } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Lock, ScrollText, Square } from 'lucide-react';
 import { CHAPTERS } from '../data/chapters';
 import { type Language, TEXT } from '../i18n/translations';
 
@@ -128,7 +128,7 @@ export function QuestHud({
                       {done ? (
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#295e3a]" />
                       ) : (
-                        <Circle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#6b3e2e]" />
+                        <Square className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#6b3e2e]" />
                       )}
                       <div>
                         <div className="font-bold">
@@ -144,6 +144,16 @@ export function QuestHud({
                     </div>
                   );
                 })
+              )}
+              {chapter.chapter === 1 && !townHallChallengeAccepted && (
+                <div className="mt-1 flex items-center gap-1.5 rounded border border-[#6b3e2e]/40 bg-[#f4e4c1] px-2 py-1 text-[10px] font-bold text-[#6b3e2e]">
+                  <Lock className="w-3 h-3 shrink-0" />
+                  <span>
+                    {lang === 'pt-BR'
+                      ? 'As demais tarefas liberam após ir à Casa do Prefeito.'
+                      : 'Other tasks unlock after visiting the Mayor’s House.'}
+                  </span>
+                </div>
               )}
             </div>
           </div>

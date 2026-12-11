@@ -655,29 +655,41 @@ export function App() {
       setSaveState((prev) => {
         if (!prev) return prev;
         const nextEggs = (prev.eggsCount ?? 0) + 1;
-        const prevStreak = prev.eggStreakDays ?? 0;
-        const nextEggStreak =
-          prev.eggLastDay === prev.day
-            ? prevStreak
-            : prev.eggLastDay === prev.day - 1
-            ? prevStreak + 1
-            : 1;
-        const milkStreak = prev.milkStreakDays ?? 0;
         const prevTasks = prev.chapterTasksDone ?? [];
         let nextTasks = prevTasks.includes('ch3_farm') ? prevTasks : [...prevTasks, 'ch3_farm'];
-        if (nextEggStreak >= 3 && milkStreak >= 3 && !nextTasks.includes('ch1_farm')) {
-          nextTasks = [...nextTasks, 'ch1_farm'];
+        if (prev.townHallChallengeAccepted) {
+          const prevStreak = prev.eggStreakDays ?? 0;
+          const nextEggStreak =
+            prev.eggLastDay === prev.day
+              ? prevStreak
+              : prev.eggLastDay === prev.day - 1
+              ? prevStreak + 1
+              : 1;
+          const milkStreak = prev.milkStreakDays ?? 0;
+          if (nextEggStreak >= 3 && milkStreak >= 3 && !nextTasks.includes('ch1_farm')) {
+            nextTasks = [...nextTasks, 'ch1_farm'];
+          }
+          showToast(
+            lang === 'pt-BR'
+              ? `+1 Ovo fresco colhido! (Sequência: ${nextEggStreak}/3 dias) — Venda no Mercado.`
+              : `+1 Fresh Egg collected! (Streak: ${nextEggStreak}/3 days) — Sell at the Market.`,
+          );
+          return {
+            ...prev,
+            eggsCount: nextEggs,
+            eggStreakDays: nextEggStreak,
+            eggLastDay: prev.day,
+            chapterTasksDone: nextTasks,
+          };
         }
         showToast(
           lang === 'pt-BR'
-            ? `+1 Ovo fresco colhido! (Sequência: ${nextEggStreak}/3 dias) — Venda no Mercado.`
-            : `+1 Fresh Egg collected! (Streak: ${nextEggStreak}/3 days) — Sell at the Market.`,
+            ? `+1 Ovo fresco colhido! (Total: ${nextEggs})`
+            : `+1 Fresh Egg collected! (Total: ${nextEggs})`,
         );
         return {
           ...prev,
           eggsCount: nextEggs,
-          eggStreakDays: nextEggStreak,
-          eggLastDay: prev.day,
           chapterTasksDone: nextTasks,
         };
       });
@@ -687,29 +699,41 @@ export function App() {
       setSaveState((prev) => {
         if (!prev) return prev;
         const nextMilk = (prev.milkCount ?? 0) + 1;
-        const prevStreak = prev.milkStreakDays ?? 0;
-        const nextMilkStreak =
-          prev.milkLastDay === prev.day
-            ? prevStreak
-            : prev.milkLastDay === prev.day - 1
-            ? prevStreak + 1
-            : 1;
-        const eggStreak = prev.eggStreakDays ?? 0;
         const prevTasks = prev.chapterTasksDone ?? [];
         let nextTasks = prevTasks.includes('ch3_farm') ? prevTasks : [...prevTasks, 'ch3_farm'];
-        if (eggStreak >= 3 && nextMilkStreak >= 3 && !nextTasks.includes('ch1_farm')) {
-          nextTasks = [...nextTasks, 'ch1_farm'];
+        if (prev.townHallChallengeAccepted) {
+          const prevStreak = prev.milkStreakDays ?? 0;
+          const nextMilkStreak =
+            prev.milkLastDay === prev.day
+              ? prevStreak
+              : prev.milkLastDay === prev.day - 1
+              ? prevStreak + 1
+              : 1;
+          const eggStreak = prev.eggStreakDays ?? 0;
+          if (eggStreak >= 3 && nextMilkStreak >= 3 && !nextTasks.includes('ch1_farm')) {
+            nextTasks = [...nextTasks, 'ch1_farm'];
+          }
+          showToast(
+            lang === 'pt-BR'
+              ? `+1 Leite fresco tirado! (Sequência: ${nextMilkStreak}/3 dias) — Venda no Mercado.`
+              : `+1 Fresh Milk collected! (Streak: ${nextMilkStreak}/3 days) — Sell at the Market.`,
+          );
+          return {
+            ...prev,
+            milkCount: nextMilk,
+            milkStreakDays: nextMilkStreak,
+            milkLastDay: prev.day,
+            chapterTasksDone: nextTasks,
+          };
         }
         showToast(
           lang === 'pt-BR'
-            ? `+1 Leite fresco tirado! (Sequência: ${nextMilkStreak}/3 dias) — Venda no Mercado.`
-            : `+1 Fresh Milk collected! (Streak: ${nextMilkStreak}/3 days) — Sell at the Market.`,
+            ? `+1 Leite fresco tirado! (Total: ${nextMilk})`
+            : `+1 Fresh Milk collected! (Total: ${nextMilk})`,
         );
         return {
           ...prev,
           milkCount: nextMilk,
-          milkStreakDays: nextMilkStreak,
-          milkLastDay: prev.day,
           chapterTasksDone: nextTasks,
         };
       });
@@ -1166,10 +1190,14 @@ export function App() {
           giftedToday: true,
           talkedToday: currRel.talkedToday,
         };
-        const nextFriendshipCount = (prev.friendshipInteractions ?? 0) + 1;
+        const nextFriendshipCount = prev.townHallChallengeAccepted
+          ? (prev.friendshipInteractions ?? 0) + 1
+          : prev.friendshipInteractions ?? 0;
         const prevTasks = prev.chapterTasksDone ?? [];
         const nextTasks =
-          nextFriendshipCount >= 10 && !prevTasks.includes('ch1_friends')
+          prev.townHallChallengeAccepted &&
+          nextFriendshipCount >= 10 &&
+          !prevTasks.includes('ch1_friends')
             ? [...prevTasks, 'ch1_friends']
             : prevTasks;
         const nextState: PlayerSaveState = {
@@ -1219,10 +1247,14 @@ export function App() {
               setDialogue(buildNpcDialogue(targetNpc, prev));
               return prev;
             }
-            const nextFriendshipCount = (prev.friendshipInteractions ?? 0) + 1;
+            const nextFriendshipCount = prev.townHallChallengeAccepted
+              ? (prev.friendshipInteractions ?? 0) + 1
+              : prev.friendshipInteractions ?? 0;
             const prevTasks = prev.chapterTasksDone ?? [];
             const nextTasks =
-              nextFriendshipCount >= 10 && !prevTasks.includes('ch1_friends')
+              prev.townHallChallengeAccepted &&
+              nextFriendshipCount >= 10 &&
+              !prevTasks.includes('ch1_friends')
                 ? [...prevTasks, 'ch1_friends']
                 : prevTasks;
             const nextState: PlayerSaveState = {
@@ -1502,8 +1534,13 @@ export function App() {
               giftsInventory: {},
               tutorialDismissed: true,
               introCompleted: false,
+              townHallChallengeAccepted: false,
+              acceptedQuests: [],
               currentChapter: 1,
               chapterTasksDone: [],
+              eggStreakDays: 0,
+              milkStreakDays: 0,
+              friendshipInteractions: 0,
               lastLocation: 'room',
             };
             await storageService.saveState(initialized);
