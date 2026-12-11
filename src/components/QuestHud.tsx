@@ -25,7 +25,7 @@ interface QuestHudProps {
 
 const CHAPTER_PT: Record<number, { title: string; tasks: Record<string, { label: string; desc: string }> }> = {
   1: {
-    title: 'Capítulo 1: Missões da Cidade',
+    title: 'Capítulo 1: Conhecer antes de conquistar',
     tasks: {
       ch1_townhall: { label: 'Casa do Prefeito', desc: 'Vá até a Fazenda do Prefeito (noroeste) e fale com Matt para aceitar as missões.' },
       ch1_mail: { label: 'Entregas do Jairo', desc: 'Vá aos Correios falar com Jairo e entregue 10 cartas (+$200).' },
