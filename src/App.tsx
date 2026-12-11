@@ -28,6 +28,7 @@ import { SuggestionModal } from './components/SuggestionModal';
 import { TopHud } from './components/TopHud';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { CHAPTERS } from './data/chapters';
+import { FOOD_CATALOG } from './data/catalog';
 import type { TownCollectible } from './data/collectibles';
 import {
   getCityDialogue,
@@ -2138,7 +2139,31 @@ export function App() {
             fish: saveState.fishToSell ?? 0,
           }}
           hotbarSlots={hotbarSlots}
+          foodInventory={saveState.foodInventory}
           onUpdateHotbar={setHotbarSlots}
+          onConsumeFood={(foodId) => {
+            const food = FOOD_CATALOG.find((f) => f.id === foodId);
+            if (!food) return;
+            const energyGain = Math.max(food.healthRestore, food.hungerRestore);
+            audioService.playCoinSound();
+            setSaveState((prev) => {
+              if (!prev || (prev.foodInventory[foodId] ?? 0) <= 0) return prev;
+              return {
+                ...prev,
+                health: Math.min(100, prev.health + energyGain),
+                hunger: Math.min(100, prev.hunger + food.hungerRestore),
+                foodInventory: {
+                  ...prev.foodInventory,
+                  [foodId]: Math.max(0, (prev.foodInventory[foodId] ?? 0) - 1),
+                },
+              };
+            });
+            showToast(
+              lang === 'pt-BR'
+                ? `Você comeu ${food.name}! (+${energyGain}% Energia)`
+                : `You ate ${food.name}! (+${energyGain}% Energy)`
+            );
+          }}
           onClose={() => setIsInventoryOpen(false)}
         />
       )}
