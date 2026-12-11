@@ -7,6 +7,7 @@ import {
 import { TOWN_COLLECTIBLES } from '../data/collectibles';
 import { NPCS } from '../data/quests';
 import { getNpcDisplay, getStoredLanguage, TEXT, type Language } from '../i18n/translations';
+import { audioService } from '../services/audioService';
 import {
   type AvatarUpdatePayload,
   type EmotePayload,
@@ -683,6 +684,28 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           }
           if (nearestCow) {
             this.handleCowInteract(nearestCow);
+          }
+        } else {
+          let nearestChicken: FarmAnimal | null = null;
+          let chickenDist = Infinity;
+          for (const a of this.farmAnimals) {
+            if (a.kind !== 'chicken' || !a.sprite.visible) continue;
+            const d = Math.hypot(this.playerX - a.x, this.playerY - a.y);
+            if (d <= 1.6 && d < chickenDist) {
+              chickenDist = d;
+              nearestChicken = a;
+            }
+          }
+          if (nearestChicken) {
+            audioService.playChickenSound();
+            nearestChicken.waitTimer = 0.8;
+            this.tweens.add({
+              targets: nearestChicken.sprite,
+              y: nearestChicken.y * TILE - 6,
+              duration: 90,
+              yoyo: true,
+              repeat: 1,
+            });
           }
         }
       }
@@ -3537,10 +3560,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               const dx = (a.targetX - a.x) / d;
               const dy = (a.targetY - a.y) / d;
               const spd = a.returningToStall ? 1.8 : a.kind === 'chicken' ? 1.25 : 0.75;
-              a.x += dx * dt * spd;
-              a.y += dy * dt * spd;
-              a.dir = dx < 0 ? 'left' : 'right';
-              hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * (a.kind === 'chicken' ? 1.5 : 0.8);
+              const nx = a.x + dx * dt * spd;
+              const ny = a.y + dy * dt * spd;
+              if (a.returningToStall || this.isWalkable(nx, ny)) {
+                a.x = nx;
+                a.y = ny;
+                a.dir = dx < 0 ? 'left' : 'right';
+                hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * (a.kind === 'chicken' ? 1.5 : 0.8);
+              } else {
+                a.targetX = a.x;
+                a.targetY = a.y;
+                a.waitTimer = 0.4;
+              }
             } else if (a.returningToStall) {
               a.returningToStall = false;
               a.inStall = true;
@@ -3550,7 +3581,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               a.waitTimer -= dt;
               if (a.waitTimer <= 0) {
                 a.waitTimer = 1.2 + Math.random() * 2.2;
-                let minX = 4.0;
+                let minX = 7.4;
                 let maxX = 15.2;
                 let minY = 6.6;
                 let maxY = 10.2;
@@ -3612,6 +3643,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (d <= item.radius && d < bestDist) {
             bestDist = d;
             nextPrompt = item.prompt;
+          }
+        }
+        if (!nextPrompt) {
+          for (const a of this.farmAnimals) {
+            if (a.kind !== 'chicken' || !a.sprite.visible) continue;
+            const d = Math.hypot(this.playerX - a.x, this.playerY - a.y);
+            if (d <= 1.6 && d < bestDist) {
+              bestDist = d;
+              nextPrompt = currentLang === 'pt-BR' ? '[Espaço] Galinha' : '[Space] Pet Chicken';
+            }
           }
         }
         if (nextPrompt !== this.lastPrompt) {

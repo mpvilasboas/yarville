@@ -322,6 +322,37 @@ class AmbientAudioService {
     playNote(659.25, 0, 0.35); // E5
     playNote(523.25, 0.28, 0.55); // C5
   }
+
+  /** Cute 16-bit chicken cluck ("pó-póc!") */
+  playChickenSound() {
+    if (this.muted) return;
+    this.unlock();
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+
+    const cluck = (offset: number, startFreq: number, peakFreq: number, dur: number) => {
+      if (!this.ctx || !this.masterGain) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(startFreq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(peakFreq, now + offset + dur * 0.45);
+      osc.frequency.exponentialRampToValueAtTime(startFreq * 0.75, now + offset + dur);
+
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.02);
+    };
+
+    cluck(0, 560, 880, 0.085);
+    cluck(0.11, 620, 940, 0.09);
+    cluck(0.24, 520, 780, 0.13);
+  }
 }
 
 export const audioService = new AmbientAudioService();
