@@ -20,6 +20,7 @@ export async function readJsonBody<T = Record<string, unknown>>(
 
 export interface StoredUser {
   email: string;
+  username?: string;
   passwordHash: string;
   verified: boolean;
   code?: string;

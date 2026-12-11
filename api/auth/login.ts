@@ -50,9 +50,10 @@ export default async function handler(req: Req, res: ServerResponse) {
     await redisCmd('SET', `yarville:user:${email}`, JSON.stringify(user));
 
     const token = signSessionToken(email);
+    const username = user.username || email.split('@')[0];
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/json');
-    return res.end(JSON.stringify({ ok: true, email, token }));
+    return res.end(JSON.stringify({ ok: true, email, username, token }));
   } catch (err) {
     res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json');

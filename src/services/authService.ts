@@ -1,5 +1,6 @@
 export interface AuthSession {
   email: string;
+  username?: string;
   token: string;
 }
 
@@ -60,35 +61,54 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
 }
 
 export async function registerAccount(
+  username: string,
   email: string,
   password: string,
   lang: 'en' | 'pt-BR' = 'pt-BR'
 ): Promise<AuthSession> {
-  const data = await postJson<{ ok: boolean; email: string; token: string }>(
+  const data = await postJson<{ ok: boolean; email: string; username?: string; token: string }>(
     '/api/auth/register',
-    { email, password, lang }
+    { username, email, password, lang }
   );
-  const session = { email: data.email, token: data.token };
+  const session = {
+    email: data.email,
+    username: data.username || username,
+    token: data.token,
+  };
   saveAuthSession(session);
   return session;
 }
 
 export async function verifyAccount(email: string, code: string): Promise<AuthSession> {
-  const data = await postJson<{ ok: boolean; email: string; token: string }>('/api/auth/verify', {
-    email,
-    code,
-  });
-  const session = { email: data.email, token: data.token };
+  const data = await postJson<{ ok: boolean; email: string; username?: string; token: string }>(
+    '/api/auth/verify',
+    {
+      email,
+      code,
+    }
+  );
+  const session = {
+    email: data.email,
+    username: data.username || data.email.split('@')[0],
+    token: data.token,
+  };
   saveAuthSession(session);
   return session;
 }
 
 export async function loginAccount(email: string, password: string): Promise<AuthSession> {
-  const data = await postJson<{ ok: boolean; email: string; token: string }>('/api/auth/login', {
-    email,
-    password,
-  });
-  const session = { email: data.email, token: data.token };
+  const data = await postJson<{ ok: boolean; email: string; username?: string; token: string }>(
+    '/api/auth/login',
+    {
+      email,
+      password,
+    }
+  );
+  const session = {
+    email: data.email,
+    username: data.username || data.email.split('@')[0],
+    token: data.token,
+  };
   saveAuthSession(session);
   return session;
 }

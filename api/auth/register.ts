@@ -9,7 +9,7 @@ import {
 } from './_helpers.js';
 
 interface Req extends IncomingMessage {
-  body?: { email?: string; password?: string; lang?: string };
+  body?: { username?: string; email?: string; password?: string; lang?: string };
 }
 
 const PT_COUNTRIES = new Set(['BR', 'PT', 'AO', 'MZ', 'CV', 'GW', 'ST', 'TL']);
@@ -65,7 +65,8 @@ export default async function handler(req: Req, res: ServerResponse) {
   }
 
   try {
-    const body = await readJsonBody<{ email?: string; password?: string; lang?: string }>(req);
+    const body = await readJsonBody<{ username?: string; email?: string; password?: string; lang?: string }>(req);
+    const username = String(body.username || '').trim();
     const email = normalizeEmail(String(body.email || ''));
     const password = String(body.password || '');
 
@@ -76,6 +77,16 @@ export default async function handler(req: Req, res: ServerResponse) {
     const isPt =
       body.lang === 'pt-BR' || (body.lang !== 'en' && PT_COUNTRIES.has(country));
 
+    if (!username || username.length < 2) {
+      res.statusCode = 400;
+      return res.end(
+        JSON.stringify({
+          error: isPt
+            ? 'Escolha um usuário / nick com pelo menos 2 caracteres.'
+            : 'Choose a username with at least 2 characters.',
+        })
+      );
+    }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       res.statusCode = 400;
       return res.end(
@@ -111,6 +122,7 @@ export default async function handler(req: Req, res: ServerResponse) {
     const nowIso = new Date().toISOString();
     const user: StoredUser = {
       email,
+      username,
       passwordHash: hashPassword(password),
       verified: true,
       createdAt: nowIso,
@@ -123,7 +135,7 @@ export default async function handler(req: Req, res: ServerResponse) {
 
     const token = signSessionToken(email);
     res.statusCode = 200;
-    return res.end(JSON.stringify({ ok: true, email, token }));
+    return res.end(JSON.stringify({ ok: true, email, username, token }));
   } catch (err) {
     res.statusCode = 500;
     return res.end(

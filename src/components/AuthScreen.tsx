@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Globe, KeyRound, LogIn, Mail, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Globe, KeyRound, LogIn, Mail, User, UserPlus } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import {
   type AuthSession,
@@ -18,6 +18,7 @@ interface AuthScreenProps {
 export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScreenProps) {
   const isPt = lang === 'pt-BR';
   const [mode, setMode] = useState<'login' | 'register' | 'verify'>('login');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +34,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
     setLoading(true);
     try {
       if (mode === 'register') {
-        const session = await registerAccount(email, password, lang);
+        const session = await registerAccount(username, email, password, lang);
         onAuthenticated(session);
       } else if (mode === 'verify') {
         const session = await verifyAccount(email, code);
@@ -120,6 +121,25 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
         <form onSubmit={handleSubmit} className="font-sans flex flex-col gap-3">
           {mode !== 'verify' ? (
             <>
+              {mode === 'register' && (
+                <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
+                  <span className="flex items-center gap-1">
+                    <User className="w-3.5 h-3.5" />
+                    {isPt ? 'Usuário / Nick' : 'Username / Nick'}
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={14}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder={isPt ? 'Seu nick no jogo' : 'Your in-game nick'}
+                    className="font-sans border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 text-sm text-[#3e2226] outline-none"
+                  />
+                </label>
+              )}
+
               <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
                 <span className="flex items-center gap-1">
                   <Mail className="w-3.5 h-3.5" />
@@ -238,7 +258,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
           <button
             type="button"
             onClick={() => {
-              const devSession = { email: 'dev@local.test', token: 'dev-local' };
+              const devSession = { email: 'dev@local.test', username: 'DevPlayer', token: 'dev-local' };
               saveAuthSession(devSession);
               onAuthenticated(devSession);
             }}

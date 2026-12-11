@@ -1486,7 +1486,10 @@ export function App() {
         <CityGameView key="char-create-bg" initialState={saveState} previewMode />
         <AvatarModal
           lang={lang}
-          avatar={DEFAULT_AVATAR}
+          avatar={{
+            ...DEFAULT_AVATAR,
+            name: authSession?.username || DEFAULT_AVATAR.name,
+          }}
           unlockedClothes={[]}
           onSave={async (updated) => {
             const fresh = await storageService.resetState();
@@ -1556,7 +1559,7 @@ export function App() {
               coins: saveState.coins,
             }}
             muted={muted}
-            userEmail={authSession.email}
+            userEmail={authSession.username || authSession.email.split('@')[0]}
             onLogout={() => {
               clearAuthSession();
               setAuthSession(null);
