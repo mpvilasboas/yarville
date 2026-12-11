@@ -10,6 +10,7 @@ import {
   VolumeX,
   Zap,
 } from 'lucide-react';
+import { getNpcLocationHint } from '../data/quests';
 import { getNpcDisplay, type Language, TEXT } from '../i18n/translations';
 import type { NpcId, Season, Weather } from '../types/game';
 
@@ -172,7 +173,7 @@ export function TopHud({
           <div className="pixel-panel px-3 py-1.5 flex items-center gap-2 text-xs font-bold">
             <Mail className="w-4 h-4 text-[#b34b46]" />
             <span>
-              {t.deliverTo}: {getNpcDisplay(mailQueue[mailDeliveredCount], lang).name} ({mailDeliveredCount + 1}/{mailQueue.length})
+              {t.deliverTo}: {getNpcDisplay(mailQueue[mailDeliveredCount], lang).name} ({getNpcLocationHint(mailQueue[mailDeliveredCount], lang)}) · {mailDeliveredCount + 1}/{mailQueue.length}
             </span>
           </div>
         )}
