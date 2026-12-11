@@ -31,7 +31,7 @@ const CHAPTER_PT: Record<number, { title: string; tasks: Record<string, { label:
       ch1_mail: { label: 'Entregas do Jairo', desc: 'Vá aos Correios falar com Jairo e entregue 10 cartas (+$200).' },
       ch1_coffee: { label: 'Will Precisa de Café', desc: 'Colha 20 grãos de café no Cafezal Rural (norte) com sua enxada e leve ao Will.' },
       ch1_cafe_clean: { label: 'Limpar Mesas do Café', desc: 'Na Cafeteria do Will, aproxime-se das 4 mesas sujas e limpe com Espaço.' },
-      ch1_office: { label: 'Segurança da Cidade', desc: 'Vá ao Escritório Tech falar com Kai e programe em 4 dias diferentes.' },
+      ch1_office: { label: 'Segurança da Cidade', desc: 'Vá ao Centro de Tecnologia falar com Lucas e programe em 4 dias diferentes.' },
       ch1_farm: { label: 'Fazenda do Prefeito', desc: 'No Galinheiro e Estábulo (noroeste): colha ovos e tire leite em 3 dias diferentes.' },
       ch1_friends: { label: 'Amizades em Yarville', desc: 'Clique nos moradores e use Conversar ou Presente 10 vezes.' },
     },

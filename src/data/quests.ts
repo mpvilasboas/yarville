@@ -22,7 +22,7 @@ export function getNpcLocationHint(npcId: NpcId, lang: 'en' | 'pt-BR'): string {
     case 'claud':
       return isPt ? 'Correios' : 'Post Office';
     case 'kai':
-      return isPt ? 'Escritório Tech' : 'Tech Office';
+      return isPt ? 'Centro de Tecnologia' : 'Tech Center';
     case 'jean':
       return isPt ? 'Prefeitura' : 'Town Hall';
     case 'rufus':
@@ -265,7 +265,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   kai: {
     id: 'kai',
     name: 'Lucas',
-    role: 'IT & Tech Lead',
+    role: 'Head of Tech Center',
     romanceable: true,
     homeX: 0,
     homeZ: 0,

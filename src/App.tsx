@@ -977,8 +977,8 @@ export function App() {
           if (!prev.isOfficeEmployee) {
             showToast(
               lang === 'pt-BR'
-                ? 'Fale com o Lucas no escritório primeiro para aceitar o trabalho de programação!'
-                : 'Talk to Lucas in the office first to accept the programming job!'
+                ? 'Fale com o Lucas no Centro de Tecnologia primeiro para aceitar o trabalho de programação!'
+                : 'Talk to Lucas at the Tech Center first to accept the programming job!'
             );
             return prev;
           }

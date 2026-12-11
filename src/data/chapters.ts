@@ -24,8 +24,8 @@ export const CHAPTERS: ChapterDefinition[] = [
       },
       {
         id: 'ch1_mail',
-        label: "Claud's Mail Delivery",
-        description: 'Talk to Claud at the Post Office and deliver 10 letters in random order (+$200).',
+        label: "Jairo's Mail Delivery",
+        description: 'Talk to Jairo at the Post Office and deliver 10 letters in random order (+$200).',
       },
       {
         id: 'ch1_coffee',
@@ -40,7 +40,7 @@ export const CHAPTERS: ChapterDefinition[] = [
       {
         id: 'ch1_office',
         label: 'City Cyber Security',
-        description: 'Visit Kai at the Tech Office and program on 4 different days.',
+        description: 'Visit Lucas at the Tech Center and program on 4 different days.',
       },
       {
         id: 'ch1_farm',
