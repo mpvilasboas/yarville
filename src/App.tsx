@@ -11,6 +11,7 @@ import { CutsceneModal } from './components/CutsceneModal';
 import { DayTransitionModal } from './components/DayTransitionModal';
 import { DeveloperNoteModal } from './components/DeveloperNoteModal';
 import { FishingModal } from './components/FishingModal';
+import { HelpModal } from './components/HelpModal';
 import { HomeScreen } from './components/HomeScreen';
 import { InventoryBar } from './components/InventoryBar';
 import { InventoryModal } from './components/InventoryModal';
@@ -97,6 +98,7 @@ export function App() {
   const [isAvatarOpen, setIsAvatarOpen] = useState(false);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isChapter1EndingOpen, setIsChapter1EndingOpen] = useState(false);
   const [isDevNoteOpen, setIsDevNoteOpen] = useState(false);
   const [isSuggestionOpen, setIsSuggestionOpen] = useState(false);
@@ -240,9 +242,9 @@ export function App() {
   useEffect(() => {
     EventBus.emit(
       GameEvents.SET_INPUT_FOCUSED,
-      screen !== 'playing' || isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isSuggestionOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
+      screen !== 'playing' || isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isHelpOpen || isSuggestionOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
     );
-  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);
@@ -1822,6 +1824,7 @@ export function App() {
         onOpenAvatar={() => setIsAvatarOpen(true)}
         onOpenMap={() => setIsMapOpen(true)}
         onOpenSuggestion={() => setIsSuggestionOpen(true)}
+        onOpenHelp={() => setIsHelpOpen(true)}
       />
 
       {saveState.introCompleted && (
@@ -2420,6 +2423,8 @@ export function App() {
           onClose={() => setIsMapOpen(false)}
         />
       )}
+
+      {isHelpOpen && <HelpModal lang={lang} onClose={() => setIsHelpOpen(false)} />}
 
       {isChapter1EndingOpen && (
         <ChapterOneEndingModal
