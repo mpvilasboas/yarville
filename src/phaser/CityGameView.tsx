@@ -3886,7 +3886,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 }
                 break;
               }
-              if ((door.target.startsWith('npc_house_') || door.target === 'family_house') && timeMinutes >= 1080) {
+              if ((door.target.startsWith('npc_house_') || door.target === 'family_house') && timeMinutes >= 1200) {
                 if (closedToastCooldown <= 0) {
                   closedToastCooldown = 2.5;
                   EventBus.emit(
