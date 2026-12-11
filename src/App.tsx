@@ -302,8 +302,8 @@ export function App() {
           relation: rel,
           romanceable: npc.romanceable,
           text: isPt
-            ? 'Excelente! Agora você está livre para concluir as missões na ordem que quiser: Correios (10 cartas), Cafeteria (20 cafés + 4 mesas), Escritório (4 dias), Fazenda (ovos e leite por 3 dias seguidos) e 10 interações de amizade!'
-            : 'Excellent! You are now free to complete the missions in any order: Post Office (10 letters), Café (20 beans + 4 tables), Office (4 days), Mayor’s Farm (eggs & milk 3 days in a row), and 10 friendship interactions!',
+            ? 'Excelente! Confira todas as suas tarefas no menu lateral à esquerda para concluir o Capítulo 1!'
+            : 'Awesome! Check all your tasks in the side menu on the left to complete Chapter 1!',
         };
       }
 
@@ -1093,8 +1093,8 @@ export function App() {
     });
     showToast(
       lang === 'pt-BR'
-        ? 'Desafio aceito! (+$50) Conheça Will, Claud e Kai pela cidade!'
-        : 'Challenge accepted! (+$50) Meet Will, Claud, and Kai around town!'
+        ? 'Tutorial: Suas tarefas do Capítulo 1 estão no menu lateral à esquerda!'
+        : 'Tutorial: Your Chapter 1 tasks are now in the side menu on the left!'
     );
   }, [buildNpcDialogue, lang, showToast]);
 

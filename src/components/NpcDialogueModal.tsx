@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Briefcase, CheckCircle2, Gift, Heart, Lock, Mail, MessageSquare, X } from 'lucide-react';
 import { GIFT_CATALOG } from '../data/catalog';
-import { EventBus, GameEvents } from '../game/EventBus';
 import { type Language, TEXT } from '../i18n/translations';
 import type { DialogueState } from '../types/game';
 import { PortraitCanvas } from './PortraitCanvas';
@@ -38,14 +37,6 @@ export function NpcDialogueModal({
   onClose,
 }: NpcDialogueModalProps) {
   const t = TEXT[lang];
-
-  useEffect(() => {
-    EventBus.emit(GameEvents.SHOW_SPEECH_BUBBLE, {
-      target: dialogue.npcId,
-      text: dialogue.text,
-      durationMs: 4500,
-    });
-  }, [dialogue.npcId, dialogue.text]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
