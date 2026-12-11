@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Coins, X } from 'lucide-react';
-import { type Language, TEXT } from '../i18n/translations';
+import { Coins, X, Zap } from 'lucide-react';
+import { FOOD_CATALOG } from '../data/catalog';
+import { getCatalogItemText, type Language, TEXT } from '../i18n/translations';
 import { type HotbarItemId, createCharacterSprite } from '../phaser/PixelArtAtlas';
 import type { AvatarAppearance } from '../types/game';
 import { ITEM_LABELS_BY_LANG, PixelItemIcon } from './InventoryBar';
@@ -16,8 +17,10 @@ interface InventoryModalProps {
   hasScythe?: boolean;
   hasAxe?: boolean;
   itemCounts: Partial<Record<HotbarItemId, number>>;
+  foodInventory?: Record<string, number>;
   hotbarSlots: Array<HotbarItemId | null>;
   onUpdateHotbar: (nextSlots: Array<HotbarItemId | null>) => void;
+  onConsumeFood?: (foodId: string) => void;
   onClose: () => void;
 }
 
@@ -32,8 +35,10 @@ export function InventoryModal({
   hasScythe,
   hasAxe,
   itemCounts,
+  foodInventory,
   hotbarSlots,
   onUpdateHotbar,
+  onConsumeFood,
   onClose,
 }: InventoryModalProps) {
   const [selectedBagItem, setSelectedBagItem] = useState<HotbarItemId | null>(null);
@@ -92,7 +97,7 @@ export function InventoryModal({
       onClick={onClose}
     >
       <div
-        className="pixel-panel w-full max-w-lg p-4 flex flex-col gap-4"
+        className="pixel-panel w-full max-w-lg max-h-[90dvh] overflow-y-auto p-4 flex flex-col gap-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b-2 border-[#cf9359] pb-2">
@@ -156,6 +161,59 @@ export function InventoryModal({
               );
             })}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5 border-t-2 border-[#cf9359] pt-3">
+          <div className="text-[11px] font-bold text-[#6b3e2e]">
+            {lang === 'pt-BR' ? 'Comidas na Mochila (clique para consumir)' : 'Food in Bag (click to eat)'}
+          </div>
+          {(() => {
+            const ownedFoods = FOOD_CATALOG.filter((f) => (foodInventory?.[f.id] ?? 0) > 0);
+            if (ownedFoods.length === 0) {
+              return (
+                <div className="text-[11px] text-[#6b3e2e]/80 italic">
+                  {lang === 'pt-BR'
+                    ? 'Nenhuma comida no inventário. Compre no Mercado!'
+                    : 'No food in your inventory. Buy some at the Market!'}
+                </div>
+              );
+            }
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {ownedFoods.map((food) => {
+                  const qty = foodInventory?.[food.id] ?? 0;
+                  const txt = getCatalogItemText(food.id, lang, food.name, food.description);
+                  const energyGain = Math.max(food.healthRestore, food.hungerRestore);
+                  return (
+                    <div
+                      key={food.id}
+                      className="flex items-center justify-between gap-2 border-2 border-[#6b3e2e] bg-[#cf9359]/20 px-2.5 py-1.5"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-lg shrink-0">{food.emoji}</span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#3e2226] truncate">
+                            {txt.name} <span className="text-[#ab6527]">x{qty}</span>
+                          </div>
+                          <div className="flex items-center gap-0.5 text-[10px] font-bold text-[#295e3a]">
+                            <Zap className="w-3 h-3" />
+                            <span>+{energyGain}% {lang === 'pt-BR' ? 'Energia' : 'Energy'}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onConsumeFood?.(food.id)}
+                        className="pixel-btn px-2.5 py-1 text-[11px] font-bold shrink-0 cursor-pointer"
+                      >
+                        {lang === 'pt-BR' ? 'Comer' : 'Eat'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
 
         <div className="flex flex-col gap-1.5 border-t-2 border-[#cf9359] pt-3">
