@@ -457,8 +457,8 @@ export function App() {
             relation: rel,
             romanceable: npc.romanceable,
             text: isPt
-              ? 'Oi! Antes de começar no escritório, passe na casa do Prefeito Matt na fazenda (noroeste) para aceitar as missões!'
-              : 'Hey! Before starting at the office, visit Mayor Matt at his farmhouse (NW) to accept your missions first!',
+              ? 'Oi! Antes de começar no Centro de Tecnologia, passe na casa do Prefeito Matt na fazenda (noroeste) para aceitar as missões!'
+              : 'Hey! Before starting at the Tech Center, visit Mayor Matt at his farmhouse (NW) to accept your missions first!',
           };
         }
         const days = state.officeDaysWorked ?? 0;
@@ -470,8 +470,8 @@ export function App() {
             relation: rel,
             romanceable: npc.romanceable,
             text: isPt
-              ? 'Oi! Precisamos de um programador para reforçar a segurança digital de Yarville. Você aceita trabalhar 4 dias conosco nos computadores daqui?'
-              : 'Hey! We need a programmer to protect Yarville’s digital security. Will you accept working 4 days with us at the computers here?',
+              ? 'Oi! Precisamos de um programador para reforçar a segurança digital de Yarville. Você aceita trabalhar conosco nos computadores daqui?'
+              : 'Hey! We need a programmer to protect Yarville’s digital security. Will you accept working with us at the computers here?',
             canGetHiredOffice: true,
           };
         }
