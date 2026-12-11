@@ -1,0 +1,352 @@
+import { useEffect, useRef, useState } from 'react';
+import { User, X } from 'lucide-react';
+import {
+  CLOTHING_CATALOG,
+  HAIR_PALETTE,
+  OUTFIT_PALETTE,
+  PANTS_PALETTE,
+  SKIN_PALETTE,
+} from '../data/catalog';
+import { EventBus, GameEvents } from '../game/EventBus';
+import { type Language, TEXT } from '../i18n/translations';
+import { createCharacterSprite } from '../phaser/PixelArtAtlas';
+import type {
+  AvatarAppearance,
+  BeardStyleId,
+  CoatStyleId,
+  GlassesStyleId,
+  HairStyleId,
+  HatStyleId,
+} from '../types/game';
+
+interface AvatarModalProps {
+  lang: Language;
+  avatar: AvatarAppearance;
+  unlockedClothes: string[];
+  onSave: (updated: AvatarAppearance) => void;
+  onClose: () => void;
+}
+
+const HAIR_STYLES_BY_LANG: Record<Language, Array<{ id: HairStyleId; label: string }>> = {
+  en: [
+    { id: 'curto', label: 'Short' },
+    { id: 'franja', label: 'Bangs' },
+    { id: 'longo', label: 'Long' },
+    { id: 'moicano', label: 'Mohawk' },
+    { id: 'coque', label: 'Bun' },
+  ],
+  'pt-BR': [
+    { id: 'curto', label: 'Curto' },
+    { id: 'franja', label: 'Franja' },
+    { id: 'longo', label: 'Longo' },
+    { id: 'moicano', label: 'Moicano' },
+    { id: 'coque', label: 'Coque' },
+  ],
+};
+
+const BEARD_STYLES_BY_LANG: Record<Language, Array<{ id: BeardStyleId; label: string }>> = {
+  en: [
+    { id: 'none', label: 'Clean-shaven' },
+    { id: 'stubble', label: 'Stubble' },
+    { id: 'full', label: 'Full Beard' },
+    { id: 'goatee', label: 'Goatee' },
+  ],
+  'pt-BR': [
+    { id: 'none', label: 'Sem Barba' },
+    { id: 'stubble', label: 'Barba Rala' },
+    { id: 'full', label: 'Barba Cheia' },
+    { id: 'goatee', label: 'Cavanhaque' },
+  ],
+};
+
+export function AvatarModal({
+  lang,
+  avatar,
+  unlockedClothes,
+  onSave,
+  onClose,
+}: AvatarModalProps) {
+  const [draft, setDraft] = useState<AvatarAppearance>(avatar);
+  const previewRef = useRef<HTMLCanvasElement>(null);
+  const t = TEXT[lang];
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [onClose]);
+
+  useEffect(() => {
+    const canvas = previewRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const sprite = createCharacterSprite(draft, 'down', 0);
+    const scale = 4;
+    const dx = Math.round((canvas.width - 16 * scale) / 2);
+    const dy = Math.round((canvas.height - 32 * scale) / 2);
+    ctx.drawImage(sprite, dx, dy, 16 * scale, 32 * scale);
+  }, [draft]);
+
+  const handleApply = () => {
+    onSave({ ...draft, name: draft.name.trim() || (lang === 'pt-BR' ? 'Aldeão' : 'Villager') });
+    onClose();
+  };
+
+  const hatOptions = CLOTHING_CATALOG.filter((c) => c.slot === 'hat' && unlockedClothes.includes(c.id));
+  const glassesOptions = CLOTHING_CATALOG.filter((c) => c.slot === 'glasses' && unlockedClothes.includes(c.id));
+  const coatOptions = CLOTHING_CATALOG.filter((c) => c.slot === 'coat' && unlockedClothes.includes(c.id));
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#1e2136]/70 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="pixel-panel w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b-2 border-[#3e2226] bg-[#cf9359]">
+          <div className="flex items-center gap-2">
+            <User className="w-5 h-5 text-[#3e2226]" />
+            <h2 className="font-pixel-title font-bold text-sm text-[#3e2226]">
+              {t.editCharacter}
+            </h2>
+          </div>
+          <button onClick={onClose} className="pixel-btn p-1.5 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-4 overflow-y-auto space-y-4 text-xs">
+          <div className="flex items-center gap-4">
+            <div className="pixel-slot w-24 h-28 flex items-center justify-center shrink-0">
+              <canvas ref={previewRef} width={84} height={104} style={{ imageRendering: 'pixelated' }} />
+            </div>
+            <div className="flex-1 space-y-2.5">
+              <div>
+                <label className="block text-[#3e2226] mb-1 font-bold">{t.charName}</label>
+                <input
+                  type="text"
+                  maxLength={14}
+                  value={draft.name}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  onFocus={() => EventBus.emit(GameEvents.SET_INPUT_FOCUSED, true)}
+                  onBlur={() => EventBus.emit(GameEvents.SET_INPUT_FOCUSED, false)}
+                  className="w-52 bg-[#f5eedc] border-2 border-[#3e2226] px-3 py-1.5 text-[#3e2226] font-bold focus:outline-none"
+                />
+              </div>
+              <div>
+                <span className="block text-[#3e2226] mb-1 font-bold">
+                  {lang === 'pt-BR' ? 'Gênero' : 'Gender'}
+                </span>
+                <div className="flex gap-2">
+                  {(
+                    [
+                      { id: 'male', label: lang === 'pt-BR' ? 'Homem' : 'Male' },
+                      { id: 'female', label: lang === 'pt-BR' ? 'Mulher' : 'Female' },
+                    ] as const
+                  ).map((g) => {
+                    const active = (draft.gender ?? 'male') === g.id;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            gender: g.id,
+                            beardStyle: g.id === 'female' ? 'none' : draft.beardStyle,
+                          })
+                        }
+                        className={`px-3 py-1 text-xs font-bold border-2 cursor-pointer ${
+                          active
+                            ? 'border-[#3e2226] bg-[#fae078] text-[#3e2226]'
+                            : 'border-[#6b3e2e]/40 bg-[#f5eedc] text-[#6b3e2e]'
+                        }`}
+                      >
+                        {g.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <span className="block text-[#3e2226] mb-1.5 font-bold">{t.skinTone}</span>
+              <div className="flex flex-wrap gap-2">
+                {SKIN_PALETTE.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setDraft({ ...draft, skinColor: c })}
+                    className={`w-6 h-6 border-2 cursor-pointer ${
+                      draft.skinColor === c ? 'border-[#3e2226] scale-110' : 'border-[#6b3e2e]/40'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-[#3e2226] mb-1.5 font-bold">{t.hairColor}</span>
+              <div className="flex flex-wrap gap-2">
+                {HAIR_PALETTE.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setDraft({ ...draft, hairColor: c })}
+                    className={`w-6 h-6 border-2 cursor-pointer ${
+                      draft.hairColor === c ? 'border-[#3e2226] scale-110' : 'border-[#6b3e2e]/40'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-[#3e2226] mb-1.5 font-bold">{t.hairStyle}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {HAIR_STYLES_BY_LANG[lang].map((hs) => (
+                <button
+                  key={hs.id}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, hairStyle: hs.id })}
+                  className={`px-3 py-1 border-2 border-[#3e2226] cursor-pointer font-bold ${
+                    draft.hairStyle === hs.id ? 'bg-[#fae078]' : 'bg-[#cf9359]/40'
+                  }`}
+                >
+                  {hs.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-[#3e2226] mb-1.5 font-bold">{t.beardStyle}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {BEARD_STYLES_BY_LANG[lang].map((bs) => (
+                <button
+                  key={bs.id}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, beardStyle: bs.id })}
+                  className={`px-3 py-1 border-2 border-[#3e2226] cursor-pointer font-bold ${
+                    (draft.beardStyle ?? 'none') === bs.id ? 'bg-[#fae078]' : 'bg-[#cf9359]/40'
+                  }`}
+                >
+                  {bs.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="border-t-2 border-[#cf9359] pt-3 space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <span className="block text-[#6b3e2e] mb-1 font-bold">
+                  {lang === 'pt-BR' ? 'Camiseta' : 'Shirt'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {OUTFIT_PALETTE.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, shirtColor: c })}
+                      className={`w-5 h-5 border-2 cursor-pointer ${
+                        draft.shirtColor === c ? 'border-[#3e2226] scale-110' : 'border-[#6b3e2e]/40'
+                      }`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-[#6b3e2e] mb-1 font-bold">
+                  {lang === 'pt-BR' ? 'Calça' : 'Pants'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {PANTS_PALETTE.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, pantsColor: c })}
+                      className={`w-5 h-5 border-2 cursor-pointer ${
+                        draft.pantsColor === c ? 'border-[#3e2226] scale-110' : 'border-[#6b3e2e]/40'
+                      }`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-[#6b3e2e] mb-1 font-bold">
+                  {lang === 'pt-BR' ? 'Acessórios' : 'Accessories'}
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setDraft({ ...draft, hat: 'none', glasses: 'none', coat: 'none' })}
+                    className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#cf9359]/30 cursor-pointer"
+                  >
+                    {lang === 'pt-BR' ? 'Padrão' : 'Default'}
+                  </button>
+                  {hatOptions.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, hat: h.styleId as HatStyleId })}
+                      className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#fae078] cursor-pointer"
+                    >
+                      {h.name}
+                    </button>
+                  ))}
+                  {glassesOptions.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, glasses: g.styleId as GlassesStyleId })}
+                      className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#fae078] cursor-pointer"
+                    >
+                      {g.name}
+                    </button>
+                  ))}
+                  {coatOptions.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, coat: c.styleId as CoatStyleId })}
+                      className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#fae078] cursor-pointer"
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 py-3 border-t-2 border-[#cf9359] flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="pixel-btn px-3.5 py-1.5 text-xs font-bold cursor-pointer">
+            {t.cancel}
+          </button>
+          <button type="button" onClick={handleApply} className="pixel-btn px-4 py-1.5 text-xs font-bold cursor-pointer">
+            {t.saveCharacter}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

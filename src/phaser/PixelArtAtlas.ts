@@ -1,0 +1,2263 @@
+import type { AvatarAppearance, Direction, NpcId } from '../types/game';
+
+/**
+ * Strict 16-bit SNES 3/4 Top-Down Pixel Art Generator
+ * - 16x16 px per tile/prop
+ * - 16x32 px per character
+ * - 4-shade hue-shifted color ramps (cool shadows, warm highlights, NO pure black/white)
+ * - Selective outlining (sel-out) & clean cluster shading
+ */
+
+export const RAMP = {
+  grass: ['#224c3a', '#357343', '#5ba24c', '#92c956'] as const,
+  foliage: ['#183a37', '#295e3a', '#448c40', '#7dc24d'] as const,
+  sidewalk: ['#3c4059', '#616782', '#9197ae', '#c6cad6'] as const,
+  asphalt: ['#1e2136', '#2d314d', '#434866', '#5e6482'] as const,
+  brick: ['#4a2033', '#7a333d', '#b34b46', '#d97c5b'] as const,
+  wood: ['#3e2226', '#6b3e2e', '#9e623d', '#cf9359'] as const,
+  plaster: ['#5f5a75', '#968da3', '#cfc5cd', '#f5eedc'] as const,
+  denim: ['#1e2a4a', '#2b4570', '#3d6b99', '#6aa3c4'] as const,
+  terracotta: ['#472136', '#7d343d', '#b55445', '#de8657'] as const,
+  gold: ['#6b3b24', '#ab6527', '#e09f33', '#fae078'] as const,
+  glass: ['#243b61', '#386291', '#5da0c9', '#b8e8f5'] as const,
+  steel: ['#2b3147', '#4b5573', '#7c88a6', '#bcc6db'] as const,
+  crimson: ['#4a1b34', '#852844', '#bf3f4d', '#eb7a6c'] as const,
+  mint: ['#1e4247', '#2e6e65', '#4ca688', '#8ad6a7'] as const,
+};
+
+export function createPixelCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  return [c, ctx];
+}
+
+function p(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, w = 1, h = 1) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x | 0, y | 0, w | 0, h | 0);
+}
+
+/** Shift a hex color cooler for shadows or warmer for highlights (never pure black/white) */
+export function hueShiftRamp(hex: string): readonly [string, string, string, string] {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return RAMP.denim;
+  const num = parseInt(clean, 16);
+  const r = (num >> 16) & 0xff;
+  const g = (num >> 8) & 0xff;
+  const b = num & 0xff;
+
+  const clamp = (n: number) => Math.max(18, Math.min(244, Math.round(n)));
+  const toHex = (rr: number, gg: number, bb: number) =>
+    `#${((1 << 24) + (clamp(rr) << 16) + (clamp(gg) << 8) + clamp(bb)).toString(16).slice(1)}`;
+
+  // 0: sel-out dark cool shadow (shifted toward indigo/violet)
+  const s0 = toHex(r * 0.42 + 12, g * 0.36 + 10, b * 0.56 + 26);
+  // 1: mid shadow (slightly cooler)
+  const s1 = toHex(r * 0.72 + 6, g * 0.68 + 6, b * 0.84 + 14);
+  // 2: base midtone
+  const s2 = toHex(r, g, b);
+  // 3: warm highlight (shifted toward warm yellow)
+  const s3 = toHex(r + (245 - r) * 0.35, g + (240 - g) * 0.32, b + (200 - b) * 0.16);
+  return [s0, s1, s2, s3] as const;
+}
+
+/** Draw a 16x16 tile from an ASCII 16x16 grid mapped to a 4-color ramp */
+function drawAsciiTile(
+  ctx: CanvasRenderingContext2D,
+  rows: string[],
+  palette: Record<string, string>,
+  ox = 0,
+  oy = 0,
+) {
+  for (let y = 0; y < rows.length; y++) {
+    const row = rows[y];
+    for (let x = 0; x < row.length; x++) {
+      const ch = row[x];
+      const col = palette[ch];
+      if (col) p(ctx, ox + x, oy + y, col);
+    }
+  }
+}
+
+export function createGrassTile(variant: number): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [, g1, g2, g3] = RAMP.grass;
+  p(ctx, 0, 0, g2, 16, 16);
+  // Cluster shading patches
+  p(ctx, 2, 2, g1, 3, 2);
+  p(ctx, 10, 9, g1, 4, 2);
+  p(ctx, 5, 11, g3, 3, 1);
+  p(ctx, 11, 3, g3, 2, 1);
+
+  if (variant === 1) {
+    // Grass blade cluster
+    p(ctx, 4, 6, g1, 1, 2);
+    p(ctx, 5, 5, g3, 1, 2);
+    p(ctx, 12, 12, g1, 1, 2);
+    p(ctx, 13, 11, g3, 1, 2);
+  } else if (variant === 2) {
+    // Tiny city park flower cluster
+    p(ctx, 6, 7, RAMP.foliage[1], 3, 2);
+    p(ctx, 7, 6, RAMP.gold[3], 1, 1);
+    p(ctx, 6, 7, RAMP.gold[2], 1, 1);
+    p(ctx, 8, 7, RAMP.gold[2], 1, 1);
+  }
+  return c;
+}
+
+export function createSidewalkTile(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [s0, s1, s2, s3] = RAMP.sidewalk;
+  p(ctx, 0, 0, s2, 16, 16);
+  // Crisp bevelled concrete slabs with sel-out seams
+  p(ctx, 0, 0, s3, 15, 1);
+  p(ctx, 0, 0, s3, 1, 15);
+  p(ctx, 0, 15, s1, 16, 1);
+  p(ctx, 15, 0, s1, 1, 16);
+  p(ctx, 0, 7, s1, 16, 1);
+  p(ctx, 0, 8, s3, 15, 1);
+  p(ctx, 7, 0, s1, 1, 7);
+  p(ctx, 12, 8, s1, 1, 7);
+  // Subtle wear cluster
+  p(ctx, 3, 3, s3, 2, 1);
+  p(ctx, 10, 12, s0, 1, 1);
+  return c;
+}
+
+export function createRoadTile(hasCrosswalk = false): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [a0, a1, a2, a3] = RAMP.asphalt;
+  p(ctx, 0, 0, a1, 16, 16);
+  p(ctx, 2, 4, a2, 3, 1);
+  p(ctx, 10, 11, a2, 4, 1);
+  p(ctx, 6, 14, a0, 2, 1);
+  if (hasCrosswalk) {
+    p(ctx, 2, 2, RAMP.plaster[3], 12, 3);
+    p(ctx, 2, 5, RAMP.plaster[1], 12, 1);
+    p(ctx, 2, 10, RAMP.plaster[3], 12, 3);
+    p(ctx, 2, 13, RAMP.plaster[1], 12, 1);
+  } else {
+    // Dashed warm yellow road line
+    p(ctx, 0, 7, a3, 16, 2);
+    p(ctx, 3, 7, RAMP.gold[2], 5, 2);
+    p(ctx, 3, 7, RAMP.gold[3], 5, 1);
+  }
+  return c;
+}
+
+export function createWoodFloorTile(dark = false): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [w0, w1, w2, w3] = dark ? RAMP.wood : (['#4d2a2d', '#824b33', '#b87646', '#e0a569'] as const);
+  p(ctx, 0, 0, w2, 16, 16);
+  // Plank seams & warm highlight clusters
+  p(ctx, 0, 7, w0, 16, 1);
+  p(ctx, 0, 15, w0, 16, 1);
+  p(ctx, 0, 1, w3, 16, 1);
+  p(ctx, 0, 9, w3, 16, 1);
+  p(ctx, 6, 0, w1, 1, 7);
+  p(ctx, 13, 8, w1, 1, 7);
+  p(ctx, 2, 3, w1, 3, 1);
+  p(ctx, 9, 11, w1, 3, 1);
+  return c;
+}
+
+export function createTileFloorTile(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [, s1, s2, s3] = RAMP.plaster;
+  p(ctx, 0, 0, s2, 16, 16);
+  p(ctx, 0, 0, s3, 8, 8);
+  p(ctx, 8, 8, s3, 8, 8);
+  p(ctx, 0, 7, s1, 16, 1);
+  p(ctx, 7, 0, s1, 1, 16);
+  p(ctx, 0, 15, s1, 16, 1);
+  p(ctx, 15, 0, s1, 1, 16);
+  return c;
+}
+
+/** 16x16 Hue-Shifted Park Lake Water Tile */
+export function createWaterTile(isShoreEdge = false): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [g0, g1, g2, g3] = RAMP.glass;
+  p(ctx, 0, 0, g1, 16, 16);
+  p(ctx, 2, 3, g2, 5, 1);
+  p(ctx, 9, 10, g2, 4, 1);
+  p(ctx, 4, 12, g3, 3, 1);
+  p(ctx, 10, 4, g0, 3, 1);
+  if (isShoreEdge) {
+    p(ctx, 0, 0, g3, 16, 2);
+    p(ctx, 0, 0, RAMP.sidewalk[2], 16, 1);
+  }
+  return c;
+}
+
+/** 16x16 Lush Hue-Shifted City Bush with Sel-Out */
+export function createBushSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [f0, f1, f2, f3] = RAMP.foliage;
+  drawAsciiTile(
+    ctx,
+    [
+      '....00000000....',
+      '..002233322200..',
+      '.02233333322210.',
+      '.02333222322110.',
+      '0223222222211110',
+      '0222233222111110',
+      '0122233321122110',
+      '0112222211222110',
+      '0111221111121100',
+      '.01111111111100.',
+      '..001111111100..',
+      '....00000000....',
+    ],
+    { '0': f0, '1': f1, '2': f2, '3': f3 },
+    0,
+    3,
+  );
+  return c;
+}
+
+/** 32x48 City Tree with Sel-Out & 4-shade foliage */
+export function createTreeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 48);
+  const [f0, f1, f2, f3] = RAMP.foliage;
+  const [w0, w1, w2, w3] = RAMP.wood;
+
+  // Trunk
+  p(ctx, 13, 28, w0, 6, 18);
+  p(ctx, 14, 28, w2, 4, 17);
+  p(ctx, 14, 29, w3, 1, 14);
+  p(ctx, 17, 29, w1, 1, 16);
+
+  // Layered canopy clusters (no pure black)
+  const circles = [
+    { cx: 16, cy: 18, r: 12, col: f0 },
+    { cx: 16, cy: 17, r: 11, col: f1 },
+    { cx: 15, cy: 15, r: 9, col: f2 },
+    { cx: 13, cy: 11, r: 6, col: f3 },
+    { cx: 20, cy: 14, r: 5, col: f2 },
+    { cx: 19, cy: 12, r: 3, col: f3 },
+  ];
+  for (const b of circles) {
+    for (let dy = -b.r; dy <= b.r; dy++) {
+      for (let dx = -b.r; dx <= b.r; dx++) {
+        if (dx * dx + dy * dy <= b.r * b.r) {
+          p(ctx, b.cx + dx, b.cy + dy, b.col);
+        }
+      }
+    }
+  }
+  return c;
+}
+
+/** 16x16 Furniture & Prop Sprites with Sel-Out */
+export function createFurnitureSprite(itemId: string): HTMLCanvasElement {
+  const [w0, w1, w2, w3] = RAMP.wood;
+  const [d0, d1, d2, d3] = RAMP.denim;
+  const [c0, c1, c2, c3] = RAMP.crimson;
+  const [g0, g1, g2, g3] = RAMP.gold;
+  const [f0, f1, f2, f3] = RAMP.foliage;
+  const [s0, s1, s2, s3] = RAMP.steel;
+
+  if (itemId === 'bed') {
+    // 32x32 Cozy Apartment Bed
+    const [c, ctx] = createPixelCanvas(32, 32);
+    p(ctx, 4, 2, w0, 24, 28);
+    p(ctx, 5, 3, w2, 22, 6);
+    p(ctx, 6, 4, w3, 20, 2);
+    // Mattress + Pillow
+    p(ctx, 6, 9, RAMP.plaster[3], 20, 18);
+    p(ctx, 8, 10, RAMP.plaster[2], 16, 4);
+    // Cozy blue duvet
+    p(ctx, 6, 15, d2, 20, 12);
+    p(ctx, 6, 15, d3, 20, 2);
+    p(ctx, 7, 18, d1, 18, 8);
+    p(ctx, 5, 27, w1, 22, 2);
+    return c;
+  }
+
+  if (itemId === 'fridge') {
+    const [c, ctx] = createPixelCanvas(16, 32);
+    p(ctx, 2, 4, s0, 12, 26);
+    p(ctx, 3, 5, s2, 10, 24);
+    p(ctx, 3, 5, s3, 3, 24);
+    p(ctx, 3, 14, s1, 10, 1);
+    p(ctx, 11, 8, s0, 1, 4);
+    p(ctx, 11, 17, s0, 1, 6);
+    p(ctx, 5, 7, RAMP.glass[3], 2, 1);
+    return c;
+  }
+
+  if (itemId === 'sofa_cozy') {
+    const [c, ctx] = createPixelCanvas(32, 16);
+    p(ctx, 1, 2, d0, 30, 13);
+    p(ctx, 2, 3, d1, 28, 4);
+    p(ctx, 3, 7, d2, 26, 6);
+    p(ctx, 4, 8, d3, 10, 3);
+    p(ctx, 18, 8, d3, 10, 3);
+    p(ctx, 2, 5, d2, 2, 8);
+    p(ctx, 28, 5, d2, 2, 8);
+    return c;
+  }
+
+  if (itemId === 'mesa_madeira') {
+    const [c, ctx] = createPixelCanvas(32, 16);
+    p(ctx, 1, 2, w0, 30, 11);
+    p(ctx, 2, 3, w2, 28, 7);
+    p(ctx, 3, 4, w3, 26, 2);
+    p(ctx, 3, 12, w1, 3, 3);
+    p(ctx, 26, 12, w1, 3, 3);
+    return c;
+  }
+
+  if (itemId === 'tapete_cozy') {
+    const [c, ctx] = createPixelCanvas(48, 32);
+    p(ctx, 2, 2, c0, 44, 28);
+    p(ctx, 3, 3, c2, 42, 26);
+    p(ctx, 6, 6, g2, 36, 20);
+    p(ctx, 8, 8, c1, 32, 16);
+    p(ctx, 12, 12, g3, 24, 8);
+    return c;
+  }
+
+  if (itemId === 'tapete_redondo') {
+    const [c, ctx] = createPixelCanvas(32, 32);
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) {
+        const d = Math.hypot(x - 15.5, y - 15.5);
+        if (d < 14) p(ctx, x, y, d > 12.5 ? d0 : d > 9 ? d2 : d3);
+      }
+    }
+    return c;
+  }
+
+  if (itemId === 'lareira_aconchegante') {
+    const [c, ctx] = createPixelCanvas(32, 32);
+    const [b0, b1, b2, b3] = RAMP.brick;
+    p(ctx, 2, 4, b0, 28, 26);
+    p(ctx, 3, 5, b2, 26, 24);
+    p(ctx, 4, 6, b3, 24, 3);
+    p(ctx, 5, 11, b1, 8, 3);
+    p(ctx, 19, 11, b1, 8, 3);
+    p(ctx, 8, 17, RAMP.asphalt[0], 16, 12);
+    p(ctx, 11, 22, g1, 10, 6);
+    p(ctx, 13, 20, g2, 6, 6);
+    p(ctx, 15, 22, g3, 2, 4);
+    return c;
+  }
+
+  if (itemId === 'pc_setup') {
+    const [c, ctx] = createPixelCanvas(32, 16);
+    p(ctx, 1, 5, s0, 30, 10);
+    p(ctx, 2, 6, s2, 28, 8);
+    p(ctx, 7, 1, s0, 12, 8);
+    p(ctx, 8, 2, RAMP.glass[2], 10, 6);
+    p(ctx, 9, 3, RAMP.glass[3], 4, 2);
+    p(ctx, 22, 3, s0, 5, 8);
+    p(ctx, 23, 4, RAMP.mint[3], 1, 4);
+    return c;
+  }
+
+  // 16x16 props
+  const [c, ctx] = createPixelCanvas(16, 16);
+  switch (itemId) {
+    case 'cadeira_madeira':
+      p(ctx, 3, 2, w0, 10, 12);
+      p(ctx, 4, 3, w2, 8, 4);
+      p(ctx, 4, 8, w3, 8, 4);
+      p(ctx, 4, 12, w1, 2, 3);
+      p(ctx, 10, 12, w1, 2, 3);
+      break;
+    case 'poltrona_puff':
+      p(ctx, 2, 3, c0, 12, 11);
+      p(ctx, 3, 4, c2, 10, 9);
+      p(ctx, 5, 5, c3, 6, 4);
+      break;
+    case 'mesinha_centro':
+      p(ctx, 2, 3, w0, 12, 10);
+      p(ctx, 3, 4, w2, 10, 6);
+      p(ctx, 4, 5, w3, 8, 2);
+      p(ctx, 3, 12, w1, 2, 3);
+      p(ctx, 11, 12, w1, 2, 3);
+      break;
+    case 'estante_livros':
+      p(ctx, 1, 0, w0, 14, 16);
+      p(ctx, 2, 1, w1, 12, 14);
+      p(ctx, 3, 2, c2, 2, 4);
+      p(ctx, 6, 2, d2, 2, 4);
+      p(ctx, 9, 2, g2, 2, 4);
+      p(ctx, 3, 8, f2, 2, 4);
+      p(ctx, 6, 8, c3, 2, 4);
+      p(ctx, 10, 8, d3, 2, 4);
+      break;
+    case 'planta_vaso':
+      p(ctx, 5, 10, RAMP.terracotta[0], 6, 5);
+      p(ctx, 6, 11, RAMP.terracotta[2], 4, 3);
+      p(ctx, 3, 3, f0, 10, 7);
+      p(ctx, 4, 4, f2, 8, 5);
+      p(ctx, 5, 2, f3, 5, 4);
+      break;
+    case 'cacto_fofo':
+      p(ctx, 5, 10, RAMP.terracotta[1], 6, 5);
+      p(ctx, 6, 3, f0, 4, 8);
+      p(ctx, 7, 4, f2, 2, 6);
+      p(ctx, 4, 5, f1, 2, 3);
+      p(ctx, 10, 6, f1, 2, 3);
+      p(ctx, 7, 2, c3, 2, 1);
+      break;
+    case 'abajur_chao':
+      p(ctx, 5, 13, s0, 6, 2);
+      p(ctx, 7, 6, s2, 2, 7);
+      p(ctx, 4, 1, g0, 8, 6);
+      p(ctx, 5, 2, g2, 6, 4);
+      p(ctx, 6, 2, g3, 3, 3);
+      break;
+    case 'vela_suporte':
+      p(ctx, 5, 11, g0, 6, 3);
+      p(ctx, 6, 6, RAMP.plaster[3], 4, 5);
+      p(ctx, 7, 3, g2, 2, 3);
+      p(ctx, 7, 4, g3, 1, 1);
+      break;
+    case 'tv_retro':
+      p(ctx, 2, 3, s0, 12, 11);
+      p(ctx, 3, 4, s2, 10, 8);
+      p(ctx, 4, 5, RAMP.glass[2], 8, 6);
+      p(ctx, 5, 6, RAMP.glass[3], 3, 2);
+      break;
+    case 'vitrola_vinil':
+      p(ctx, 2, 4, w0, 12, 10);
+      p(ctx, 3, 5, w2, 10, 8);
+      p(ctx, 5, 6, RAMP.asphalt[0], 6, 5);
+      p(ctx, 7, 8, g2, 2, 1);
+      break;
+    default:
+      p(ctx, 2, 2, w0, 12, 12);
+      p(ctx, 3, 3, w2, 10, 10);
+  }
+  return c;
+}
+
+/** 64x48 (or WxH in 16px multiples) 16-bit City Building with Brick/Plaster Hue Shifting */
+export function createCityBuildingSprite(
+  wTiles: number,
+  hTiles: number,
+  wallRamp: readonly [string, string, string, string],
+  roofRamp: readonly [string, string, string, string],
+  awningRamp?: readonly [string, string, string, string],
+): HTMLCanvasElement {
+  const w = wTiles * 16;
+  const h = hTiles * 16;
+  const [c, ctx] = createPixelCanvas(w, h);
+
+  const roofH = Math.floor(h * 0.44);
+  // Roof with sel-out and shingle bands
+  p(ctx, 0, 0, roofRamp[0], w, roofH);
+  p(ctx, 1, 1, roofRamp[2], w - 2, roofH - 3);
+  p(ctx, 2, 2, roofRamp[3], w - 4, 3);
+  for (let ry = 6; ry < roofH - 3; ry += 4) {
+    p(ctx, 2, ry, roofRamp[1], w - 4, 1);
+  }
+  p(ctx, 0, roofH - 2, roofRamp[0], w, 2);
+
+  // Brick / Plaster Walls
+  p(ctx, 1, roofH, wallRamp[0], w - 2, h - roofH);
+  p(ctx, 2, roofH, wallRamp[2], w - 4, h - roofH - 1);
+  p(ctx, 2, h - 4, wallRamp[1], w - 4, 3);
+  // Brick cluster texture
+  for (let by = roofH + 3; by < h - 6; by += 5) {
+    for (let bx = 4 + (by % 2) * 3; bx < w - 8; bx += 10) {
+      p(ctx, bx, by, wallRamp[1], 3, 2);
+      p(ctx, bx + 4, by + 1, wallRamp[3], 2, 1);
+    }
+  }
+
+  // Front Door (centered at bottom)
+  const doorX = Math.floor(w / 2) - 6;
+  const doorY = h - 16;
+  p(ctx, doorX - 1, doorY - 1, RAMP.wood[0], 14, 17);
+  p(ctx, doorX, doorY, RAMP.wood[2], 12, 16);
+  p(ctx, doorX + 1, doorY + 1, RAMP.wood[3], 4, 14);
+  p(ctx, doorX + 9, doorY + 8, RAMP.gold[3], 2, 2);
+
+  // Glowing Windows
+  const drawWin = (wx: number, wy: number) => {
+    p(ctx, wx - 1, wy - 1, RAMP.wood[0], 10, 10);
+    p(ctx, wx, wy, RAMP.glass[2], 8, 8);
+    p(ctx, wx + 1, wy + 1, RAMP.glass[3], 3, 3);
+    p(ctx, wx + 4, wy, RAMP.wood[0], 1, 8);
+    p(ctx, wx, wy + 4, RAMP.wood[0], 8, 1);
+  };
+  if (w >= 48) {
+    drawWin(6, roofH + 5);
+    drawWin(w - 14, roofH + 5);
+  }
+
+  // Optional striped storefront awning (makes shops recognizable without text tags)
+  if (awningRamp) {
+    const awY = roofH + 1;
+    for (let ax = 4; ax < w - 4; ax += 4) {
+      const col = (ax / 4) % 2 === 0 ? awningRamp[2] : RAMP.plaster[3];
+      p(ctx, ax, awY, col, 4, 4);
+      p(ctx, ax, awY + 4, awningRamp[0], 4, 1);
+    }
+  }
+
+  return c;
+}
+
+/** 16x32 Vertical Sleeping Pose (Head on pillow at top, tucked under duvet) */
+export function createSleepingCharacterSprite(appearance: AvatarAppearance): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 32);
+  const skin = hueShiftRamp(appearance.skinColor);
+  const hair = hueShiftRamp(appearance.hairColor);
+  const shirt = hueShiftRamp(appearance.shirtColor);
+
+  // Head resting upright on pillow
+  p(ctx, 4, 5, skin[0], 8, 9);
+  p(ctx, 5, 6, skin[2], 6, 7);
+  p(ctx, 5, 6, skin[3], 3, 2);
+  // Closed peaceful eyes
+  p(ctx, 6, 10, RAMP.asphalt[0], 2, 1);
+  p(ctx, 9, 10, RAMP.asphalt[0], 2, 1);
+  // Hair
+  p(ctx, 4, 4, hair[0], 8, 3);
+  p(ctx, 5, 5, hair[2], 6, 2);
+  // Shoulders & Arms resting at sides
+  p(ctx, 4, 14, shirt[0], 8, 6);
+  p(ctx, 5, 15, shirt[2], 6, 4);
+  p(ctx, 3, 15, skin[2], 1, 4);
+  p(ctx, 12, 15, skin[2], 1, 4);
+  return c;
+}
+
+export type HotbarItemId =
+  | 'apt_key'
+  | 'espresso'
+  | 'city_map'
+  | 'gift_box'
+  | 'bike_bell'
+  | 'fishing_rod'
+  | 'scythe'
+  | 'axe'
+  | 'egg'
+  | 'milk'
+  | 'coffee_bean'
+  | 'wood'
+  | 'fish';
+
+/** 16x16 Pixel-Art Holdable Item Sprites (Hue-Shifted + Sel-Out) */
+export function createItemSprite(itemId: HotbarItemId): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [g0, g1, g2, g3] = RAMP.gold;
+  const [w0] = RAMP.wood;
+  const [c0, , c2, c3] = RAMP.crimson;
+  const [s0, , s2, s3] = RAMP.steel;
+  const [d0, , d2] = RAMP.denim;
+
+  switch (itemId) {
+    case 'apt_key':
+      // Brass Apartment Key
+      p(ctx, 3, 5, g0, 5, 5);
+      p(ctx, 4, 6, g2, 3, 3);
+      p(ctx, 5, 7, g3, 1, 1);
+      p(ctx, 8, 7, g0, 6, 2);
+      p(ctx, 8, 7, g2, 5, 1);
+      p(ctx, 11, 9, g0, 2, 2);
+      p(ctx, 11, 9, g1, 1, 1);
+      break;
+    case 'espresso':
+      // Travel Coffee Mug
+      p(ctx, 4, 3, RAMP.plaster[0], 8, 2);
+      p(ctx, 5, 3, RAMP.plaster[3], 6, 1);
+      p(ctx, 4, 5, c0, 8, 8);
+      p(ctx, 5, 6, c2, 6, 6);
+      p(ctx, 5, 6, c3, 2, 5);
+      p(ctx, 12, 7, c0, 2, 4);
+      break;
+    case 'city_map':
+      // Folded City Map
+      p(ctx, 2, 3, w0, 12, 10);
+      p(ctx, 3, 4, RAMP.plaster[3], 10, 8);
+      p(ctx, 5, 5, RAMP.mint[2], 3, 3);
+      p(ctx, 9, 7, RAMP.grass[2], 3, 3);
+      p(ctx, 3, 8, d2, 10, 1);
+      break;
+    case 'gift_box':
+      // Wrapped Gift Box
+      p(ctx, 3, 5, c0, 10, 9);
+      p(ctx, 4, 6, c2, 8, 7);
+      p(ctx, 7, 5, g2, 2, 8);
+      p(ctx, 4, 8, g2, 8, 2);
+      p(ctx, 5, 3, g0, 6, 2);
+      p(ctx, 6, 3, g3, 4, 1);
+      break;
+    case 'bike_bell':
+      // Chrome Bike Bell
+      p(ctx, 4, 5, s0, 8, 6);
+      p(ctx, 5, 6, s2, 6, 4);
+      p(ctx, 6, 6, s3, 3, 2);
+      p(ctx, 6, 11, d0, 4, 2);
+      p(ctx, 7, 11, d2, 2, 1);
+      break;
+    case 'fishing_rod':
+      // Wooden Fishing Rod + Line + Bobber
+      p(ctx, 2, 12, w0, 3, 2);
+      p(ctx, 4, 10, RAMP.wood[2], 3, 2);
+      p(ctx, 6, 8, RAMP.wood[2], 3, 2);
+      p(ctx, 8, 6, RAMP.wood[2], 3, 2);
+      p(ctx, 10, 4, RAMP.wood[2], 3, 2);
+      p(ctx, 12, 3, s3, 1, 6);
+      p(ctx, 11, 9, c2, 3, 3);
+      p(ctx, 11, 11, RAMP.plaster[3], 3, 1);
+      break;
+    case 'scythe':
+      // Rural Coffee Scythe
+      p(ctx, 3, 12, w0, 2, 3);
+      p(ctx, 4, 10, RAMP.wood[2], 2, 2);
+      p(ctx, 5, 8, RAMP.wood[2], 2, 2);
+      p(ctx, 6, 6, RAMP.wood[2], 2, 2);
+      p(ctx, 7, 4, RAMP.wood[2], 2, 2);
+      // Curved steel blade
+      p(ctx, 7, 2, s0, 7, 3);
+      p(ctx, 8, 3, s3, 5, 2);
+      p(ctx, 12, 5, s2, 2, 2);
+      break;
+    case 'axe':
+      // Woodcutter Axe
+      p(ctx, 3, 11, w0, 2, 4);
+      p(ctx, 4, 9, RAMP.wood[2], 2, 2);
+      p(ctx, 5, 7, RAMP.wood[2], 2, 2);
+      p(ctx, 6, 5, RAMP.wood[2], 2, 2);
+      p(ctx, 7, 3, RAMP.wood[2], 2, 2);
+      // Steel axe head
+      p(ctx, 8, 2, s0, 5, 6);
+      p(ctx, 9, 3, s2, 3, 4);
+      p(ctx, 12, 3, s3, 1, 4);
+      break;
+    case 'egg':
+      // Fresh Farm Egg
+      p(ctx, 5, 3, '#3e2226', 6, 10);
+      p(ctx, 4, 5, '#3e2226', 8, 7);
+      p(ctx, 5, 4, '#fff8eb', 6, 8);
+      p(ctx, 6, 5, '#ffffff', 2, 4);
+      p(ctx, 8, 9, '#e6d8be', 3, 3);
+      break;
+    case 'milk':
+      // Fresh Milk Bottle
+      p(ctx, 5, 2, c2, 6, 2);
+      p(ctx, 6, 4, '#cfd8e3', 4, 2);
+      p(ctx, 4, 6, '#3e2226', 8, 8);
+      p(ctx, 5, 7, '#ffffff', 6, 6);
+      p(ctx, 6, 8, '#8ecae6', 4, 2);
+      break;
+    case 'coffee_bean':
+      // Roasted Coffee Beans
+      p(ctx, 4, 4, '#3e2226', 8, 8);
+      p(ctx, 5, 5, '#7a4b31', 6, 6);
+      p(ctx, 7, 5, '#3e2226', 2, 6);
+      p(ctx, 6, 6, '#a86c43', 1, 3);
+      break;
+    case 'wood':
+      // Chopped Timber Log
+      p(ctx, 2, 5, '#3e2226', 12, 6);
+      p(ctx, 3, 6, '#8b5a3c', 10, 4);
+      p(ctx, 3, 7, '#6b3e2e', 7, 2);
+      p(ctx, 10, 6, '#e6c875', 3, 4);
+      p(ctx, 11, 7, '#a86c43', 1, 2);
+      break;
+    case 'fish':
+      // Fresh Lake Fish
+      p(ctx, 3, 5, '#2b4570', 8, 6);
+      p(ctx, 4, 6, '#5da0c9', 6, 4);
+      p(ctx, 11, 4, '#2b4570', 3, 8);
+      p(ctx, 11, 6, '#8ecae6', 2, 4);
+      p(ctx, 5, 7, '#ffffff', 1, 1);
+      break;
+  }
+  return c;
+}
+
+/** 16x24 Pixel-Art Storefront Signpost for Commercial Buildings */
+export function createSignSprite(
+  kind: 'cafe' | 'market' | 'office' | 'post' | 'library' | 'tailor' | 'construction' | 'townhall'
+): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 24);
+  const [w0, w1, w2, w3] = RAMP.wood;
+  // Wooden post
+  p(ctx, 7, 13, w0, 2, 10);
+  p(ctx, 7, 13, w1, 1, 9);
+  // Wooden signboard frame
+  p(ctx, 1, 1, w0, 14, 13);
+  p(ctx, 2, 2, w2, 12, 11);
+  p(ctx, 3, 3, RAMP.plaster[3], 10, 9);
+  p(ctx, 2, 2, w3, 12, 1);
+
+  if (kind === 'cafe') {
+    // Steaming coffee cup icon
+    p(ctx, 5, 6, RAMP.wood[0], 5, 5);
+    p(ctx, 6, 7, RAMP.crimson[2], 3, 3);
+    p(ctx, 10, 7, RAMP.wood[0], 2, 3);
+    p(ctx, 6, 4, RAMP.sidewalk[2], 1, 2);
+    p(ctx, 8, 4, RAMP.sidewalk[2], 1, 2);
+  } else if (kind === 'market') {
+    // Shopping bag icon
+    p(ctx, 6, 4, RAMP.gold[0], 4, 2);
+    p(ctx, 5, 6, RAMP.denim[0], 6, 5);
+    p(ctx, 6, 7, RAMP.glass[2], 4, 3);
+  } else if (kind === 'office') {
+    // Computer monitor icon
+    p(ctx, 4, 4, RAMP.asphalt[0], 8, 6);
+    p(ctx, 5, 5, RAMP.glass[2], 6, 4);
+    p(ctx, 7, 10, RAMP.steel[1], 2, 1);
+    p(ctx, 5, 11, RAMP.asphalt[0], 6, 1);
+  } else if (kind === 'post') {
+    // Envelope / letter icon
+    p(ctx, 4, 5, RAMP.denim[0], 8, 6);
+    p(ctx, 5, 6, RAMP.plaster[3], 6, 4);
+    p(ctx, 5, 6, RAMP.crimson[2], 1, 1);
+    p(ctx, 10, 6, RAMP.crimson[2], 1, 1);
+    p(ctx, 6, 7, RAMP.crimson[2], 4, 1);
+  } else if (kind === 'library') {
+    // Open book icon
+    p(ctx, 4, 5, RAMP.crimson[1], 8, 6);
+    p(ctx, 5, 5, RAMP.plaster[3], 2, 5);
+    p(ctx, 9, 5, RAMP.plaster[3], 2, 5);
+    p(ctx, 7, 5, RAMP.wood[1], 2, 6);
+  } else if (kind === 'tailor') {
+    // Thread spool & needle icon
+    p(ctx, 5, 4, RAMP.wood[0], 6, 2);
+    p(ctx, 6, 6, RAMP.crimson[2], 4, 4);
+    p(ctx, 5, 10, RAMP.wood[0], 6, 2);
+    p(ctx, 11, 4, RAMP.steel[3], 1, 7);
+  } else if (kind === 'townhall') {
+    // Golden civic columns / Town Hall emblem
+    p(ctx, 4, 4, RAMP.gold[1], 8, 2);
+    p(ctx, 5, 6, RAMP.gold[2], 1, 4);
+    p(ctx, 7, 6, RAMP.gold[2], 2, 4);
+    p(ctx, 10, 6, RAMP.gold[2], 1, 4);
+    p(ctx, 4, 10, RAMP.gold[0], 8, 2);
+  } else {
+    // Construction hammer / axe icon
+    p(ctx, 5, 5, RAMP.steel[0], 6, 3);
+    p(ctx, 6, 6, RAMP.steel[2], 4, 1);
+    p(ctx, 7, 8, RAMP.wood[1], 2, 4);
+  }
+  return c;
+}
+
+/** 16x16 Town Collectible Sprites (Poster Flyer or Historical Plaque) */
+export function createCollectibleSprite(kind: 'poster' | 'plaque'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  if (kind === 'poster') {
+    p(ctx, 3, 2, RAMP.wood[0], 10, 12);
+    p(ctx, 4, 3, RAMP.plaster[3], 8, 10);
+    p(ctx, 5, 4, RAMP.crimson[2], 6, 2);
+    p(ctx, 5, 7, RAMP.sidewalk[1], 6, 1);
+    p(ctx, 5, 9, RAMP.sidewalk[1], 4, 1);
+    p(ctx, 7, 1, RAMP.gold[2], 2, 2);
+  } else {
+    p(ctx, 3, 12, RAMP.sidewalk[0], 10, 3);
+    p(ctx, 4, 3, RAMP.sidewalk[0], 8, 10);
+    p(ctx, 5, 4, RAMP.sidewalk[2], 6, 8);
+    p(ctx, 6, 5, RAMP.gold[2], 4, 4);
+    p(ctx, 7, 6, RAMP.gold[3], 2, 2);
+  }
+  return c;
+}
+
+/** 32x32 RPG/Stardew-Style Pixel Art Bust Portrait */
+export function createPortraitSprite(npcId: NpcId, appearance: AvatarAppearance): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 32);
+  const skin = hueShiftRamp(appearance.skinColor);
+  const hair = hueShiftRamp(appearance.hairColor);
+  const coat = hueShiftRamp(appearance.coat !== 'none' ? appearance.coatColor : appearance.shirtColor);
+  const shirt = hueShiftRamp(appearance.shirtColor);
+
+  // Soft warm parchment portrait backdrop
+  p(ctx, 0, 0, RAMP.wood[1], 32, 32);
+  p(ctx, 1, 1, RAMP.plaster[2], 30, 30);
+  p(ctx, 2, 2, RAMP.plaster[3], 28, 28);
+
+  // Shoulders & Suit / Outfit
+  p(ctx, 5, 22, coat[0], 22, 10);
+  p(ctx, 6, 23, coat[2], 20, 9);
+  p(ctx, 7, 23, coat[3], 6, 2);
+  p(ctx, 12, 22, shirt[0], 8, 10);
+  p(ctx, 13, 23, shirt[3], 6, 9);
+  if (npcId === 'matt') {
+    // Mayor Matt's formal crimson tie
+    p(ctx, 15, 24, RAMP.crimson[2], 2, 7);
+    p(ctx, 15, 23, RAMP.crimson[0], 2, 1);
+  }
+
+  // Neck & Head
+  p(ctx, 13, 19, skin[1], 6, 4);
+  p(ctx, 9, 7, skin[0], 14, 14);
+  p(ctx, 10, 8, skin[2], 12, 12);
+  p(ctx, 11, 9, skin[3], 5, 4);
+
+  // Eyes (First Lady Well has striking green eyes!)
+  const eyeColor = npcId === 'well' ? RAMP.grass[2] : RAMP.asphalt[0];
+  p(ctx, 12, 13, RAMP.plaster[3], 2, 2);
+  p(ctx, 18, 13, RAMP.plaster[3], 2, 2);
+  p(ctx, 13, 13, eyeColor, 1, 2);
+  p(ctx, 19, 13, eyeColor, 1, 2);
+  // Warm smile & cheeks
+  p(ctx, 11, 16, RAMP.crimson[3], 2, 1);
+  p(ctx, 19, 16, RAMP.crimson[3], 2, 1);
+  p(ctx, 14, 18, RAMP.crimson[1], 4, 1);
+
+  // Portrait Facial Hair / Beard (e.g. Mayor Matt's neat black beard!)
+  const pBeard = appearance.beardStyle ?? 'none';
+  if (pBeard === 'stubble') {
+    p(ctx, 11, 18, hair[1], 10, 3);
+  } else if (pBeard === 'full') {
+    p(ctx, 10, 17, hair[0], 12, 5);
+    p(ctx, 11, 18, hair[1], 10, 3);
+    p(ctx, 13, 19, hair[2], 6, 2);
+    p(ctx, 14, 18, RAMP.crimson[1], 4, 1); // smile visible inside beard
+  } else if (pBeard === 'goatee') {
+    p(ctx, 13, 18, hair[0], 6, 4);
+    p(ctx, 14, 19, hair[1], 4, 2);
+  }
+
+  // Hair
+  p(ctx, 8, 5, hair[0], 16, 5);
+  p(ctx, 9, 6, hair[2], 14, 4);
+  p(ctx, 11, 6, hair[3], 6, 2);
+  if (appearance.hairStyle === 'longo') {
+    p(ctx, 7, 9, hair[0], 3, 14);
+    p(ctx, 8, 9, hair[1], 2, 13);
+    p(ctx, 22, 9, hair[0], 3, 14);
+    p(ctx, 22, 9, hair[1], 2, 13);
+  } else {
+    p(ctx, 9, 9, hair[1], 1, 5);
+    p(ctx, 22, 9, hair[1], 1, 5);
+  }
+
+  // Glasses if applicable
+  if (appearance.glasses !== 'none') {
+    p(ctx, 11, 12, RAMP.asphalt[0], 4, 4);
+    p(ctx, 17, 12, RAMP.asphalt[0], 4, 4);
+    p(ctx, 12, 13, RAMP.glass[3], 2, 2);
+    p(ctx, 18, 13, RAMP.glass[3], 2, 2);
+    p(ctx, 15, 13, RAMP.asphalt[0], 2, 1);
+  }
+
+  return c;
+}
+
+/** 28x22 16-Bit Farm Cow Sprite (Detailed Harvest-style Pixel Art) */
+export function createCowSprite(dir: 'left' | 'right'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(28, 22);
+  const outline = '#2c1b18';
+  const white = '#fbf7f0';
+  const shade = '#dfd5c7';
+  const spot = '#3b2b28';
+  const horn = '#e6c875';
+  const snout = '#f0a8a8';
+  const snoutDark = '#c97b7b';
+  const isLeft = dir === 'left';
+
+  // Body outline & fill
+  p(ctx, 5, 7, outline, 17, 10);
+  p(ctx, 6, 8, white, 15, 8);
+  p(ctx, 6, 14, shade, 15, 2);
+
+  // Udder underneath
+  p(ctx, 11, 16, snout, 5, 2);
+  p(ctx, 12, 17, snoutDark, 1, 1);
+  p(ctx, 14, 17, snoutDark, 1, 1);
+
+  // Holstein spots
+  p(ctx, 9, 8, spot, 5, 4);
+  p(ctx, 10, 12, spot, 3, 2);
+  p(ctx, 16, 10, spot, 4, 4);
+
+  // Four legs & dark hooves
+  p(ctx, 7, 16, white, 2, 4);
+  p(ctx, 7, 19, outline, 2, 2);
+  p(ctx, 10, 16, shade, 2, 4);
+  p(ctx, 10, 19, outline, 2, 2);
+  p(ctx, 16, 16, shade, 2, 4);
+  p(ctx, 16, 19, outline, 2, 2);
+  p(ctx, 19, 16, white, 2, 4);
+  p(ctx, 19, 19, outline, 2, 2);
+
+  // Head
+  const hx = isLeft ? 1 : 19;
+  p(ctx, hx, 4, outline, 8, 9);
+  p(ctx, hx + 1, 5, white, 6, 7);
+  // Ears
+  p(ctx, hx - 1, 5, outline, 2, 2);
+  p(ctx, hx + 7, 5, outline, 2, 2);
+  // Horns
+  p(ctx, hx + 1, 2, horn, 2, 2);
+  p(ctx, hx + 5, 2, horn, 2, 2);
+  // Forehead spot & eye
+  p(ctx, isLeft ? hx + 3 : hx + 1, 5, spot, 3, 3);
+  p(ctx, isLeft ? hx + 2 : hx + 5, 7, outline, 1, 2);
+  // Muzzle & nostrils
+  p(ctx, hx + 1, 10, snout, 6, 3);
+  p(ctx, hx + 2, 11, snoutDark, 1, 1);
+  p(ctx, hx + 5, 11, snoutDark, 1, 1);
+
+  // Tail
+  const tx = isLeft ? 22 : 4;
+  p(ctx, tx, 8, outline, 1, 5);
+  p(ctx, tx, 13, spot, 2, 2);
+  return c;
+}
+
+/** 14x14 16-Bit Farm Chicken Sprite (Cute Plump Hen) */
+export function createChickenSprite(dir: 'left' | 'right'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(14, 14);
+  const outline = '#3e2226';
+  const body = '#fff8eb';
+  const wing = '#ebd9be';
+  const comb = '#d64545';
+  const beak = '#f0a830';
+  const isLeft = dir === 'left';
+
+  // Plump body with outline
+  p(ctx, 3, 5, outline, 8, 6);
+  p(ctx, 4, 6, body, 6, 4);
+  p(ctx, 5, 8, wing, 4, 2);
+  // Tail feathers
+  p(ctx, isLeft ? 10 : 2, 4, outline, 2, 3);
+  p(ctx, isLeft ? 10 : 3, 5, wing, 1, 2);
+  // Head
+  const hx = isLeft ? 2 : 7;
+  p(ctx, hx, 3, outline, 5, 4);
+  p(ctx, hx + 1, 4, body, 3, 2);
+  // Red comb & wattle
+  p(ctx, hx + 1, 1, comb, 3, 2);
+  p(ctx, isLeft ? hx + 1 : hx + 3, 7, comb, 1, 1);
+  // Orange beak & eye
+  p(ctx, isLeft ? hx - 1 : hx + 5, 5, beak, 2, 1);
+  p(ctx, isLeft ? hx + 1 : hx + 3, 4, outline, 1, 1);
+  // Little orange feet
+  p(ctx, 5, 11, beak, 1, 2);
+  p(ctx, 8, 11, beak, 1, 2);
+  return c;
+}
+
+/** 16x14 Woven Straw Nest Sprite (with proportional tiny 3x4 egg) */
+export function createNestSprite(hasEgg: boolean): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 14);
+  const rim = '#a86c43';
+  const straw = '#f2d16b';
+  const strawDark = '#cfa144';
+  // Wooden box base
+  p(ctx, 1, 3, '#3e2226', 14, 10);
+  p(ctx, 2, 4, rim, 12, 8);
+  // Woven straw bed
+  p(ctx, 3, 5, strawDark, 10, 6);
+  p(ctx, 4, 6, straw, 8, 4);
+  p(ctx, 5, 7, '#fff2b2', 6, 2);
+  if (hasEgg) {
+    // Proportional tiny 3x4 egg nestled in the straw
+    p(ctx, 6, 5, '#d4c39e', 4, 5);
+    p(ctx, 7, 6, '#fffaf0', 2, 3);
+    p(ctx, 7, 6, '#ffffff', 1, 1);
+  }
+  return c;
+}
+
+/** 28x20 16-Bit Farm Tractor Sprite (Decorative) */
+export function createTractorSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(28, 20);
+  const outline = '#2c1b18';
+  const red = '#c94141';
+  const redDark = '#942828';
+  const gold = '#f2d16b';
+  const tire = '#272a36';
+  const hub = '#e0b84c';
+  const glass = '#8ecae6';
+
+  // Exhaust pipe
+  p(ctx, 21, 1, outline, 2, 6);
+  p(ctx, 21, 2, '#6c7385', 1, 4);
+
+  // Cab roof & window
+  p(ctx, 4, 2, outline, 11, 8);
+  p(ctx, 5, 3, red, 9, 2);
+  p(ctx, 6, 5, glass, 7, 4);
+
+  // Engine hood
+  p(ctx, 14, 6, outline, 11, 7);
+  p(ctx, 15, 7, red, 9, 5);
+  p(ctx, 15, 9, gold, 9, 1);
+  p(ctx, 22, 8, redDark, 2, 3);
+
+  // Rear big tire
+  p(ctx, 3, 9, outline, 10, 10);
+  p(ctx, 4, 10, tire, 8, 8);
+  p(ctx, 6, 12, hub, 4, 4);
+  p(ctx, 7, 13, outline, 2, 2);
+
+  // Front smaller tire
+  p(ctx, 18, 12, outline, 7, 7);
+  p(ctx, 19, 13, tire, 5, 5);
+  p(ctx, 20, 14, hub, 3, 3);
+  return c;
+}
+
+/** 24x28 16-Bit Kids' Bed Sprite */
+export function createKidsBedSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(24, 28);
+  const wood = '#a86c43';
+  const woodDark = '#6b3e2e';
+  const outline = '#3e2226';
+  // Frame
+  p(ctx, 2, 1, outline, 20, 26);
+  p(ctx, 3, 2, wood, 18, 24);
+  p(ctx, 3, 2, woodDark, 18, 3);
+  // Pillow
+  p(ctx, 5, 6, '#fff8eb', 14, 5);
+  p(ctx, 6, 7, '#e2e8f0', 12, 2);
+  // Colorful kids' blanket (sky blue + yellow stars)
+  p(ctx, 4, 12, '#5da0c9', 16, 12);
+  p(ctx, 4, 12, '#8ecae6', 16, 2);
+  p(ctx, 7, 16, '#fae078', 2, 2);
+  p(ctx, 14, 19, '#fae078', 2, 2);
+  p(ctx, 10, 21, '#f0a8a8', 2, 2);
+  return c;
+}
+
+/** 16x16 Tilled Agricultural Soil Tile (Furrowed Farm Earth) */
+export function createTilledSoilTile(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  // Base rich farm earth
+  p(ctx, 0, 0, '#6e452b', 16, 16);
+  // Subtle furrowed soil rows & highlights
+  p(ctx, 1, 2, '#54321d', 14, 2);
+  p(ctx, 1, 6, '#54321d', 14, 2);
+  p(ctx, 1, 10, '#54321d', 14, 2);
+  p(ctx, 1, 14, '#54321d', 14, 2);
+  p(ctx, 2, 1, '#855638', 12, 1);
+  p(ctx, 2, 5, '#855638', 12, 1);
+  p(ctx, 2, 9, '#855638', 12, 1);
+  p(ctx, 2, 13, '#855638', 12, 1);
+  // Tiny earth clods
+  p(ctx, 4, 4, '#3e2226', 1, 1);
+  p(ctx, 11, 8, '#3e2226', 1, 1);
+  p(ctx, 6, 12, '#3e2226', 1, 1);
+  return c;
+}
+
+/** 28x20 16-Bit Commercial Espresso Machine Sprite */
+export function createEspressoMachineSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(28, 20);
+  const outline = '#272a36';
+  const steel = '#9aa3b5';
+  const steelHi = '#dfe5ed';
+  const steelDark = '#5c6375';
+  const copper = '#c9763d';
+
+  // Cup warmer top & 3 stacked espresso cups
+  p(ctx, 5, 1, '#fff8eb', 4, 3);
+  p(ctx, 11, 1, '#fff8eb', 4, 3);
+  p(ctx, 17, 1, '#fff8eb', 4, 3);
+  p(ctx, 6, 2, '#d9c3a3', 2, 1);
+  p(ctx, 12, 2, '#d9c3a3', 2, 1);
+  p(ctx, 18, 2, '#d9c3a3', 2, 1);
+
+  // Main machine body
+  p(ctx, 2, 4, outline, 24, 14);
+  p(ctx, 3, 5, steel, 22, 12);
+  p(ctx, 3, 5, steelHi, 22, 2);
+  p(ctx, 3, 7, copper, 22, 2);
+  // Gauge
+  p(ctx, 12, 5, outline, 4, 3);
+  p(ctx, 13, 6, '#fff8eb', 2, 1);
+
+  // Brew recess & drip tray
+  p(ctx, 5, 10, '#2c2f3d', 18, 5);
+  p(ctx, 4, 15, steelDark, 20, 2);
+  // Dual portafilters
+  p(ctx, 7, 9, outline, 4, 2);
+  p(ctx, 17, 9, outline, 4, 2);
+  // Steaming espresso cups on tray
+  p(ctx, 8, 12, '#fff8eb', 3, 3);
+  p(ctx, 18, 12, '#fff8eb', 3, 3);
+  p(ctx, 9, 12, '#4a2c1d', 1, 1);
+  p(ctx, 19, 12, '#4a2c1d', 1, 1);
+  // Steam wand
+  p(ctx, 22, 9, steelHi, 1, 4);
+  return c;
+}
+
+/** 18x18 16-Bit Coffee Grinder & Bean Jar Sprite */
+export function createCoffeeGrinderSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(18, 18);
+  const outline = '#3e2226';
+  // Bean hopper full of roasted beans
+  p(ctx, 3, 1, outline, 6, 6);
+  p(ctx, 4, 2, '#6e452b', 4, 4);
+  p(ctx, 5, 3, '#3e2226', 2, 2);
+  // Grinder body
+  p(ctx, 2, 7, outline, 8, 9);
+  p(ctx, 3, 8, '#c9763d', 6, 7);
+  p(ctx, 4, 10, '#2c2f3d', 4, 4);
+  // Glass pastry/bean jar beside it
+  p(ctx, 11, 6, outline, 6, 10);
+  p(ctx, 12, 7, '#cfd8e3', 4, 8);
+  p(ctx, 12, 10, '#e6c875', 4, 4);
+  p(ctx, 11, 5, '#8b5a3c', 6, 2);
+  return c;
+}
+
+/** 32x16 16-Bit Cafe Chalkboard Menu Sprite */
+export function createCafeMenuBoardSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 16);
+  p(ctx, 0, 0, '#6b3e2e', 32, 16);
+  p(ctx, 2, 2, '#24302a', 28, 12);
+  // Chalk coffee cup icon
+  p(ctx, 4, 5, '#fff8eb', 5, 5);
+  p(ctx, 9, 6, '#fff8eb', 1, 3);
+  p(ctx, 5, 3, '#fae078', 1, 1);
+  p(ctx, 7, 3, '#fae078', 1, 1);
+  // Chalk menu text lines
+  p(ctx, 12, 4, '#fae078', 15, 2);
+  p(ctx, 12, 8, '#fff8eb', 12, 1);
+  p(ctx, 12, 11, '#fff8eb', 14, 1);
+  return c;
+}
+
+/** 24x20 16-Bit Decorated Cafe Table with Coffee Cups & Pastries */
+export function createCafeTableSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(24, 20);
+  const outline = '#3e2226';
+  const wood = '#a86c43';
+  const woodDark = '#6b3e2e';
+  // Table legs
+  p(ctx, 4, 13, outline, 3, 6);
+  p(ctx, 17, 13, outline, 3, 6);
+  p(ctx, 5, 13, woodDark, 1, 5);
+  p(ctx, 18, 13, woodDark, 1, 5);
+  // Table top
+  p(ctx, 1, 4, outline, 22, 10);
+  p(ctx, 2, 5, wood, 20, 8);
+  // Cozy cream & crimson table runner
+  p(ctx, 9, 5, '#fff8eb', 6, 8);
+  p(ctx, 10, 5, '#c94141', 4, 8);
+  // Two coffee cups on saucers + pastry plate
+  p(ctx, 4, 7, '#dfe5ed', 4, 3);
+  p(ctx, 5, 6, '#fff8eb', 2, 3);
+  p(ctx, 5, 6, '#4a2c1d', 2, 1);
+  p(ctx, 16, 7, '#dfe5ed', 4, 3);
+  p(ctx, 17, 6, '#fff8eb', 2, 3);
+  p(ctx, 17, 6, '#4a2c1d', 2, 1);
+  // Croissant / pastry in center
+  p(ctx, 10, 8, '#f2d16b', 4, 2);
+  p(ctx, 11, 7, '#cfa144', 2, 1);
+  return c;
+}
+
+/** 24x20 16-Bit Dirty Cafe Table with Spilled Coffee & Empty Mugs */
+export function createDirtyCafeTableSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(24, 20);
+  const outline = '#3e2226';
+  const wood = '#a86c43';
+  const woodDark = '#6b3e2e';
+  // Table legs
+  p(ctx, 4, 13, outline, 3, 6);
+  p(ctx, 17, 13, outline, 3, 6);
+  p(ctx, 5, 13, woodDark, 1, 5);
+  p(ctx, 18, 13, woodDark, 1, 5);
+  // Table top
+  p(ctx, 1, 4, outline, 22, 10);
+  p(ctx, 2, 5, wood, 20, 8);
+  // Stained cream runner
+  p(ctx, 9, 5, '#e8dcc5', 6, 8);
+  // Spilled dark coffee puddles
+  p(ctx, 5, 8, '#4a2c1d', 5, 3);
+  p(ctx, 6, 7, '#6e452b', 3, 2);
+  p(ctx, 13, 9, '#4a2c1d', 4, 2);
+  // Tipped-over empty mug & crumpled napkin
+  p(ctx, 16, 6, '#fff8eb', 3, 2);
+  p(ctx, 11, 6, '#cfd8e3', 2, 2);
+  return c;
+}
+
+/** 28x20 16-Bit Post Office Mail Sorting Cubbies Sprite */
+export function createMailRackSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(28, 20);
+  const outline = '#3e2226';
+  const wood = '#8b5a3c';
+  const cubby = '#4a2c1d';
+  p(ctx, 1, 1, outline, 26, 18);
+  p(ctx, 2, 2, wood, 24, 16);
+  // 2x3 cubby slots with colorful envelopes & parcels
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 3; col++) {
+      const cx = 3 + col * 8;
+      const cy = 3 + row * 7;
+      p(ctx, cx, cy, cubby, 6, 5);
+      p(ctx, cx + 1, cy + 2, row === 0 ? '#fff8eb' : '#f5cc2e', 4, 3);
+      p(ctx, cx + 2, cy + 3, '#1e4fa3', 2, 1);
+    }
+  }
+  return c;
+}
+
+/** 20x20 16-Bit Stacked Postal Parcels Sprite */
+export function createParcelStackSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(20, 20);
+  const outline = '#3e2226';
+  const box = '#d9a466';
+  const boxDark = '#b58045';
+  // Bottom large box
+  p(ctx, 2, 9, outline, 16, 10);
+  p(ctx, 3, 10, box, 14, 8);
+  p(ctx, 3, 15, boxDark, 14, 3);
+  p(ctx, 9, 10, '#f5cc2e', 2, 8); // yellow tape
+  p(ctx, 5, 12, '#1e4fa3', 3, 2); // blue Correios label
+  // Top smaller box
+  p(ctx, 5, 2, outline, 10, 8);
+  p(ctx, 6, 3, box, 8, 6);
+  p(ctx, 9, 3, '#f5cc2e', 2, 6);
+  return c;
+}
+
+/** 18x18 16-Bit Nerdy Wall Poster (Avengers, Minecraft, or League of Legends) */
+export function createNerdPosterSprite(kind: 'avengers' | 'minecraft' | 'lol'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(18, 18);
+  // Dark wood/metal frame
+  p(ctx, 1, 1, '#272a36', 16, 16);
+  if (kind === 'avengers') {
+    p(ctx, 2, 2, '#1e3a5f', 14, 14);
+    // Circle & stylized A
+    p(ctx, 4, 4, '#c94141', 10, 10);
+    p(ctx, 5, 5, '#1e3a5f', 8, 8);
+    p(ctx, 8, 4, '#fae078', 2, 9);
+    p(ctx, 6, 8, '#fae078', 2, 5);
+    p(ctx, 10, 8, '#fae078', 2, 5);
+    p(ctx, 7, 9, '#fae078', 4, 2);
+  } else if (kind === 'minecraft') {
+    // Classic Creeper face
+    p(ctx, 2, 2, '#5ba24c', 14, 14);
+    p(ctx, 4, 3, '#72c25e', 4, 3);
+    p(ctx, 10, 11, '#3b7a30', 4, 3);
+    // Creeper eyes & mouth
+    p(ctx, 4, 5, '#1b1d24', 3, 3);
+    p(ctx, 11, 5, '#1b1d24', 3, 3);
+    p(ctx, 7, 8, '#1b1d24', 4, 3);
+    p(ctx, 5, 10, '#1b1d24', 2, 4);
+    p(ctx, 11, 10, '#1b1d24', 2, 4);
+  } else {
+    // League of Legends gold & Runeterra blue crest
+    p(ctx, 2, 2, '#142642', 14, 14);
+    p(ctx, 3, 3, '#e0b84c', 12, 1);
+    p(ctx, 3, 14, '#e0b84c', 12, 1);
+    p(ctx, 6, 4, '#fae078', 3, 9);
+    p(ctx, 6, 11, '#fae078', 6, 2);
+    p(ctx, 10, 5, '#5da0c9', 2, 4);
+  }
+  return c;
+}
+
+/** 28x20 16-Bit Video Game Lounge Station (TV + Console + Controllers) */
+export function createGamingStationSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(28, 20);
+  const outline = '#1e2136';
+  // TV Stand
+  p(ctx, 2, 12, outline, 24, 7);
+  p(ctx, 3, 13, '#3b4252', 22, 5);
+  // Console + glowing LED + 2 controllers on stand
+  p(ctx, 5, 14, '#11131f', 7, 3);
+  p(ctx, 10, 15, '#5ba24c', 1, 1);
+  p(ctx, 15, 14, '#2b4570', 4, 2);
+  p(ctx, 20, 14, '#c94141', 4, 2);
+  // Wide Gaming TV
+  p(ctx, 5, 1, outline, 18, 11);
+  p(ctx, 6, 2, '#24302a', 16, 9);
+  // Colorful retro pixel game on screen
+  p(ctx, 7, 3, '#5da0c9', 14, 5);
+  p(ctx, 7, 8, '#5ba24c', 14, 2);
+  p(ctx, 10, 6, '#fae078', 2, 2);
+  p(ctx, 16, 5, '#eb7a6c', 2, 3);
+  return c;
+}
+
+/** 22x20 16-Bit City Treasury Vault Safe Sprite */
+export function createTreasurySafeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(22, 20);
+  const outline = '#1e2136';
+  p(ctx, 2, 2, outline, 18, 17);
+  p(ctx, 3, 3, '#4b5573', 16, 15);
+  p(ctx, 4, 4, '#6c7385', 14, 13);
+  // Gold vault door rim & dial
+  p(ctx, 5, 5, '#e0b84c', 12, 11);
+  p(ctx, 6, 6, '#3b4252', 10, 9);
+  p(ctx, 10, 9, '#fae078', 3, 3);
+  p(ctx, 14, 9, '#e0b84c', 1, 3);
+  return c;
+}
+
+/** 24x24 16-Bit Grand Town Hall Staircase Sprite */
+export function createTownHallStairsSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(24, 24);
+  p(ctx, 1, 1, '#3e2226', 22, 22);
+  // Wooden steps with crimson civic runner
+  for (let i = 0; i < 6; i++) {
+    const sy = 2 + i * 3;
+    p(ctx, 2, sy, i % 2 === 0 ? '#a86c43' : '#8b5a3c', 20, 3);
+    p(ctx, 6, sy, i % 2 === 0 ? '#c94141' : '#9e2a2b', 12, 3);
+    p(ctx, 6, sy, '#fae078', 1, 3);
+    p(ctx, 17, sy, '#fae078', 1, 3);
+  }
+  // Railings
+  p(ctx, 2, 2, '#6b3e2e', 2, 20);
+  p(ctx, 20, 2, '#6b3e2e', 2, 20);
+  return c;
+}
+
+/** 26x20 16-Bit Supermarket Refrigerated Cooler Sprite */
+export function createMarketFridgeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(26, 20);
+  p(ctx, 1, 1, '#272a36', 24, 18);
+  p(ctx, 2, 2, '#dfe5ed', 22, 16);
+  // Dual glass doors with chilled drinks/milk inside
+  p(ctx, 3, 4, '#8ecae6', 9, 12);
+  p(ctx, 14, 4, '#8ecae6', 9, 12);
+  // Shelves & colorful bottles inside
+  for (let row = 0; row < 3; row++) {
+    const sy = 6 + row * 4;
+    p(ctx, 3, sy + 1, '#5c6375', 9, 1);
+    p(ctx, 14, sy + 1, '#5c6375', 9, 1);
+    p(ctx, 4, sy - 1, '#fff8eb', 2, 2);
+    p(ctx, 7, sy - 1, '#c94141', 2, 2);
+    p(ctx, 10, sy - 1, '#fae078', 2, 2);
+    p(ctx, 15, sy - 1, '#5ba24c', 2, 2);
+    p(ctx, 18, sy - 1, '#5da0c9', 2, 2);
+    p(ctx, 21, sy - 1, '#fff8eb', 2, 2);
+  }
+  return c;
+}
+
+/** 24x18 16-Bit Supermarket Fresh Produce Crate Sprite */
+export function createProduceBinSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(24, 18);
+  p(ctx, 1, 3, '#3e2226', 22, 14);
+  p(ctx, 2, 4, '#a86c43', 20, 12);
+  p(ctx, 2, 12, '#6b3e2e', 20, 4);
+  // Apples, oranges, and fresh greens
+  p(ctx, 3, 5, '#c94141', 5, 6);
+  p(ctx, 4, 6, '#eb7a6c', 2, 2);
+  p(ctx, 9, 5, '#f0a830', 5, 6);
+  p(ctx, 10, 6, '#fae078', 2, 2);
+  p(ctx, 15, 5, '#5ba24c', 6, 6);
+  p(ctx, 16, 6, '#92c956', 3, 3);
+  return c;
+}
+
+/** 26x18 16-Bit Carpenter Workbench with Saw, Hammer & Planks */
+export function createWorkbenchSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(26, 18);
+  const outline = '#3e2226';
+  const wood = '#a86c43';
+  const woodDark = '#6b3e2e';
+  // Legs
+  p(ctx, 3, 10, outline, 3, 7);
+  p(ctx, 20, 10, outline, 3, 7);
+  p(ctx, 4, 10, woodDark, 1, 6);
+  p(ctx, 21, 10, woodDark, 1, 6);
+  // Bench top
+  p(ctx, 1, 4, outline, 24, 7);
+  p(ctx, 2, 5, wood, 22, 5);
+  // Wood plank being worked on
+  p(ctx, 4, 6, '#e6c875', 9, 2);
+  // Hand saw & hammer
+  p(ctx, 15, 5, '#9aa3b5', 6, 3);
+  p(ctx, 21, 5, '#c94141', 2, 3);
+  p(ctx, 11, 2, '#5c6375', 4, 2);
+  p(ctx, 12, 4, woodDark, 2, 3);
+  return c;
+}
+
+/** 22x16 16-Bit Stacked Timber Log Pile Sprite */
+export function createLogPileSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(22, 16);
+  const outline = '#3e2226';
+  const bark = '#6b3e2e';
+  const cut = '#e6c875';
+  // Bottom row (3 logs)
+  for (let i = 0; i < 3; i++) {
+    const lx = 2 + i * 6;
+    p(ctx, lx, 9, outline, 6, 6);
+    p(ctx, lx + 1, 10, bark, 4, 4);
+    p(ctx, lx + 2, 11, cut, 2, 2);
+  }
+  // Top row (2 logs)
+  for (let i = 0; i < 2; i++) {
+    const lx = 5 + i * 6;
+    p(ctx, lx, 3, outline, 6, 6);
+    p(ctx, lx + 1, 4, bark, 4, 4);
+    p(ctx, lx + 2, 5, cut, 2, 2);
+  }
+  return c;
+}
+
+/** 16x16 Pond Water Tile with Visible Swimming Fish */
+export function createWaterFishTile(): HTMLCanvasElement {
+  const c = createWaterTile(false);
+  const ctx = c.getContext('2d')!;
+  p(ctx, 5, 7, RAMP.gold[2], 4, 2);
+  p(ctx, 9, 6, RAMP.gold[1], 2, 4);
+  p(ctx, 6, 7, RAMP.gold[3], 2, 1);
+  return c;
+}
+
+/** 16x16 Coffee Bush Sprite (with red coffee cherries when ready) */
+export function createCoffeeBushSprite(hasBeans: boolean): HTMLCanvasElement {
+  const c = createBushSprite();
+  if (!hasBeans) return c;
+  const ctx = c.getContext('2d')!;
+  p(ctx, 4, 7, RAMP.crimson[2], 2, 2);
+  p(ctx, 4, 7, RAMP.crimson[3], 1, 1);
+  p(ctx, 10, 6, RAMP.crimson[2], 2, 2);
+  p(ctx, 10, 6, RAMP.crimson[3], 1, 1);
+  p(ctx, 7, 10, RAMP.crimson[2], 2, 2);
+  p(ctx, 7, 10, RAMP.crimson[3], 1, 1);
+  return c;
+}
+
+/** 16x16 Tree Stump Sprite (left behind after chopping until 3-min regrowth) */
+export function createTreeStumpSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [w0, w1, w2, w3] = RAMP.wood;
+  p(ctx, 4, 8, w0, 8, 6);
+  p(ctx, 5, 9, w2, 6, 4);
+  p(ctx, 5, 7, w0, 6, 3);
+  p(ctx, 6, 8, w3, 4, 2);
+  p(ctx, 7, 8, w1, 2, 1);
+  p(ctx, 3, 12, w0, 2, 2);
+  p(ctx, 11, 12, w0, 2, 2);
+  return c;
+}
+
+/** 32x16 Supermarket Shelf with Stocked Items */
+export function createMarketShelfSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 16);
+  const [s0, , s2] = RAMP.steel;
+  p(ctx, 1, 2, s0, 30, 13);
+  p(ctx, 2, 3, s2, 28, 11);
+  p(ctx, 2, 7, s0, 28, 1);
+  p(ctx, 2, 12, s0, 28, 1);
+  // Colorful stocked goods on top & bottom shelves
+  const items = [RAMP.crimson[2], RAMP.gold[2], RAMP.mint[2], RAMP.glass[2], RAMP.terracotta[2]];
+  for (let i = 0; i < 6; i++) {
+    p(ctx, 4 + i * 4, 4, items[i % items.length], 3, 3);
+    p(ctx, 4 + i * 4, 9, items[(i + 2) % items.length], 3, 3);
+  }
+  return c;
+}
+
+/** 16x32 Tailor Shop Mannequin with Dress Form */
+export function createTailorMannequinSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 32);
+  const [w0, , w2] = RAMP.wood;
+  const [c0, , c2, c3] = RAMP.crimson;
+  // Stand
+  p(ctx, 7, 20, w0, 2, 10);
+  p(ctx, 5, 29, w0, 6, 2);
+  p(ctx, 6, 29, w2, 4, 1);
+  // Dress form
+  p(ctx, 5, 8, c0, 6, 13);
+  p(ctx, 6, 9, c2, 4, 11);
+  p(ctx, 6, 9, c3, 2, 4);
+  p(ctx, 4, 15, c0, 8, 6);
+  p(ctx, 5, 16, c2, 6, 4);
+  return c;
+}
+
+/** 32x16 Tailor Sewing Desk with Machine & Fabric Rolls */
+export function createSewingTableSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 16);
+  const [w0, w1, w2, w3] = RAMP.wood;
+  p(ctx, 1, 5, w0, 30, 9);
+  p(ctx, 2, 6, w2, 28, 5);
+  p(ctx, 3, 6, w3, 26, 1);
+  p(ctx, 3, 12, w1, 2, 3);
+  p(ctx, 27, 12, w1, 2, 3);
+  // Sewing machine
+  p(ctx, 5, 1, RAMP.steel[0], 7, 6);
+  p(ctx, 6, 2, RAMP.plaster[3], 5, 3);
+  // Fabric bolts
+  p(ctx, 16, 2, RAMP.crimson[2], 4, 4);
+  p(ctx, 21, 2, RAMP.glass[2], 4, 4);
+  p(ctx, 26, 2, RAMP.gold[2], 3, 4);
+  return c;
+}
+
+/** 32x16 Construction Shop Lumber Stack */
+export function createLumberRackSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 16);
+  const [w0, w1, w2, w3] = RAMP.wood;
+  p(ctx, 2, 4, w0, 28, 10);
+  for (let row = 0; row < 3; row++) {
+    p(ctx, 3, 5 + row * 3, w2, 26, 2);
+    p(ctx, 4, 5 + row * 3, w3, 22, 1);
+    p(ctx, 27, 5 + row * 3, w1, 2, 2);
+  }
+  return c;
+}
+
+/** 16x16 Stardew-Style Wooden Fence Tile (Horizontal, Vertical & 4 Corners) */
+export function createFenceSprite(kind: 'h' | 'v' | 'tl' | 'tr' | 'bl' | 'br'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [w0, w1, w2, w3] = RAMP.wood;
+
+  if (kind === 'h') {
+    p(ctx, 0, 5, w0, 16, 3);
+    p(ctx, 0, 6, w2, 16, 1);
+    p(ctx, 0, 10, w0, 16, 3);
+    p(ctx, 0, 11, w2, 16, 1);
+    for (const px of [1, 11]) {
+      p(ctx, px, 2, w0, 4, 13);
+      p(ctx, px + 1, 3, w2, 2, 11);
+      p(ctx, px + 1, 3, w3, 2, 2);
+      p(ctx, px + 2, 12, w1, 1, 2);
+    }
+    return c;
+  }
+
+  if (kind === 'v') {
+    p(ctx, 6, 0, w0, 4, 16);
+    p(ctx, 7, 0, w2, 2, 16);
+    p(ctx, 7, 2, w3, 2, 2);
+    p(ctx, 5, 4, w0, 6, 10);
+    p(ctx, 6, 5, w2, 4, 8);
+    p(ctx, 6, 5, w3, 4, 2);
+    p(ctx, 7, 11, w1, 2, 3);
+    return c;
+  }
+
+  // Corner pieces ('tl' | 'tr' | 'bl' | 'br'): connect vertical rail + horizontal rails into corner post!
+  const goRight = kind === 'tl' || kind === 'bl';
+  const goDown = kind === 'tl' || kind === 'tr';
+
+  // Vertical connection (y=8..16 if goDown, y=0..10 if !goDown)
+  if (goDown) {
+    p(ctx, 6, 8, w0, 4, 8);
+    p(ctx, 7, 8, w2, 2, 8);
+  } else {
+    p(ctx, 6, 0, w0, 4, 10);
+    p(ctx, 7, 0, w2, 2, 10);
+  }
+
+  // Horizontal double-rail connection (x=8..16 if goRight, x=0..8 if !goRight)
+  const hx = goRight ? 8 : 0;
+  p(ctx, hx, 5, w0, 8, 3);
+  p(ctx, hx, 6, w2, 8, 1);
+  p(ctx, hx, 10, w0, 8, 3);
+  p(ctx, hx, 11, w2, 8, 1);
+
+  // Sturdy Corner Post centered at x=5..10, y=2..14
+  p(ctx, 5, 2, w0, 6, 13);
+  p(ctx, 6, 3, w2, 4, 11);
+  p(ctx, 6, 3, w3, 4, 2);
+  p(ctx, 8, 12, w1, 2, 2);
+
+  return c;
+}
+
+/** 16x16 Wooden Farm/Coffee Gate (Closed with Lock or Open) */
+export function createGateSprite(isOpen: boolean): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [w0, , w2, w3] = RAMP.wood;
+  if (isOpen) {
+    // Open gate posts tucked to top/bottom
+    p(ctx, 5, 0, w0, 6, 4);
+    p(ctx, 6, 1, w2, 4, 2);
+    p(ctx, 5, 12, w0, 6, 4);
+    p(ctx, 6, 13, w2, 4, 2);
+  } else {
+    // Closed wooden gate with golden padlock
+    p(ctx, 2, 2, w0, 12, 12);
+    p(ctx, 3, 3, w2, 10, 10);
+    p(ctx, 3, 3, w3, 10, 2);
+    p(ctx, 4, 7, w0, 8, 2);
+    // Golden lock in center
+    p(ctx, 6, 5, RAMP.gold[0], 4, 5);
+    p(ctx, 7, 6, RAMP.gold[2], 2, 3);
+    p(ctx, 7, 6, RAMP.gold[3], 1, 1);
+  }
+  return c;
+}
+
+/** 16x16 Rural Dirt Country Road Tile (Hue-Shifted) */
+export function createCountryRoadTile(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const [w0, w1, w2, w3] = RAMP.wood;
+  p(ctx, 0, 0, w2, 16, 16);
+  p(ctx, 2, 3, w3, 4, 2);
+  p(ctx, 9, 10, w3, 3, 2);
+  p(ctx, 5, 11, w1, 3, 2);
+  p(ctx, 11, 4, w1, 2, 2);
+  p(ctx, 3, 7, w0, 1, 1);
+  p(ctx, 12, 13, w0, 1, 1);
+  return c;
+}
+
+/** 16x32 Stardew-Style Character Sprite (4 directions x 3 walk frames) */
+export function createCharacterSprite(
+  appearance: AvatarAppearance,
+  dir: Direction,
+  frame: 0 | 1 | 2,
+  options?: { hasBike?: boolean; sleeping?: boolean },
+): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 32);
+  const skin = hueShiftRamp(appearance.skinColor);
+  const hair = hueShiftRamp(appearance.hairColor);
+  const shirt = hueShiftRamp(appearance.coat !== 'none' ? appearance.coatColor : appearance.shirtColor);
+  const pants = hueShiftRamp(appearance.pantsColor);
+  const shoes = hueShiftRamp(appearance.shoesColor);
+  const hat = hueShiftRamp(appearance.hatColor);
+
+  const bob = frame === 1 ? -1 : 0;
+  const legL = frame === 1 ? -1 : frame === 2 ? 1 : 0;
+  const legR = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+
+  if (options?.sleeping) {
+    // Sleeping horizontally inside 32x16 or rotated in Phaser
+  }
+
+  // Dedicated 16-bit Side-Profile View for Left & Right
+  if (dir === 'left' || dir === 'right') {
+    const isLeft = dir === 'left';
+    // Head base
+    p(ctx, 4, 4 + bob, skin[0], 8, 9);
+    p(ctx, 5, 5 + bob, skin[2], 6, 7);
+    p(ctx, isLeft ? 5 : 8, 5 + bob, skin[3], 3, 2);
+
+    // Clean eye on bare face (opposite side of back hair!)
+    const eyeX = isLeft ? 5 : 10;
+    p(ctx, eyeX, 8 + bob, RAMP.asphalt[0], 1, 2);
+    p(ctx, isLeft ? 6 : 9, 10 + bob, RAMP.crimson[3], 1, 1);
+
+    // Side-profile Beard / Facial Hair
+    const beard = appearance.beardStyle ?? 'none';
+    if (beard === 'stubble') {
+      p(ctx, isLeft ? 4 : 9, 11 + bob, hair[1], 3, 2);
+    } else if (beard === 'full') {
+      p(ctx, isLeft ? 4 : 8, 10 + bob, hair[0], 4, 3);
+      p(ctx, isLeft ? 5 : 8, 11 + bob, hair[1], 3, 2);
+    } else if (beard === 'goatee') {
+      p(ctx, isLeft ? 4 : 10, 11 + bob, hair[0], 2, 2);
+    }
+
+    // Top hair + full back-of-head hair (never covering the eye!)
+    p(ctx, 4, 3 + bob, hair[0], 8, 3);
+    p(ctx, 5, 4 + bob, hair[2], 6, 2);
+    const backX = isLeft ? 9 : 4;
+    p(ctx, backX, 5 + bob, hair[0], 3, 7);
+    p(ctx, isLeft ? 9 : 5, 5 + bob, hair[1], 2, 6);
+    if (appearance.hairStyle === 'longo') {
+      p(ctx, isLeft ? 9 : 4, 10 + bob, hair[1], 3, 5);
+    } else if (appearance.hairStyle === 'franja') {
+      p(ctx, isLeft ? 4 : 10, 5 + bob, hair[2], 2, 2);
+    } else if (appearance.hairStyle === 'moicano') {
+      p(ctx, 6, 1 + bob, hair[2], 4, 3);
+    } else if (appearance.hairStyle === 'coque') {
+      p(ctx, isLeft ? 11 : 3, 5 + bob, hair[1], 2, 3);
+    }
+
+    // Side-profile Hat with directional visor
+    if (appearance.hat !== 'none') {
+      p(ctx, 4, 2 + bob, hat[0], 8, 3);
+      p(ctx, 5, 3 + bob, hat[2], 6, 2);
+      if (appearance.hat === 'bone') {
+        p(ctx, isLeft ? 2 : 10, 4 + bob, hat[1], 4, 1);
+      } else {
+        p(ctx, 7, 1 + bob, RAMP.plaster[3], 2, 1);
+      }
+    }
+
+    // Side-profile Glasses
+    if (appearance.glasses !== 'none') {
+      p(ctx, isLeft ? 4 : 9, 8 + bob, RAMP.asphalt[0], 3, 2);
+    }
+
+    // Side-profile Torso (6px wide centered)
+    p(ctx, 5, 13 + bob, shirt[0], 6, 9);
+    p(ctx, 6, 14 + bob, shirt[2], 4, 7);
+    p(ctx, isLeft ? 6 : 8, 14 + bob, shirt[3], 2, 2);
+
+    // Side-profile Striding Legs & Shoes
+    const stride = frame === 1 ? -1 : frame === 2 ? 1 : 0;
+    p(ctx, 6 + stride, 22, pants[0], 4, 7);
+    p(ctx, 7 + stride, 22, pants[2], 2, 6);
+    p(ctx, (isLeft ? 5 : 6) + stride, 28, shoes[0], 4, 2);
+    p(ctx, (isLeft ? 5 : 7) + stride, 28, shoes[2], 3, 1);
+
+    // Near Arm swinging in front of torso
+    p(ctx, 7 - stride, 14 + bob, shirt[1], 2, 5);
+    p(ctx, 7 - stride, 19 + bob, skin[2], 2, 2);
+
+    return c;
+  }
+
+  // Head (y: 4..14)
+  p(ctx, 4, 4 + bob, skin[0], 8, 9);
+  p(ctx, 5, 5 + bob, skin[2], 6, 7);
+  p(ctx, 5, 5 + bob, skin[3], 3, 2);
+
+  // Eyes (front view only)
+  if (dir === 'down') {
+    p(ctx, 6, 9 + bob, RAMP.asphalt[0], 1, 2);
+    p(ctx, 9, 9 + bob, RAMP.asphalt[0], 1, 2);
+    p(ctx, 5, 11 + bob, RAMP.crimson[3], 1, 1);
+    p(ctx, 10, 11 + bob, RAMP.crimson[3], 1, 1);
+
+    // Front Facial Hair / Beard
+    const beard = appearance.beardStyle ?? 'none';
+    if (beard === 'stubble') {
+      p(ctx, 5, 11 + bob, hair[1], 6, 2);
+    } else if (beard === 'full') {
+      p(ctx, 4, 11 + bob, hair[0], 8, 3);
+      p(ctx, 5, 11 + bob, hair[1], 6, 2);
+      p(ctx, 6, 12 + bob, hair[2], 4, 1);
+    } else if (beard === 'goatee') {
+      p(ctx, 6, 11 + bob, hair[0], 4, 2);
+      p(ctx, 7, 12 + bob, hair[1], 2, 2);
+    }
+  }
+
+  // Hair
+  p(ctx, 4, 3 + bob, hair[0], 8, 3);
+  p(ctx, 5, 4 + bob, hair[2], 6, 2);
+  p(ctx, 6, 4 + bob, hair[3], 3, 1);
+  if (dir === 'up') {
+    p(ctx, 4, 5 + bob, hair[1], 8, 7);
+    p(ctx, 5, 5 + bob, hair[2], 6, 6);
+  } else {
+    p(ctx, 4, 5 + bob, hair[1], 1, 5);
+    p(ctx, 11, 5 + bob, hair[1], 1, 5);
+    if (appearance.hairStyle === 'longo') {
+      p(ctx, 3, 6 + bob, hair[1], 2, 8);
+      p(ctx, 11, 6 + bob, hair[1], 2, 8);
+    } else if (appearance.hairStyle === 'franja' && dir === 'down') {
+      p(ctx, 5, 6 + bob, hair[2], 6, 2);
+    } else if (appearance.hairStyle === 'moicano') {
+      p(ctx, 7, 1 + bob, hair[2], 2, 3);
+    } else if (appearance.hairStyle === 'coque') {
+      p(ctx, 6, 1 + bob, hair[1], 4, 2);
+    }
+  }
+
+  // Hat
+  if (appearance.hat !== 'none') {
+    p(ctx, 4, 2 + bob, hat[0], 8, 3);
+    p(ctx, 5, 3 + bob, hat[2], 6, 2);
+    if (appearance.hat === 'bone') {
+      p(ctx, 4, 4 + bob, hat[1], 8, 1);
+    } else {
+      p(ctx, 7, 1 + bob, RAMP.plaster[3], 2, 1);
+    }
+  }
+
+  // Glasses
+  if (appearance.glasses !== 'none' && dir === 'down') {
+    p(ctx, 5, 9 + bob, RAMP.asphalt[0], 2, 2);
+    p(ctx, 9, 9 + bob, RAMP.asphalt[0], 2, 2);
+    p(ctx, 7, 9 + bob, RAMP.asphalt[0], 2, 1);
+  }
+
+  // Torso (y: 13..22)
+  p(ctx, 4, 13 + bob, shirt[0], 8, 9);
+  p(ctx, 5, 14 + bob, shirt[2], 6, 7);
+  p(ctx, 5, 14 + bob, shirt[3], 3, 2);
+
+  // Arms
+  p(ctx, 3, 14 + bob + legL, shirt[1], 1, 5);
+  p(ctx, 3, 19 + bob + legL, skin[2], 1, 2);
+  p(ctx, 12, 14 + bob + legR, shirt[1], 1, 5);
+  p(ctx, 12, 19 + bob + legR, skin[2], 1, 2);
+
+  // Legs & Shoes (y: 22..30)
+  p(ctx, 5, 22, pants[0], 3, 7 + legL);
+  p(ctx, 5, 22, pants[2], 2, 6 + legL);
+  p(ctx, 8, 22, pants[0], 3, 7 + legR);
+  p(ctx, 9, 22, pants[2], 2, 6 + legR);
+
+  p(ctx, 5, 28 + legL, shoes[0], 3, 2);
+  p(ctx, 5, 28 + legL, shoes[2], 2, 1);
+  p(ctx, 8, 28 + legR, shoes[0], 3, 2);
+  p(ctx, 9, 28 + legR, shoes[2], 2, 1);
+
+  return c;
+}
+
+/** 176x112 (11x7 tiles) Massive Sadia Chicken Meat Industry Factory with Chimneys & Big Red 'S' */
+export function createSadiaFactorySprite(): HTMLCanvasElement {
+  const w = 176;
+  const h = 112;
+  const [c, ctx] = createPixelCanvas(w, h);
+  const outline = '#3e2226';
+  const redMain = '#dc2626';
+  const redDark = '#991b1b';
+  const steelDark = '#3f4a56';
+  const steelMid = '#6b7785';
+  const steelLight = '#94a3b8';
+  const wallLight = '#ede9e1';
+  const wallMid = '#d6d0c4';
+
+  // 3 Tall Industrial Chimneys (centers at x=27, 137, 157, tops at y=2)
+  for (const cx of [22, 132, 152]) {
+    p(ctx, cx, 2, outline, 10, 36);
+    p(ctx, cx - 1, 2, outline, 12, 4);
+    p(ctx, cx + 1, 3, steelDark, 10, 2);
+    p(ctx, cx + 1, 6, '#8b3f36', 8, 30);
+    p(ctx, cx + 2, 6, '#b0554a', 3, 30);
+    // Horizontal steel bands
+    p(ctx, cx, 14, steelDark, 10, 2);
+    p(ctx, cx, 24, steelDark, 10, 2);
+  }
+
+  // Corrugated Industrial Roof (y: 34..60)
+  p(ctx, 2, 34, outline, w - 4, 27);
+  p(ctx, 3, 35, steelMid, w - 6, 25);
+  p(ctx, 4, 36, steelLight, w - 8, 4);
+  for (let rx = 8; rx < w - 8; rx += 8) {
+    p(ctx, rx, 36, steelDark, 2, 22);
+  }
+  // Red roof fascia band
+  p(ctx, 2, 57, outline, w - 4, 5);
+  p(ctx, 3, 58, redMain, w - 6, 3);
+
+  // Big Red 'S' Rooftop Billboard (x: 68..108, y: 6..38)
+  p(ctx, 74, 34, steelDark, 4, 6);
+  p(ctx, 98, 34, steelDark, 4, 6);
+  p(ctx, 68, 6, outline, 40, 30);
+  p(ctx, 69, 7, redMain, 38, 28);
+  p(ctx, 71, 9, '#ffffff', 34, 24);
+  // Bold pixel-art red 'S' (centered inside 71..105, y: 11..31)
+  p(ctx, 81, 11, redDark, 15, 20); // shadow base
+  p(ctx, 80, 11, redMain, 14, 4);  // top bar
+  p(ctx, 80, 15, redMain, 4, 4);   // upper-left stem
+  p(ctx, 80, 19, redMain, 14, 4);  // middle bar
+  p(ctx, 90, 23, redMain, 4, 4);   // lower-right stem
+  p(ctx, 80, 27, redMain, 14, 4);  // bottom bar
+  // Clear cutouts inside the 'S'
+  p(ctx, 84, 15, '#ffffff', 11, 4);
+  p(ctx, 80, 23, '#ffffff', 10, 4);
+
+  // Main Factory Walls (y: 62..112)
+  p(ctx, 2, 62, outline, w - 4, 50);
+  p(ctx, 3, 62, wallLight, w - 6, 49);
+  p(ctx, 3, 105, wallMid, w - 6, 6);
+
+  // Upper industrial windows
+  for (let wx = 12; wx <= w - 24; wx += 18) {
+    if (wx >= 72 && wx <= 96) continue;
+    p(ctx, wx, 68, steelDark, 12, 8);
+    p(ctx, wx + 1, 69, RAMP.glass[2], 10, 6);
+    p(ctx, wx + 2, 70, RAMP.glass[3], 4, 2);
+  }
+
+  // Two Big Refrigerated Loading Bay Doors (left & right)
+  for (const bx of [18, 126]) {
+    p(ctx, bx - 1, 82, outline, 34, 30);
+    p(ctx, bx, 83, steelMid, 32, 29);
+    for (let sy = 85; sy < 110; sy += 4) {
+      p(ctx, bx + 2, sy, steelLight, 28, 2);
+    }
+    // Hazard yellow/black side posts
+    p(ctx, bx - 3, 84, '#eab308', 2, 28);
+    p(ctx, bx + 33, 84, '#eab308', 2, 28);
+  }
+
+  // Center Main Glass Entrance + Red Awning
+  p(ctx, 74, 78, outline, 28, 6);
+  p(ctx, 75, 79, redMain, 26, 4);
+  p(ctx, 76, 84, outline, 24, 28);
+  p(ctx, 77, 85, RAMP.glass[1], 22, 27);
+  p(ctx, 87, 85, outline, 2, 27);
+  p(ctx, 79, 87, RAMP.glass[3], 6, 18);
+  p(ctx, 91, 87, RAMP.glass[3], 6, 18);
+
+  return c;
+}
+
+/** 96x80 (6x5 tiles) Cute White, Green & Blue Radio Station with Rooftop Broadcast Antenna */
+export function createRadioStationSprite(): HTMLCanvasElement {
+  const w = 96;
+  const h = 80;
+  const [c, ctx] = createPixelCanvas(w, h);
+  const outline = '#263849';
+  const white = '#f8fafc';
+  const whiteShade = '#e2e8f0';
+  const blueDark = '#1d4ed8';
+  const blueMid = '#3b82f6';
+  const blueLight = '#93c5fd';
+  const greenDark = '#15803d';
+  const greenMid = '#22c55e';
+  const greenLight = '#86efac';
+
+  // Tall Broadcast Antenna on top-right of roof (x: 72..84, y: 1..26)
+  p(ctx, 77, 2, outline, 2, 24);
+  p(ctx, 73, 14, outline, 10, 2);
+  p(ctx, 74, 8, outline, 8, 2);
+  p(ctx, 75, 16, blueMid, 6, 10);
+  p(ctx, 76, 10, greenMid, 4, 6);
+  // Glowing antenna tip
+  p(ctx, 76, 0, outline, 4, 4);
+  p(ctx, 77, 1, greenLight, 2, 2);
+  // Radio wave arcs beside antenna
+  p(ctx, 69, 4, blueLight, 2, 2);
+  p(ctx, 67, 6, blueLight, 1, 3);
+  p(ctx, 85, 4, greenLight, 2, 2);
+  p(ctx, 88, 6, greenLight, 1, 3);
+
+  // Cute Blue Shingled Roof (y: 18..42)
+  p(ctx, 4, 18, outline, w - 8, 25);
+  p(ctx, 5, 19, blueMid, w - 10, 23);
+  p(ctx, 6, 20, blueLight, w - 12, 4);
+  for (let ry = 26; ry < 40; ry += 4) {
+    p(ctx, 6, ry, blueDark, w - 12, 1);
+  }
+  // Green decorative fascia trim under roof
+  p(ctx, 4, 41, outline, w - 8, 4);
+  p(ctx, 5, 42, greenMid, w - 10, 2);
+
+  // White Studio Walls (y: 45..80)
+  p(ctx, 6, 45, outline, w - 12, 35);
+  p(ctx, 7, 45, white, w - 14, 34);
+  p(ctx, 7, 74, whiteShade, w - 14, 5);
+  // Green & blue base trim
+  p(ctx, 7, 76, greenDark, w - 14, 2);
+
+  // Cute "FM" / Soundwave Sign above entrance (x: 34..62, y: 24..38)
+  p(ctx, 34, 24, outline, 28, 14);
+  p(ctx, 35, 25, white, 26, 12);
+  p(ctx, 36, 26, greenLight, 24, 3);
+  // Pixel soundbars inside sign
+  p(ctx, 38, 31, blueDark, 2, 4);
+  p(ctx, 41, 29, greenMid, 2, 6);
+  p(ctx, 44, 30, blueMid, 2, 5);
+  p(ctx, 47, 28, greenDark, 2, 7);
+  p(ctx, 50, 30, blueMid, 2, 5);
+  p(ctx, 53, 29, greenMid, 2, 6);
+  p(ctx, 56, 31, blueDark, 2, 4);
+
+  // Glowing Blue Studio Windows (left & right)
+  for (const wx of [13, 67]) {
+    p(ctx, wx - 1, 51, outline, 16, 14);
+    p(ctx, wx, 52, blueLight, 14, 12);
+    p(ctx, wx + 1, 53, '#e0f2fe', 5, 4);
+    p(ctx, wx + 6, 52, greenDark, 2, 12);
+    p(ctx, wx, 58, greenDark, 14, 2);
+    // Cute green flowerbox under each window
+    p(ctx, wx - 1, 65, outline, 16, 4);
+    p(ctx, wx, 66, greenMid, 14, 2);
+    p(ctx, wx + 2, 64, '#ffffff', 2, 2);
+    p(ctx, wx + 7, 64, blueLight, 2, 2);
+    p(ctx, wx + 11, 64, '#ffffff', 2, 2);
+  }
+
+  // Cute Striped Green & White Awning + Double Glass Entrance Door (x: 38..58, y: 54..79)
+  for (let ax = 36; ax < 60; ax += 4) {
+    p(ctx, ax, 52, ax % 8 === 0 ? greenMid : white, 4, 5);
+  }
+  p(ctx, 36, 51, outline, 24, 1);
+  p(ctx, 36, 57, outline, 24, 1);
+  p(ctx, 39, 58, outline, 18, 22);
+  p(ctx, 40, 59, blueDark, 16, 20);
+  p(ctx, 41, 60, blueLight, 6, 18);
+  p(ctx, 49, 60, blueLight, 6, 18);
+  p(ctx, 47, 59, outline, 2, 20);
+
+  return c;
+}
+
+/** 22x20 Larger Cute Pink Pig Sprite for the Swine Research Farm */
+export function createPigSprite(dir: 'left' | 'right'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(22, 20);
+  const outline = '#5c2b36';
+  const pink = '#f9a8d4';
+  const pinkLight = '#fbcfe8';
+  const pinkDark = '#f472b6';
+  const snout = '#ec4899';
+
+  const bodyX = dir === 'left' ? 6 : 2;
+  // Trotters / legs
+  p(ctx, bodyX + 2, 15, outline, 3, 4);
+  p(ctx, bodyX + 9, 15, outline, 3, 4);
+  // Large chubby body
+  p(ctx, bodyX, 7, outline, 14, 9);
+  p(ctx, bodyX + 1, 8, pink, 12, 7);
+  p(ctx, bodyX + 2, 8, pinkLight, 8, 3);
+
+  // Head & floppy ear
+  const headX = dir === 'left' ? 2 : 12;
+  p(ctx, headX, 5, outline, 8, 8);
+  p(ctx, headX + 1, 6, pink, 6, 6);
+  p(ctx, headX + (dir === 'left' ? 4 : 1), 3, pinkDark, 3, 3); // ear
+  // Eye
+  p(ctx, headX + (dir === 'left' ? 2 : 5), 8, outline, 1, 2);
+  // Snout
+  p(ctx, dir === 'left' ? 0 : 19, 9, outline, 3, 4);
+  p(ctx, dir === 'left' ? 1 : 19, 10, snout, 2, 2);
+  // Curly tail
+  p(ctx, dir === 'left' ? 20 : 1, 8, pinkDark, 1, 3);
+
+  return c;
+}
+
+/** 176x96 (11x6 tiles) Serious, Conservative Blue, Forest-Green & Stone-White Agro-Research Center */
+export function createSwineResearchSprite(): HTMLCanvasElement {
+  const w = 176;
+  const h = 96;
+  const [c, ctx] = createPixelCanvas(w, h);
+  const outline = '#172536';
+  const wallMain = '#e2e5ea';
+  const wallShade = '#c5cbd4';
+  const blueDark = '#172a45';
+  const blueMid = '#233f63';
+  const blueMuted = '#355782';
+  const greenDark = '#14452f';
+  const greenMid = '#1b5e40';
+  const glassDark = '#334e68';
+  const glassMid = '#527394';
+  const glassHi = '#8aa8c7';
+
+  // Conservative Flat/Stepped Slate-Navy Roof (y: 8..34)
+  p(ctx, 4, 14, outline, w - 8, 22);
+  p(ctx, 5, 15, blueMid, w - 10, 20);
+  p(ctx, 6, 16, blueMuted, w - 12, 3);
+  for (let rx = 14; rx < w - 14; rx += 14) {
+    p(ctx, rx, 20, blueDark, 2, 13);
+  }
+
+  // Central Institutional Penthouse / Executive Block (x: 48..128, y: 4..18)
+  p(ctx, 48, 4, outline, 80, 14);
+  p(ctx, 49, 5, wallShade, 78, 12);
+  p(ctx, 50, 6, blueDark, 76, 4);
+  // Subtle conservative green-and-navy corporate emblem (no text)
+  p(ctx, 76, 6, outline, 24, 10);
+  p(ctx, 77, 7, wallMain, 22, 8);
+  p(ctx, 79, 8, greenMid, 8, 6);
+  p(ctx, 89, 8, blueMid, 8, 6);
+
+  // Deep Forest-Green & Stone-White Architectural Fascia (y: 35..41)
+  p(ctx, 2, 35, outline, w - 4, 7);
+  p(ctx, 3, 36, greenMid, w - 6, 3);
+  p(ctx, 3, 39, wallMain, w - 6, 2);
+
+  // Main Institutional Stone-White Facade with Vertical Columns (y: 42..96)
+  p(ctx, 4, 42, outline, w - 8, 54);
+  p(ctx, 5, 42, wallMain, w - 10, 53);
+  p(ctx, 5, 88, wallShade, w - 10, 7);
+  // Serious navy & forest-green plinth base
+  p(ctx, 5, 90, blueDark, w - 10, 3);
+  p(ctx, 5, 93, greenDark, w - 10, 2);
+
+  // Vertical concrete pilasters dividing the facade symmetrically
+  for (const px of [24, 46, 66, 106, 126, 148]) {
+    p(ctx, px, 42, wallShade, 4, 48);
+  }
+
+  // Serious Tinted Lab & Office Windows (2 rows on left & right wings)
+  for (const wx of [10, 30, 52, 112, 132, 154]) {
+    for (const wy of [47, 65]) {
+      p(ctx, wx - 1, wy, outline, 12, 12);
+      p(ctx, wx, wy + 1, glassMid, 10, 10);
+      p(ctx, wx + 1, wy + 2, glassHi, 3, 3);
+      p(ctx, wx + 4, wy + 1, glassDark, 2, 10);
+      p(ctx, wx, wy + 6, glassDark, 10, 1);
+    }
+  }
+
+  // Formal Center Entrance Canopy + Double Glass Doors (x: 72..104, y: 54..95)
+  p(ctx, 70, 52, outline, 36, 7);
+  p(ctx, 71, 53, blueDark, 34, 3);
+  p(ctx, 71, 56, greenDark, 34, 2);
+  p(ctx, 74, 59, outline, 28, 37);
+  p(ctx, 75, 60, blueDark, 26, 35);
+  p(ctx, 76, 61, glassMid, 11, 33);
+  p(ctx, 89, 61, glassMid, 11, 33);
+  p(ctx, 77, 63, glassHi, 4, 14);
+  p(ctx, 90, 63, glassHi, 4, 14);
+  p(ctx, 87, 60, outline, 2, 35);
+
+  return c;
+}
+
+/** 160x112 (10x7 tiles) Big City Hospital with Red Medical Crosses & ER Canopy */
+export function createHospitalSprite(): HTMLCanvasElement {
+  const w = 160;
+  const h = 112;
+  const [c, ctx] = createPixelCanvas(w, h);
+  const outline = '#1e293b';
+  const white = '#f8fafc';
+  const whiteShade = '#e2e8f0';
+  const medBlueDark = '#0369a1';
+  const medBlue = '#0284c7';
+  const medBlueLight = '#7dd3fc';
+  const redCross = '#dc2626';
+
+  // Center Rooftop Medical Tower (x: 56..104, y: 4..34)
+  p(ctx, 56, 4, outline, 48, 30);
+  p(ctx, 57, 5, white, 46, 28);
+  p(ctx, 57, 5, medBlue, 46, 5);
+  // Big Bold Red Cross on Rooftop Tower
+  p(ctx, 68, 12, outline, 24, 18);
+  p(ctx, 69, 13, '#ffffff', 22, 16);
+  p(ctx, 77, 15, redCross, 6, 12);
+  p(ctx, 74, 18, redCross, 12, 6);
+
+  // Main Roof (y: 30..44)
+  p(ctx, 4, 30, outline, w - 8, 15);
+  p(ctx, 5, 31, medBlue, w - 10, 13);
+  p(ctx, 6, 32, medBlueLight, w - 12, 3);
+  p(ctx, 4, 42, outline, w - 8, 3);
+  p(ctx, 5, 43, medBlueDark, w - 10, 2);
+
+  // Clean White 2-Story Hospital Walls (y: 45..112)
+  p(ctx, 4, 45, outline, w - 8, 67);
+  p(ctx, 5, 45, white, w - 10, 66);
+  p(ctx, 5, 105, whiteShade, w - 10, 6);
+  p(ctx, 5, 107, medBlueDark, w - 10, 3);
+
+  // Two Rows of Medical Windows (left & right wings)
+  for (const wx of [12, 30, 118, 136]) {
+    for (const wy of [51, 70]) {
+      p(ctx, wx - 1, wy, outline, 12, 13);
+      p(ctx, wx, wy + 1, medBlueLight, 10, 11);
+      p(ctx, wx + 1, wy + 2, '#ffffff', 4, 3);
+      p(ctx, wx + 4, wy + 1, medBlueDark, 2, 11);
+    }
+  }
+
+  // Left ER / Ambulance Bay Door (x: 12..42, y: 88..111)
+  p(ctx, 12, 86, outline, 30, 26);
+  p(ctx, 13, 87, medBlueDark, 28, 24);
+  p(ctx, 14, 88, '#94a3b8', 26, 23);
+  for (let sy = 91; sy < 109; sy += 4) {
+    p(ctx, 15, sy, '#cbd5e1', 24, 2);
+  }
+
+  // Center Hospital Canopy & Red Cross + Double Sliding Glass Doors (x: 56..104, y: 54..111)
+  p(ctx, 54, 52, outline, 52, 14);
+  p(ctx, 55, 53, white, 50, 12);
+  p(ctx, 55, 62, medBlue, 50, 3);
+  // Second Red Cross above entrance
+  p(ctx, 77, 54, redCross, 6, 8);
+  p(ctx, 75, 56, redCross, 10, 4);
+
+  p(ctx, 64, 68, outline, 32, 44);
+  p(ctx, 65, 69, medBlueDark, 30, 42);
+  p(ctx, 66, 70, medBlueLight, 13, 40);
+  p(ctx, 81, 70, medBlueLight, 13, 40);
+  p(ctx, 68, 73, '#ffffff', 4, 16);
+  p(ctx, 83, 73, '#ffffff', 4, 16);
+  p(ctx, 79, 69, outline, 2, 42);
+
+  return c;
+}
+
+/** 160x112 (10x7 tiles) Big City School (Under Maintenance in Ch.1, Complete in Ch.2) */
+export function createSchoolSprite(inMaintenance: boolean): HTMLCanvasElement {
+  const w = 160;
+  const h = 112;
+  const [c, ctx] = createPixelCanvas(w, h);
+  const outline = '#2d1e22';
+  const brick = '#b85446';
+  const brickLight = '#cf6d5e';
+  const brickDark = '#8f3a2e';
+  const cream = '#f5efe6';
+  const roofDark = '#334155';
+  const roofMid = '#475569';
+  const roofLight = '#64748b';
+
+  // Center Clock / Bell Tower (x: 64..96, y: 4..34)
+  p(ctx, 66, 4, outline, 28, 12);
+  p(ctx, 67, 5, roofMid, 26, 10);
+  p(ctx, 64, 14, outline, 32, 20);
+  p(ctx, 65, 15, brick, 30, 18);
+  // Clock face
+  p(ctx, 74, 18, outline, 12, 12);
+  p(ctx, 75, 19, cream, 10, 10);
+  p(ctx, 79, 20, outline, 2, 4);
+  p(ctx, 79, 23, outline, 4, 2);
+
+  // Pitched Slate Roof (y: 30..46)
+  p(ctx, 4, 30, outline, w - 8, 17);
+  p(ctx, 5, 31, roofMid, w - 10, 15);
+  p(ctx, 6, 32, roofLight, w - 12, 3);
+  for (let ry = 37; ry < 45; ry += 4) {
+    p(ctx, 6, ry, roofDark, w - 12, 1);
+  }
+  p(ctx, 4, 45, outline, w - 8, 3);
+  p(ctx, 5, 46, cream, w - 10, 2);
+
+  // Brick Schoolhouse Walls (y: 48..112)
+  p(ctx, 4, 48, outline, w - 8, 64);
+  p(ctx, 5, 48, brick, w - 10, 63);
+  p(ctx, 5, 105, brickDark, w - 10, 6);
+  // Subtle brick highlights
+  for (let by = 52; by < 100; by += 7) {
+    for (let bx = 10 + (by % 2) * 5; bx < w - 14; bx += 16) {
+      p(ctx, bx, by, brickLight, 4, 2);
+    }
+  }
+
+  // Classroom Windows (2 rows)
+  for (const wx of [14, 34, 112, 132]) {
+    for (const wy of [54, 74]) {
+      p(ctx, wx - 1, wy, outline, 14, 14);
+      p(ctx, wx, wy + 1, RAMP.glass[2], 12, 12);
+      p(ctx, wx + 1, wy + 2, RAMP.glass[3], 4, 4);
+      p(ctx, wx + 5, wy + 1, cream, 2, 12);
+      p(ctx, wx, wy + 7, cream, 12, 1);
+    }
+  }
+
+  // Grand School Entrance Pediment & Double Doors (x: 62..98, y: 58..111)
+  p(ctx, 60, 56, outline, 40, 8);
+  p(ctx, 61, 57, cream, 38, 6);
+  p(ctx, 66, 64, outline, 28, 48);
+  p(ctx, 67, 65, RAMP.wood[0], 26, 46);
+  p(ctx, 68, 66, RAMP.wood[2], 11, 44);
+  p(ctx, 81, 66, RAMP.wood[2], 11, 44);
+  p(ctx, 79, 65, outline, 2, 46);
+
+  if (inMaintenance) {
+    // Blue construction tarp over right roof & wing
+    p(ctx, 102, 31, outline, 48, 22);
+    p(ctx, 103, 32, '#2563eb', 46, 20);
+    p(ctx, 105, 34, '#60a5fa', 16, 4);
+
+    // Wooden scaffolding poles & planks across front facade
+    const scafWood = '#b47b44';
+    const scafDark = '#6b4226';
+    for (const sx of [10, 48, 108, 146]) {
+      p(ctx, sx, 46, scafDark, 4, 65);
+      p(ctx, sx + 1, 46, scafWood, 2, 65);
+    }
+    for (const sy of [60, 82]) {
+      p(ctx, 8, sy, scafDark, 46, 4);
+      p(ctx, 9, sy + 1, scafWood, 44, 2);
+      p(ctx, 106, sy, scafDark, 46, 4);
+      p(ctx, 107, sy + 1, scafWood, 44, 2);
+    }
+
+    // Yellow/Black Hazard Barrier & Orange Traffic Cones in front of entrance
+    p(ctx, 56, 98, outline, 48, 8);
+    for (let hx = 57; hx < 103; hx += 6) {
+      p(ctx, hx, 99, (hx / 6) % 2 === 0 ? '#eab308' : '#1e293b', 4, 6);
+    }
+    for (const cx of [52, 106]) {
+      p(ctx, cx, 104, outline, 6, 8);
+      p(ctx, cx + 1, 105, '#f97316', 4, 6);
+      p(ctx, cx + 1, 107, '#ffffff', 4, 2);
+    }
+  }
+
+  return c;
+}

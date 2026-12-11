@@ -1,0 +1,84 @@
+export interface AuthSession {
+  email: string;
+  token: string;
+}
+
+const SESSION_KEY = 'yarville_auth_session';
+
+export function getStoredAuthSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession;
+    if (parsed?.email && parsed?.token) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuthSession(session: AuthSession) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearAuthSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    throw new Error('Servidor de autenticação indisponível. Rode com "vercel dev" ou publique na Vercel.');
+  }
+  if (!res.ok) {
+    const err = new Error(String(data.error || 'Erro de autenticação.')) as Error & {
+      requiresVerification?: boolean;
+    };
+    err.requiresVerification = Boolean(data.requiresVerification);
+    throw err;
+  }
+  return data as T;
+}
+
+export async function registerAccount(email: string, password: string) {
+  return postJson<{ ok: boolean; requiresVerification: boolean; email: string }>(
+    '/api/auth/register',
+    { email, password }
+  );
+}
+
+export async function verifyAccount(email: string, code: string): Promise<AuthSession> {
+  const data = await postJson<{ ok: boolean; email: string; token: string }>('/api/auth/verify', {
+    email,
+    code,
+  });
+  const session = { email: data.email, token: data.token };
+  saveAuthSession(session);
+  return session;
+}
+
+export async function loginAccount(email: string, password: string): Promise<AuthSession> {
+  const data = await postJson<{ ok: boolean; email: string; token: string }>('/api/auth/login', {
+    email,
+    password,
+  });
+  const session = { email: data.email, token: data.token };
+  saveAuthSession(session);
+  return session;
+}

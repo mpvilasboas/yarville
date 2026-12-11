@@ -1,0 +1,300 @@
+import { useEffect } from 'react';
+import { Briefcase, CheckCircle2, Gift, Heart, Lock, Mail, MessageSquare, X } from 'lucide-react';
+import { GIFT_CATALOG } from '../data/catalog';
+import { EventBus, GameEvents } from '../game/EventBus';
+import { type Language, TEXT } from '../i18n/translations';
+import type { DialogueState } from '../types/game';
+import { PortraitCanvas } from './PortraitCanvas';
+
+interface NpcDialogueModalProps {
+  lang: Language;
+  dialogue: DialogueState;
+  giftsInventory: Record<string, number>;
+  onCompleteQuest?: () => void;
+  onGetHired?: () => void;
+  onGetHiredOffice?: () => void;
+  onStartMailQuest?: () => void;
+  onAcceptMayorChallenge?: () => void;
+  onSellWood?: () => void;
+  onTalk?: () => void;
+  onFlirt?: () => void;
+  onGiveGift: (giftId: string) => void;
+  onClose: () => void;
+}
+
+export function NpcDialogueModal({
+  lang,
+  dialogue,
+  giftsInventory,
+  onCompleteQuest,
+  onGetHired,
+  onGetHiredOffice,
+  onStartMailQuest,
+  onAcceptMayorChallenge,
+  onSellWood,
+  onTalk,
+  onFlirt,
+  onGiveGift,
+  onClose,
+}: NpcDialogueModalProps) {
+  const t = TEXT[lang];
+
+  useEffect(() => {
+    EventBus.emit(GameEvents.SHOW_SPEECH_BUBBLE, {
+      target: dialogue.npcId,
+      text: dialogue.text,
+      durationMs: 4500,
+    });
+  }, [dialogue.npcId, dialogue.text]);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [onClose]);
+
+  const ownedGifts = GIFT_CATALOG.filter((g) => (giftsInventory[g.id] ?? 0) > 0);
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-end justify-center bg-[#1e2136]/55 p-6"
+      onClick={onClose}
+    >
+      <div
+        className="pixel-panel w-full max-w-2xl p-4 flex flex-col gap-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between border-b-2 border-[#cf9359] pb-2.5">
+          <div>
+            <h3 className="font-pixel-title font-bold text-sm text-[#3e2226]">
+              {dialogue.npcName}
+            </h3>
+            <p className="font-pixel-body text-base text-[#6b3e2e]">{dialogue.npcRole}</p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col gap-1 min-w-[150px] bg-[#cf9359]/30 px-2.5 py-1.5 border-2 border-[#6b3e2e]">
+              <div className="flex flex-col gap-0.5">
+                <div className="flex justify-between text-[10px] font-bold text-[#295e3a]">
+                  <span>{t.friendship}</span>
+                  <span>{Math.min(100, dialogue.relation.friendship)}%</span>
+                </div>
+                <div className="w-full h-2 bg-[#3e2226] p-0.5">
+                  <div
+                    className="h-full bg-[#5ba24c]"
+                    style={{ width: `${Math.min(100, Math.max(0, dialogue.relation.friendship))}%` }}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <div className="flex justify-between text-[10px] font-bold text-[#852844]">
+                  <span>{t.romance}</span>
+                  <span>{Math.min(100, dialogue.relation.romance)}%</span>
+                </div>
+                <div className="w-full h-2 bg-[#3e2226] p-0.5">
+                  <div
+                    className="h-full bg-[#eb7a6c]"
+                    style={{ width: `${Math.min(100, Math.max(0, dialogue.relation.romance))}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+            <button onClick={onClose} className="pixel-btn p-1.5 cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <PortraitCanvas npcId={dialogue.npcId} size={72} />
+          <p className="font-pixel-body text-xl leading-snug text-[#3e2226] flex-1">
+            &ldquo;{dialogue.text}&rdquo;
+          </p>
+        </div>
+
+        {dialogue.questOffer && (
+          <div className="bg-[#cf9359]/30 border-2 border-[#6b3e2e] p-2.5 text-xs">
+            <div className="font-bold text-[#3e2226] mb-0.5">
+              {t.mission}: {dialogue.questOffer.title}
+            </div>
+            <div className="font-pixel-body text-base text-[#6b3e2e]">
+              {dialogue.questOffer.objectiveText}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {dialogue.canGetHired && onGetHired && (
+            <button
+              onClick={onGetHired}
+              className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>{t.takeCoffeeJob}</span>
+            </button>
+          )}
+
+          {dialogue.canGetHiredOffice && onGetHiredOffice && (
+            <button
+              onClick={onGetHiredOffice}
+              className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer bg-[#5da0c9] text-white"
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>
+                {lang === 'pt-BR'
+                  ? 'Aceitar Trabalho de Segurança'
+                  : 'Accept City Security Job'}
+              </span>
+            </button>
+          )}
+
+          {dialogue.canStartMailQuest && onStartMailQuest && (
+            <button
+              onClick={onStartMailQuest}
+              className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer bg-[#f5cc2e]"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>
+                {lang === 'pt-BR'
+                  ? 'Aceitar Missão dos Correios (+$200)'
+                  : 'Start Mail Quest (+$200)'}
+              </span>
+            </button>
+          )}
+
+          {dialogue.canSellWood && onSellWood && (
+            <button
+              onClick={onSellWood}
+              disabled={(dialogue.woodCount ?? 0) <= 0}
+              className={`px-3 py-1.5 text-xs font-bold border-2 border-[#3e2226] flex items-center gap-1.5 ${
+                (dialogue.woodCount ?? 0) > 0
+                  ? 'pixel-btn cursor-pointer bg-[#92c956]'
+                  : 'bg-[#e6dcc8] text-[#8c7a6b] cursor-not-allowed'
+              }`}
+            >
+              <span>
+                {(dialogue.woodCount ?? 0) > 0
+                  ? lang === 'pt-BR'
+                    ? `Vender ${dialogue.woodCount} Madeira(s) (+$${(dialogue.woodCount ?? 0) * 5})`
+                    : `Sell ${dialogue.woodCount} Logs (+$${(dialogue.woodCount ?? 0) * 5})`
+                  : lang === 'pt-BR'
+                  ? 'Vender Madeiras (Sem madeiras no inventário)'
+                  : 'Sell Logs (No logs in inventory)'}
+              </span>
+            </button>
+          )}
+
+          {dialogue.canAcceptMayorChallenge && onAcceptMayorChallenge && (
+            <button
+              onClick={onAcceptMayorChallenge}
+              className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer bg-[#92c956]"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>
+                {lang === 'pt-BR'
+                  ? 'Aceitar Desafio de Prefeito'
+                  : 'Accept Mayoral Challenge'}
+              </span>
+            </button>
+          )}
+
+          {(dialogue.canGetHired ||
+            dialogue.canGetHiredOffice ||
+            dialogue.canStartMailQuest ||
+            dialogue.canAcceptMayorChallenge) && (
+            <button
+              onClick={onClose}
+              className="px-3 py-1.5 text-xs font-bold border-2 border-[#3e2226] bg-[#e6dcc8] text-[#3e2226] hover:bg-[#d8cbb2] cursor-pointer"
+            >
+              {lang === 'pt-BR' ? 'Agora não' : 'Not Now'}
+            </button>
+          )}
+
+          {dialogue.canCompleteQuest && onCompleteQuest && (
+            <button
+              onClick={onCompleteQuest}
+              className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{t.completeMission}</span>
+            </button>
+          )}
+
+          {onTalk && (
+            <button
+              onClick={onTalk}
+              disabled={Boolean(dialogue.relation.talkedToday)}
+              className={`px-3 py-1.5 text-xs font-bold border-2 border-[#3e2226] flex items-center gap-1.5 ${
+                !dialogue.relation.talkedToday
+                  ? 'pixel-btn cursor-pointer'
+                  : 'bg-[#e6dcc8] text-[#8c7a6b] cursor-not-allowed'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>
+                {dialogue.relation.talkedToday
+                  ? lang === 'pt-BR'
+                    ? 'Conversou Hoje'
+                    : 'Talked Today'
+                  : lang === 'pt-BR'
+                  ? 'Conversar (+8% | -10% EN)'
+                  : 'Talk (+8% | -10% EN)'}
+              </span>
+            </button>
+          )}
+
+          {onFlirt && (
+            <button
+              onClick={onFlirt}
+              disabled={dialogue.relation.friendship < 50}
+              className={`px-3 py-1.5 text-xs font-bold border-2 border-[#3e2226] flex items-center gap-1.5 ${
+                dialogue.relation.friendship >= 50
+                  ? 'pixel-btn cursor-pointer text-[#852844]'
+                  : 'bg-[#e6dcc8] text-[#8c7a6b] cursor-not-allowed'
+              }`}
+            >
+              {dialogue.relation.friendship >= 50 ? (
+                <Heart className="w-3.5 h-3.5" />
+              ) : (
+                <Lock className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {dialogue.relation.friendship >= 50
+                  ? lang === 'pt-BR'
+                    ? `${t.flirt} (-10% EN)`
+                    : `${t.flirt} (-10% EN)`
+                  : lang === 'pt-BR'
+                  ? `${t.flirt} (50% Amizade)`
+                  : `${t.flirt} (50% Friendship)`}
+              </span>
+            </button>
+          )}
+
+          {!dialogue.relation.giftedToday && ownedGifts.length === 0 && (
+            <button
+              disabled
+              className="px-3 py-1.5 text-xs font-bold border-2 border-[#3e2226] bg-[#e6dcc8] text-[#8c7a6b] flex items-center gap-1.5 cursor-not-allowed"
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>{lang === 'pt-BR' ? `${t.giveGift} (Sem presentes)` : `${t.giveGift} (No gifts)`}</span>
+            </button>
+          )}
+
+          {!dialogue.relation.giftedToday &&
+            ownedGifts.map((gift) => (
+              <button
+                key={gift.id}
+                onClick={() => onGiveGift(gift.id)}
+                className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Gift className="w-3.5 h-3.5" />
+                <span>{t.giveGift} ({giftsInventory[gift.id]})</span>
+              </button>
+            ))}
+        </div>
+      </div>
+    </div>
+  );
+}

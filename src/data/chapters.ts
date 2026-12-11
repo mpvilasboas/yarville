@@ -1,0 +1,103 @@
+export interface ChapterTask {
+  id: string;
+  label: string;
+  description: string;
+}
+
+export interface ChapterDefinition {
+  chapter: 1 | 2 | 3 | 4;
+  title: string;
+  subtitle: string;
+  tasks: ChapterTask[];
+}
+
+export const CHAPTERS: ChapterDefinition[] = [
+  {
+    chapter: 1,
+    title: 'Chapter 1: Hands-On Community Labor',
+    subtitle: 'Learn the streets and help local Yarville businesses.',
+    tasks: [
+      {
+        id: 'ch1_townhall',
+        label: "Visit Mayor Matt's House",
+        description: 'Find Mayor Matt at his farmhouse (NW) and accept the missions.',
+      },
+      {
+        id: 'ch1_mail',
+        label: "Claud's Mail Delivery",
+        description: 'Talk to Claud at the Post Office and deliver 10 letters in random order (+$200).',
+      },
+      {
+        id: 'ch1_coffee',
+        label: 'Will Needs Coffee',
+        description: 'Harvest 20 coffee beans for Will from the Rural Coffee Field.',
+      },
+      {
+        id: 'ch1_cafe_clean',
+        label: 'Clean Café Tables',
+        description: "Clean all 4 dirty tables inside Will's Coffee Shop.",
+      },
+      {
+        id: 'ch1_office',
+        label: 'City Cyber Security',
+        description: 'Work 4 different days as a programmer with Kai at the Office.',
+      },
+      {
+        id: 'ch1_farm',
+        label: "Mayor's Farm Chores",
+        description: 'Collect eggs for 3 consecutive days and milk a cow for 3 consecutive days.',
+      },
+      {
+        id: 'ch1_friends',
+        label: 'Make Friends in Yarville',
+        description: 'Interact in friendship with NPCs at least 10 times (talk or gift).',
+      },
+    ],
+  },
+  {
+    chapter: 2,
+    title: 'Chapter 2: Civic Administration & Tourism',
+    subtitle: 'Balance town budgets and welcome visitors.',
+    tasks: [
+      {
+        id: 'ch2_trivia',
+        label: 'Guide City Tourists',
+        description: 'Answer a Tourist trivia question about Yarville.',
+      },
+      {
+        id: 'ch2_lore',
+        label: 'Read Town History',
+        description: 'Inspect a historical plaque or poster in Yarville.',
+      },
+    ],
+  },
+  {
+    chapter: 3,
+    title: 'Chapter 3: Expansion, Farmland & Leisure',
+    subtitle: 'Slow down, fish by Mirror Lake, and visit the outskirts.',
+    tasks: [
+      {
+        id: 'ch3_fishing',
+        label: 'Mirror Lake Fishing',
+        description: 'Catch a fish at the Park Lake dock.',
+      },
+      {
+        id: 'ch3_farm',
+        label: 'Outskirts Farm Chores',
+        description: 'Help Matt & Well prep their retirement farm.',
+      },
+    ],
+  },
+  {
+    chapter: 4,
+    title: 'Chapter 4: The Mayoral Succession',
+    subtitle: 'Celebrate with Yarville and accept the Mayoral Sash.',
+    tasks: [
+      {
+        id: 'ch4_inauguration',
+        label: 'Mayoral Inauguration',
+        description: 'Speak with Mayor Matt to complete your succession!',
+      },
+    ],
+  },
+];

@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react';
+import { ShieldCheck, Terminal, X } from 'lucide-react';
+import type { Language } from '../i18n/translations';
+
+interface CodeTypingModalProps {
+  lang: Language;
+  officeDaysWorked: number;
+  energy: number;
+  onCompleteShift: (pay: number, energyCost: number) => void;
+  onClose: () => void;
+}
+
+const CODE_SNIPPETS = [
+  'const firewall = true;\nscanPorts(8080);\nreturn "SAFE";',
+  'let threats = 0;\ncheckCityNet(true);\nlog("SECURE");',
+  'if (alert) {\n  lockGate(true);\n}\nreturn "OK";',
+  'const key = 2026;\nverifyAdmin(key);\nsaveShield();',
+];
+
+export function CodeTypingModal({
+  lang,
+  officeDaysWorked,
+  energy,
+  onCompleteShift,
+  onClose,
+}: CodeTypingModalProps) {
+  const isPt = lang === 'pt-BR';
+  const snippet = CODE_SNIPPETS[officeDaysWorked % CODE_SNIPPETS.length];
+  const [typedCount, setTypedCount] = useState(0);
+  const [wrongFlash, setWrongFlash] = useState(false);
+
+  const canWork = energy >= 20;
+  const pct = Math.round((typedCount / snippet.length) * 100);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (!canWork) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const expected = snippet[typedCount];
+      if (!expected) return;
+
+      let pressed = '';
+      if (e.key === 'Enter') {
+        pressed = '\n';
+      } else if (e.key.length === 1) {
+        pressed = e.key;
+      } else {
+        return;
+      }
+
+      e.preventDefault();
+      if (pressed === expected) {
+        const nextCount = typedCount + 1;
+        setTypedCount(nextCount);
+        setWrongFlash(false);
+        if (nextCount >= snippet.length) {
+          window.setTimeout(() => {
+            onCompleteShift(65, 20);
+          }, 180);
+        }
+      } else {
+        setWrongFlash(true);
+        window.setTimeout(() => setWrongFlash(false), 180);
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canWork, onClose, onCompleteShift, snippet, typedCount]);
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#1e2136]/70 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="pixel-panel w-full max-w-lg p-4 flex flex-col gap-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b-2 border-[#cf9359] pb-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#2b4570]" />
+            <h3 className="font-pixel-title font-bold text-xs text-[#3e2226]">
+              {isPt
+                ? `Segurança Digital de Yarville (Dia ${Math.min(4, officeDaysWorked + 1)}/4)`
+                : `Yarville Cyber Security (Day ${Math.min(4, officeDaysWorked + 1)}/4)`}
+            </h3>
+          </div>
+          <button onClick={onClose} className="pixel-btn p-1.5 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <p className="font-pixel-body text-base text-[#6b3e2e]">
+          {isPt
+            ? 'Digite exatamente o código abaixo no teclado (use Enter nas quebras de linha) para proteger a rede da cidade:'
+            : 'Type the exact code below on your keyboard (press Enter for new lines) to secure the city network:'}
+        </p>
+
+        {!canWork ? (
+          <div className="p-4 bg-[#d64545]/20 border-2 border-[#d64545] text-xs font-bold text-[#7a1c1c] text-center">
+            {isPt
+              ? 'Energia insuficiente! Descanse ou coma algo antes de programar.'
+              : 'Not enough energy! Rest or eat something before coding.'}
+          </div>
+        ) : (
+          <>
+            <div
+              className={`p-4 bg-[#121528] border-2 font-mono text-sm leading-relaxed whitespace-pre select-none transition-colors ${
+                wrongFlash ? 'border-[#eb7a6c]' : 'border-[#2b4570]'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-[10px] text-[#5da0c9] mb-2 border-b border-[#2b4570]/50 pb-1">
+                <Terminal className="w-3.5 h-3.5" />
+                <span>security_patch.ts</span>
+              </div>
+              {snippet.split('').map((ch, idx) => {
+                const isDone = idx < typedCount;
+                const isCurrent = idx === typedCount;
+                const displayChar = ch === '\n' ? '↵\n' : ch;
+                return (
+                  <span
+                    key={idx}
+                    className={
+                      isDone
+                        ? 'text-[#92c956]'
+                        : isCurrent
+                        ? 'bg-[#fae078] text-[#121528] font-bold'
+                        : 'text-[#9197ae]'
+                    }
+                  >
+                    {displayChar}
+                  </span>
+                );
+              })}
+            </div>
+
+            <div className="w-full h-3.5 bg-[#d9c7a6] border-2 border-[#3e2226] overflow-hidden">
+              <div
+                className="h-full bg-[#5da0c9] transition-all duration-100"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-xs font-bold text-[#6b3e2e]">
+              <span>
+                {isPt ? `Progresso: ${pct}%` : `Progress: ${pct}%`}
+              </span>
+              <span>
+                {isPt ? 'Recompensa: +$65 | -20 Energia' : 'Pay: +$65 | -20 Energy'}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
