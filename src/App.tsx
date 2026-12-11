@@ -259,6 +259,21 @@ export function App() {
         romance: 0,
         giftedToday: false,
       };
+      if (npcId === 'well') {
+        return {
+          npcId,
+          npcName: disp.name,
+          npcRole: disp.role,
+          relation: rel,
+          romanceable: npc.romanceable,
+          canDeliverEggs: true,
+          eggsCount: state.eggsCount ?? 0,
+          text: isPt
+            ? 'Oi! Se você colher todos os 6 ovos do galinheiro e trouxer para mim, te pago $100 por eles!'
+            : 'Hi! If you collect all 6 eggs from the coop and bring them to me, I’ll pay you $100!',
+        };
+      }
+
       const activeQuest = LINEAR_QUESTS[state.currentQuestIndex];
 
       if (npcId === 'rufus') {
@@ -652,6 +667,7 @@ export function App() {
     };
     const onCollectEgg = () => {
       ensureItemInHotbar('egg');
+      audioService.playCoinSound();
       setSaveState((prev) => {
         if (!prev) return prev;
         const nextEggs = (prev.eggsCount ?? 0) + 1;
@@ -666,16 +682,24 @@ export function App() {
               ? prevStreak + 1
               : 1;
           const milkStreak = prev.milkStreakDays ?? 0;
-          if (nextEggStreak >= 3 && milkStreak >= 3 && !nextTasks.includes('ch1_farm')) {
+          const completedFarmJustNow =
+            nextEggStreak >= 3 && milkStreak >= 3 && !nextTasks.includes('ch1_farm');
+          if (completedFarmJustNow) {
             nextTasks = [...nextTasks, 'ch1_farm'];
           }
+          const missionBonus = completedFarmJustNow ? 200 : 0;
           showToast(
-            lang === 'pt-BR'
-              ? `+1 Ovo fresco colhido! (Sequência: ${nextEggStreak}/3 dias) — Venda no Mercado.`
-              : `+1 Fresh Egg collected! (Streak: ${nextEggStreak}/3 days) — Sell at the Market.`,
+            completedFarmJustNow
+              ? lang === 'pt-BR'
+                ? '+1 Ovo (+$5) e Missão da Fazenda concluída (+$200)!'
+                : '+1 Egg (+$5) & Farm Mission complete (+$200)!'
+              : lang === 'pt-BR'
+              ? `+1 Ovo fresco colhido! (+$5 | Sequência: ${nextEggStreak}/3 dias)`
+              : `+1 Fresh Egg collected! (+$5 | Streak: ${nextEggStreak}/3 days)`,
           );
           return {
             ...prev,
+            coins: prev.coins + 5 + missionBonus,
             eggsCount: nextEggs,
             eggStreakDays: nextEggStreak,
             eggLastDay: prev.day,
@@ -684,11 +708,12 @@ export function App() {
         }
         showToast(
           lang === 'pt-BR'
-            ? `+1 Ovo fresco colhido! (Total: ${nextEggs})`
-            : `+1 Fresh Egg collected! (Total: ${nextEggs})`,
+            ? `+1 Ovo fresco colhido! (+$5 | Total: ${nextEggs})`
+            : `+1 Fresh Egg collected! (+$5 | Total: ${nextEggs})`,
         );
         return {
           ...prev,
+          coins: prev.coins + 5,
           eggsCount: nextEggs,
           chapterTasksDone: nextTasks,
         };
@@ -710,16 +735,25 @@ export function App() {
               ? prevStreak + 1
               : 1;
           const eggStreak = prev.eggStreakDays ?? 0;
-          if (eggStreak >= 3 && nextMilkStreak >= 3 && !nextTasks.includes('ch1_farm')) {
+          const completedFarmJustNow =
+            eggStreak >= 3 && nextMilkStreak >= 3 && !nextTasks.includes('ch1_farm');
+          if (completedFarmJustNow) {
             nextTasks = [...nextTasks, 'ch1_farm'];
           }
+          const missionBonus = completedFarmJustNow ? 200 : 0;
+          if (completedFarmJustNow) audioService.playCoinSound();
           showToast(
-            lang === 'pt-BR'
+            completedFarmJustNow
+              ? lang === 'pt-BR'
+                ? 'Leite tirado e Missão da Fazenda concluída (+$200)!'
+                : 'Milk collected & Farm Mission complete (+$200)!'
+              : lang === 'pt-BR'
               ? `+1 Leite fresco tirado! (Sequência: ${nextMilkStreak}/3 dias) — Venda no Mercado.`
               : `+1 Fresh Milk collected! (Streak: ${nextMilkStreak}/3 days) — Sell at the Market.`,
           );
           return {
             ...prev,
+            coins: prev.coins + missionBonus,
             milkCount: nextMilk,
             milkStreakDays: nextMilkStreak,
             milkLastDay: prev.day,
@@ -834,10 +868,10 @@ export function App() {
       });
     };
     const onCleanCafeTable = () => {
+      audioService.playCoinSound();
       setCafeTablesCleaned((prevCount) => {
         const nextCount = prevCount + 1;
         if (nextCount >= 4) {
-          audioService.playCoinSound();
           setSaveState((prev) => {
             if (!prev) return prev;
             const prevTasks = prev.chapterTasksDone ?? [];
@@ -851,7 +885,7 @@ export function App() {
             }
             return {
               ...prev,
-              coins: prev.coins + 50,
+              coins: prev.coins + 2 + 200,
               reputation: prev.reputation + 5,
               cafeCleanTaskActive: false,
               chapterTasksDone: nextTasks,
@@ -860,15 +894,16 @@ export function App() {
           });
           showToast(
             lang === 'pt-BR'
-              ? 'Todas as 4 mesas foram limpas! Will agradece (+$50)!'
-              : 'All 4 tables are spotless! Will thanks you (+$50)!'
+              ? 'Todas as 4 mesas foram limpas! (+$2 pela mesa + $200 pela missão)!'
+              : 'All 4 tables cleaned! (+$2 per table + $200 mission reward)!'
           );
           return 0;
         }
+        setSaveState((prev) => (prev ? { ...prev, coins: prev.coins + 2 } : prev));
         showToast(
           lang === 'pt-BR'
-            ? `Mesa limpa! (${nextCount}/4)`
-            : `Table cleaned! (${nextCount}/4)`
+            ? `Mesa limpa! +$2 (${nextCount}/4)`
+            : `Table cleaned! +$2 (${nextCount}/4)`
         );
         return nextCount;
       });
@@ -990,16 +1025,18 @@ export function App() {
 
     const onHarvestRuralCoffee = () => {
       ensureItemInHotbar('coffee_bean');
+      audioService.playCoinSound();
       setSaveState((prev) => {
         if (!prev) return prev;
         const nextBeans = prev.coffeeBeans + 2;
         showToast(
           lang === 'pt-BR'
-            ? `Grãos de café colhidos! (${nextBeans}/20) — Leve de volta para o Will.`
-            : `Harvested coffee beans! (${nextBeans}/20) — Bring them back to Will.`
+            ? `Grãos de café colhidos! +$10 ($5/grão) (${nextBeans}/20)`
+            : `Harvested coffee beans! +$10 ($5/bean) (${nextBeans}/20)`
         );
         return {
           ...prev,
+          coins: prev.coins + 10,
           coffeeBeans: nextBeans,
         };
       });
@@ -1106,7 +1143,7 @@ export function App() {
         : [...prevTasks, 'ch1_townhall'];
       const nextState: PlayerSaveState = {
         ...prev,
-        coins: prev.coins + 50,
+        coins: prev.coins + 200,
         reputation: prev.reputation + 10,
         townHallChallengeAccepted: true,
         acceptedQuests: nextAccepted,
@@ -1155,9 +1192,10 @@ export function App() {
       const nextTasks = prev.coffeeQuestActive && !prevTasks.includes('ch1_coffee')
         ? [...prevTasks, 'ch1_coffee']
         : prevTasks;
+      const rewardCoins = prev.coffeeQuestActive ? 200 : quest.rewardCoins;
       return {
         ...prev,
-        coins: prev.coins + quest.rewardCoins,
+        coins: prev.coins + rewardCoins,
         reputation: prev.reputation + quest.rewardReputation,
         coffeeBeans: usedCoffee,
         coffeeQuestActive: false,
@@ -1174,6 +1212,27 @@ export function App() {
         : 'Quest completed! The Rural Coffee Field gate is now closed.'
     );
   }, [lang, showToast]);
+
+  const handleDeliverEggs = useCallback(() => {
+    setSaveState((prev) => {
+      if (!prev || (prev.eggsCount ?? 0) < 6) return prev;
+      const left = (prev.eggsCount ?? 0) - 6;
+      if (left <= 0) removeItemFromHotbar('egg');
+      audioService.playCoinSound();
+      const nextState: PlayerSaveState = {
+        ...prev,
+        coins: prev.coins + 100,
+        eggsCount: left,
+      };
+      setDialogue(buildNpcDialogue('well', nextState));
+      return nextState;
+    });
+    showToast(
+      lang === 'pt-BR'
+        ? 'Você entregou 6 ovos para a Primeira-Dama Well e ganhou +$100!'
+        : 'You delivered 6 eggs to First Lady Well and earned +$100!'
+    );
+  }, [buildNpcDialogue, lang, removeItemFromHotbar, showToast]);
 
   const handleGiveGift = useCallback(
     (giftId: string) => {
@@ -1194,14 +1253,24 @@ export function App() {
           ? (prev.friendshipInteractions ?? 0) + 1
           : prev.friendshipInteractions ?? 0;
         const prevTasks = prev.chapterTasksDone ?? [];
-        const nextTasks =
+        const completedFriendsJustNow =
           prev.townHallChallengeAccepted &&
           nextFriendshipCount >= 10 &&
-          !prevTasks.includes('ch1_friends')
-            ? [...prevTasks, 'ch1_friends']
-            : prevTasks;
+          !prevTasks.includes('ch1_friends');
+        const nextTasks = completedFriendsJustNow
+          ? [...prevTasks, 'ch1_friends']
+          : prevTasks;
+        if (completedFriendsJustNow) {
+          audioService.playCoinSound();
+          showToast(
+            lang === 'pt-BR'
+              ? 'Missão de 10 amizades concluída! (+$200)'
+              : '10 Friendship interactions mission complete! (+$200)'
+          );
+        }
         const nextState: PlayerSaveState = {
           ...prev,
+          coins: prev.coins + (completedFriendsJustNow ? 200 : 0),
           reputation: prev.reputation + 3,
           friendshipInteractions: nextFriendshipCount,
           chapterTasksDone: nextTasks,
@@ -1251,14 +1320,17 @@ export function App() {
               ? (prev.friendshipInteractions ?? 0) + 1
               : prev.friendshipInteractions ?? 0;
             const prevTasks = prev.chapterTasksDone ?? [];
-            const nextTasks =
+            const completedFriendsJustNow =
               prev.townHallChallengeAccepted &&
               nextFriendshipCount >= 10 &&
-              !prevTasks.includes('ch1_friends')
-                ? [...prevTasks, 'ch1_friends']
-                : prevTasks;
+              !prevTasks.includes('ch1_friends');
+            const nextTasks = completedFriendsJustNow
+              ? [...prevTasks, 'ch1_friends']
+              : prevTasks;
+            if (completedFriendsJustNow) audioService.playCoinSound();
             const nextState: PlayerSaveState = {
               ...prev,
+              coins: prev.coins + (completedFriendsJustNow ? 200 : 0),
               health: Math.max(0, prev.health - 10),
               friendshipInteractions: nextFriendshipCount,
               chapterTasksDone: nextTasks,
@@ -1273,7 +1345,11 @@ export function App() {
             };
             const npcName = getNpcDisplay(targetNpc, lang).name;
             showToast(
-              lang === 'pt-BR'
+              completedFriendsJustNow
+                ? lang === 'pt-BR'
+                  ? `+8% Amizade com ${npcName}! Missão de Amizade concluída (+$200)!`
+                  : `+8% Friendship with ${npcName}! Friendship mission complete (+$200)!`
+                : lang === 'pt-BR'
                 ? `+8% Amizade com ${npcName}! (-10% Energia)`
                 : `+8% Friendship with ${npcName}! (-10% Energy)`
             );
@@ -1763,6 +1839,7 @@ export function App() {
             EventBus.emit(GameEvents.START_POSTAL_MISSION);
           }}
           onAcceptMayorChallenge={handleAcceptMayorChallenge}
+          onDeliverEggs={handleDeliverEggs}
           onSellWood={() => {
             EventBus.emit(GameEvents.OPEN_CONSTRUCTION_SHOP);
             setDialogue(null);
@@ -1922,21 +1999,21 @@ export function App() {
             setIsCafeMenuOpen(false);
             showToast(
               lang === 'pt-BR'
-                ? 'Tarefa aceita: Colha 10 grãos de café no Cafezal Rural e traga para o Will!'
-                : 'Task accepted: Harvest 10 coffee beans at the Rural Coffee Field for Will!'
+                ? 'Tarefa aceita: Colha 20 grãos de café no Cafezal Rural e traga para o Will!'
+                : 'Task accepted: Harvest 20 coffee beans at the Rural Coffee Field for Will!'
             );
           }}
           onDeliverCoffeeTask={() => {
             audioService.playCoinSound();
             setSaveState((prev) => {
-              if (!prev || prev.coffeeBeans < 10) return prev;
-              const left = prev.coffeeBeans - 10;
+              if (!prev || prev.coffeeBeans < 20) return prev;
+              const left = prev.coffeeBeans - 20;
               if (left <= 0) removeItemFromHotbar('coffee_bean');
               const prevTasks = prev.chapterTasksDone ?? [];
               const nextTasks = prevTasks.includes('ch1_coffee') ? prevTasks : [...prevTasks, 'ch1_coffee'];
               return {
                 ...prev,
-                coins: prev.coins + 75,
+                coins: prev.coins + 200,
                 reputation: prev.reputation + 8,
                 coffeeBeans: left,
                 coffeeQuestActive: false,
@@ -1946,8 +2023,8 @@ export function App() {
             setIsCafeMenuOpen(false);
             showToast(
               lang === 'pt-BR'
-                ? '10 grãos entregues ao Will! (+$75)'
-                : '10 coffee beans delivered to Will! (+$75)'
+                ? '20 grãos entregues ao Will! (+$200)'
+                : '20 coffee beans delivered to Will! (+$200)'
             );
           }}
           onStartCleanTask={() => {
@@ -1982,7 +2059,7 @@ export function App() {
               if (!prev) return prev;
               const nextDays = (prev.officeDaysWorked ?? 0) + 1;
               const isQuestFinish = nextDays === 4;
-              const totalPay = isQuestFinish ? pay + 150 : pay;
+              const totalPay = isQuestFinish ? pay + 200 : pay;
               const prevTasks = prev.chapterTasksDone ?? [];
               const nextTasks =
                 nextDays >= 4 && !prevTasks.includes('ch1_office')

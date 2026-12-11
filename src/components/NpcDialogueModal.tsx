@@ -15,6 +15,7 @@ interface NpcDialogueModalProps {
   onStartMailQuest?: () => void;
   onAcceptMayorChallenge?: () => void;
   onSellWood?: () => void;
+  onDeliverEggs?: () => void;
   onTalk?: () => void;
   onFlirt?: () => void;
   onGiveGift: (giftId: string) => void;
@@ -31,6 +32,7 @@ export function NpcDialogueModal({
   onStartMailQuest,
   onAcceptMayorChallenge,
   onSellWood,
+  onDeliverEggs,
   onTalk,
   onFlirt,
   onGiveGift,
@@ -173,6 +175,28 @@ export function NpcDialogueModal({
                   : lang === 'pt-BR'
                   ? 'Vender Madeiras (Sem madeiras no inventário)'
                   : 'Sell Logs (No logs in inventory)'}
+              </span>
+            </button>
+          )}
+
+          {dialogue.canDeliverEggs && onDeliverEggs && (
+            <button
+              onClick={onDeliverEggs}
+              disabled={(dialogue.eggsCount ?? 0) < 6}
+              className={`px-3 py-1.5 text-xs font-bold border-2 border-[#3e2226] flex items-center gap-1.5 ${
+                (dialogue.eggsCount ?? 0) >= 6
+                  ? 'pixel-btn cursor-pointer bg-[#92c956]'
+                  : 'bg-[#e6dcc8] text-[#8c7a6b] cursor-not-allowed'
+              }`}
+            >
+              <span>
+                {(dialogue.eggsCount ?? 0) >= 6
+                  ? lang === 'pt-BR'
+                    ? 'Entregar 6 Ovos para a Primeira-Dama (+$100)'
+                    : 'Deliver 6 Eggs to First Lady (+$100)'
+                  : lang === 'pt-BR'
+                  ? `Entregar Todos os Ovos (${dialogue.eggsCount ?? 0}/6)`
+                  : `Deliver All Eggs (${dialogue.eggsCount ?? 0}/6)`}
               </span>
             </button>
           )}

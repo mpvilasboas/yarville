@@ -61,7 +61,7 @@ export function CodeTypingModal({
         setWrongFlash(false);
         if (nextCount >= snippet.length) {
           window.setTimeout(() => {
-            onCompleteShift(65, 20);
+            onCompleteShift(10, 20);
           }, 180);
         }
       } else {

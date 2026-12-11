@@ -206,6 +206,8 @@ export interface DialogueState {
   canAcceptMayorChallenge?: boolean;
   canSellWood?: boolean;
   woodCount?: number;
+  canDeliverEggs?: boolean;
+  eggsCount?: number;
   canDeliverCoffee?: boolean;
   canStartMailQuest?: boolean;
 }
