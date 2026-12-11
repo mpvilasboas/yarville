@@ -3850,26 +3850,43 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 }
                 return;
               }
-              if (door.target === 'supermarket' && timeMinutes >= 1080) {
-                if (closedToastCooldown <= 0) {
-                  closedToastCooldown = 2.5;
-                  EventBus.emit(GameEvents.SHOW_TOAST, TEXT[currentLang].supermarketClosed);
+              if (door.target in COMMERCIAL_VENUES) {
+                const vCfg = COMMERCIAL_VENUES[door.target as CommercialVenue];
+                if (timeMinutes >= vCfg.closeMin) {
+                  if (closedToastCooldown <= 0) {
+                    closedToastCooldown = 2.5;
+                    EventBus.emit(
+                      GameEvents.SHOW_TOAST,
+                      door.target === 'supermarket'
+                        ? TEXT[currentLang].supermarketClosed
+                        : door.target === 'art_atelier'
+                        ? currentLang === 'pt-BR'
+                          ? 'O ateliê da Roberta fechou por hoje! (Abre amanhã)'
+                          : "Roberta's atelier is closed for today!"
+                        : currentLang === 'pt-BR'
+                        ? 'Estabelecimento fechado à noite! (Abre amanhã)'
+                        : 'Closed at night! (Opens tomorrow)'
+                    );
+                  }
+                  break;
                 }
-                break;
               }
-              if (door.target === 'art_atelier' && timeMinutes >= 1140) {
+              if (
+                (door.target === 'mechanic_shop' && timeMinutes >= 1020) ||
+                (door.target === 'town_hall_1' && timeMinutes >= 1080)
+              ) {
                 if (closedToastCooldown <= 0) {
                   closedToastCooldown = 2.5;
                   EventBus.emit(
                     GameEvents.SHOW_TOAST,
                     currentLang === 'pt-BR'
-                      ? 'O ateliê da Roberta fechou por hoje! (Abre amanhã)'
-                      : "Roberta's atelier is closed for today!"
+                      ? 'Estabelecimento fechado à noite! (Abre amanhã)'
+                      : 'Closed at night! (Opens tomorrow)'
                   );
                 }
                 break;
               }
-              if (door.target.startsWith('npc_house_') && timeMinutes >= 1080) {
+              if ((door.target.startsWith('npc_house_') || door.target === 'family_house') && timeMinutes >= 1080) {
                 if (closedToastCooldown <= 0) {
                   closedToastCooldown = 2.5;
                   EventBus.emit(
