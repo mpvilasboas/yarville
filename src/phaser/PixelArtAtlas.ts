@@ -788,11 +788,20 @@ export function createPortraitSprite(npcId: NpcId, appearance: AvatarAppearance)
   p(ctx, 2, 2, RAMP.plaster[3], 28, 28);
 
   // Shoulders & Suit / Outfit
-  p(ctx, 5, 22, coat[0], 22, 10);
-  p(ctx, 6, 23, coat[2], 20, 9);
-  p(ctx, 7, 23, coat[3], 6, 2);
-  p(ctx, 12, 22, shirt[0], 8, 10);
-  p(ctx, 13, 23, shirt[3], 6, 9);
+  if (npcId === 'marina') {
+    // Marta: Blue tank top (regata azul) showing bare shoulders
+    p(ctx, 5, 22, skin[0], 22, 10);
+    p(ctx, 6, 23, skin[2], 20, 9);
+    p(ctx, 9, 22, '#1d4ed8', 14, 10); // blue tank top torso & straps
+    p(ctx, 10, 23, '#2563eb', 12, 9);
+    p(ctx, 12, 22, skin[2], 8, 3); // open tank-top neckline
+  } else {
+    p(ctx, 5, 22, coat[0], 22, 10);
+    p(ctx, 6, 23, coat[2], 20, 9);
+    p(ctx, 7, 23, coat[3], 6, 2);
+    p(ctx, 12, 22, shirt[0], 8, 10);
+    p(ctx, 13, 23, shirt[3], 6, 9);
+  }
   if (npcId === 'matt') {
     // Mayor Matt's formal crimson tie
     p(ctx, 15, 24, RAMP.crimson[2], 2, 7);
@@ -815,6 +824,13 @@ export function createPortraitSprite(npcId: NpcId, appearance: AvatarAppearance)
   p(ctx, 11, 16, RAMP.crimson[3], 2, 1);
   p(ctx, 19, 16, RAMP.crimson[3], 2, 1);
   p(ctx, 14, 18, RAMP.crimson[1], 4, 1);
+  if (npcId === 'marina') {
+    // Gentle smile lines / elder character details for Marta
+    p(ctx, 11, 11, skin[1], 3, 1);
+    p(ctx, 18, 11, skin[1], 3, 1);
+    p(ctx, 12, 17, skin[1], 1, 2);
+    p(ctx, 19, 17, skin[1], 1, 2);
+  }
 
   // Portrait Facial Hair / Beard (e.g. Mayor Matt's neat black beard!)
   const pBeard = appearance.beardStyle ?? 'none';
