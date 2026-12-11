@@ -606,7 +606,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         };
         this.spaceKey = this.input.keyboard!.addKey('SPACE', false);
         this.input.keyboard!.clearCaptures();
-        if (previewMode) {
+        if (previewMode || isInputFocused) {
           this.setKeyboardEnabled(false);
         }
 
@@ -861,7 +861,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       }
 
       public setKeyboardEnabled(enabled: boolean) {
-        if (!this.input.keyboard) return;
+        if (!this.input?.keyboard) return;
         this.input.keyboard.enabled = enabled;
         this.input.keyboard.resetKeys();
         if (!enabled) {
@@ -1030,7 +1030,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       public loadLocation(loc: GameLocation, spawnFrom?: GameLocation) {
         currentLocation = loc;
         doorCooldown = 0.85;
-        this.input.keyboard?.resetKeys();
+        this.input?.keyboard?.resetKeys();
         EventBus.emit(GameEvents.LOCATION_CHANGED, loc);
         if (smokeTimer) {
           smokeTimer.remove(false);
@@ -3169,7 +3169,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 if (!introGuestsSpawned) {
                   introGuestsSpawned = true;
                   introGuestsEntering = true;
-                  this.input.keyboard?.resetKeys();
+                  this.input?.keyboard?.resetKeys();
                   this.playerX = 10.5;
                   this.playerY = 9.0;
                   this.playerDir = 'down';
