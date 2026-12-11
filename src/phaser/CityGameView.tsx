@@ -3620,15 +3620,23 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             return false;
           }
         }
-        // Make all visible animals (Serrano, Capitu, Megan, Illa Maria, cows, chickens, pigs) solid bodies
+        // Make solid animals (Serrano, cows, pigs, dogs, Emma) non-walkable without ever trapping the player
         if (!ignoreAnimal) {
           for (const a of this.farmAnimals) {
-            if (!a.sprite.visible) continue;
-            const ar =
-              a.kind === 'serrano' || a.kind === 'cow' ? 0.55 : a.kind === 'pig' ? 0.42 : 0.32;
-            if (Math.hypot(wx - a.x, wy - a.y) < ar + 0.12) {
+            if (!a.sprite.visible || a.kind === 'chicken') continue;
+            const ar = a.kind === 'serrano' || a.kind === 'cow' ? 0.52 : a.kind === 'pig' ? 0.4 : 0.3;
+            const nextDist = Math.hypot(wx - a.x, wy - a.y);
+            if (nextDist < ar + 0.1) {
+              const currDist = Math.hypot(this.playerX - a.x, this.playerY - a.y);
+              // Always allow stepping away if already overlapping so the player can never get stuck
+              if (nextDist > currDist) continue;
               return false;
             }
+          }
+        } else {
+          // Moving animals should not walk onto the player's tile
+          if (Math.hypot(wx - this.playerX, wy - this.playerY) < 0.55) {
+            return false;
           }
         }
         return true;
