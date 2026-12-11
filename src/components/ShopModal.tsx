@@ -137,8 +137,8 @@ export function ShopModal({
             <h2 className="font-pixel-title font-bold text-sm text-[#3e2226]">
               {mode === 'tailor'
                 ? lang === 'pt-BR'
-                  ? 'Ateliê da Gina'
-                  : "Gina's Tailor Shop"
+                  ? 'Loja de Costura da Gina'
+                  : "Gina's Sewing Shop"
                 : t.cityMarket}
             </h2>
           </div>
