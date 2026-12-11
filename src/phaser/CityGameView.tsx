@@ -441,7 +441,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         }
       }
 
-      private updateCameraFit() {
+      public updateCameraFit() {
         const cam = this.cameras.main;
         const viewW = this.scale.width;
         const viewH = this.scale.height;
@@ -4555,13 +4555,11 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       }
     }
 
-    const isAndroidDevice =
-      typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
     const scene = new CityScene();
     const game = new Phaser.Game({
-      type: isAndroidDevice ? Phaser.CANVAS : Phaser.AUTO,
+      type: Phaser.CANVAS,
       parent: container,
-      width: container.clientWidth,
+      width: Math.max(1, container.clientWidth),
       height: Math.max(1, container.clientHeight),
       pixelArt: true,
       roundPixels: true,
@@ -4573,6 +4571,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       },
       scene: [scene],
     });
+
+    const handleResumeViewport = () => {
+      if (document.hidden) return;
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      game.scale.resize(w, h);
+      scene.updateCameraFit();
+    };
+    document.addEventListener('visibilitychange', handleResumeViewport);
+    window.addEventListener('focus', handleResumeViewport);
 
     const onUpdateAvatar = (payload: AvatarUpdatePayload) => {
       currentAvatar = payload.avatar;
@@ -4690,6 +4698,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       EventBus.off(GameEvents.TRIGGER_EMOTE, onEmote);
       EventBus.off(GameEvents.NPC_ACTION, onNpcAction);
       EventBus.off(GameEvents.SHOW_SPEECH_BUBBLE, onSpeechBubble);
+      document.removeEventListener('visibilitychange', handleResumeViewport);
+      window.removeEventListener('focus', handleResumeViewport);
       game.destroy(true);
     };
   }, []);
