@@ -33,13 +33,8 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
     setLoading(true);
     try {
       if (mode === 'register') {
-        await registerAccount(email, password);
-        setMode('verify');
-        setInfo(
-          isPt
-            ? `Enviamos um código de 6 dígitos para ${email}. Confira sua caixa de entrada ou spam!`
-            : `We sent a 6-digit code to ${email}. Check your inbox or spam folder!`
-        );
+        const session = await registerAccount(email, password);
+        onAuthenticated(session);
       } else if (mode === 'verify') {
         const session = await verifyAccount(email, code);
         onAuthenticated(session);
@@ -214,8 +209,8 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
                 : 'Please wait...'
               : mode === 'register'
               ? isPt
-                ? 'Criar Conta e Enviar Código'
-                : 'Create Account & Send Code'
+                ? 'Criar Conta e Entrar'
+                : 'Create Account & Play'
               : mode === 'verify'
               ? isPt
                 ? 'Confirmar Código'
