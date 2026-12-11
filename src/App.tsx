@@ -70,7 +70,7 @@ import type {
 export function App() {
   const [saveState, setSaveState] = useState<PlayerSaveState | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
-  const [isLaunched, setIsLaunched] = useState(() => Date.now() >= LAUNCH_TIMESTAMP);
+  const [isLaunched, setIsLaunched] = useState(false);
   const [lang, setLang] = useState<Language>(() => getStoredLanguage());
   const [screen, setScreen] = useState<'home' | 'character_create' | 'loading' | 'playing'>('home');
   const [loadingMessage, setLoadingMessage] = useState('Loading Yarville...');

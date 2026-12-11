@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, Clock, Globe } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 
@@ -11,8 +11,8 @@ interface LaunchCountdownScreenProps {
   onUnlocked: () => void;
 }
 
-function getRemainingParts(targetMs: number) {
-  const diff = Math.max(0, targetMs - Date.now());
+function getRemainingParts(nowMs: number, targetMs: number) {
+  const diff = Math.max(0, targetMs - nowMs);
   const totalSeconds = Math.floor(diff / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -28,19 +28,82 @@ export function LaunchCountdownScreen({
   onUnlocked,
 }: LaunchCountdownScreenProps) {
   const isPt = lang === 'pt-BR';
-  const [remaining, setRemaining] = useState(() => getRemainingParts(targetTimestamp));
+  const serverBaseRef = useRef<{ serverMs: number; perfMs: number; launchAt: number } | null>(null);
+  const [synced, setSynced] = useState(false);
+  const [remaining, setRemaining] = useState(() =>
+    getRemainingParts(0, targetTimestamp)
+  );
 
   useEffect(() => {
-    const tick = () => {
-      const next = getRemainingParts(targetTimestamp);
+    let active = true;
+
+    const syncServerTime = async (): Promise<boolean> => {
+      try {
+        const res = await fetch('/api/time', { cache: 'no-store' });
+        if (!res.ok) throw new Error('time api unavailable');
+        const data = (await res.json()) as {
+          now?: number;
+          launchAt?: number;
+          launched?: boolean;
+        };
+        if (!active) return false;
+        if (typeof data.now === 'number') {
+          const launchAt = typeof data.launchAt === 'number' ? data.launchAt : targetTimestamp;
+          serverBaseRef.current = {
+            serverMs: data.now,
+            perfMs: performance.now(),
+            launchAt,
+          };
+          setSynced(true);
+          setRemaining(getRemainingParts(data.now, launchAt));
+          if (data.launched || data.now >= launchAt) {
+            onUnlocked();
+            return true;
+          }
+          return false;
+        }
+      } catch {
+        // Fallback only in local Vite dev where /api/time is not running
+        if (!import.meta.env.PROD && active) {
+          const now = Date.now();
+          serverBaseRef.current = {
+            serverMs: now,
+            perfMs: performance.now(),
+            launchAt: targetTimestamp,
+          };
+          setSynced(true);
+          setRemaining(getRemainingParts(now, targetTimestamp));
+          if (now >= targetTimestamp) {
+            onUnlocked();
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    void syncServerTime();
+
+    const tickTimer = window.setInterval(() => {
+      const base = serverBaseRef.current;
+      if (!base) return;
+      const estimatedServerNow = base.serverMs + (performance.now() - base.perfMs);
+      const next = getRemainingParts(estimatedServerNow, base.launchAt);
       setRemaining(next);
       if (next.diff <= 0) {
-        onUnlocked();
+        void syncServerTime();
       }
+    }, 1000);
+
+    const resyncTimer = window.setInterval(() => {
+      void syncServerTime();
+    }, 30000);
+
+    return () => {
+      active = false;
+      window.clearInterval(tickTimer);
+      window.clearInterval(resyncTimer);
     };
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
   }, [targetTimestamp, onUnlocked]);
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -74,7 +137,7 @@ export function LaunchCountdownScreen({
         <div className="grid grid-cols-3 gap-2.5 w-full my-1">
           <div className="pixel-panel-dark py-3 px-2 flex flex-col items-center">
             <span className="font-pixel-title text-2xl sm:text-3xl font-bold tabular-nums text-[#fae078]">
-              {pad(remaining.days * 24 + remaining.hours)}
+              {synced ? pad(remaining.days * 24 + remaining.hours) : '--'}
             </span>
             <span className="text-[10px] font-bold tracking-wider mt-1">
               {isPt ? 'HORAS' : 'HOURS'}
@@ -82,7 +145,7 @@ export function LaunchCountdownScreen({
           </div>
           <div className="pixel-panel-dark py-3 px-2 flex flex-col items-center">
             <span className="font-pixel-title text-2xl sm:text-3xl font-bold tabular-nums text-[#fae078]">
-              {pad(remaining.minutes)}
+              {synced ? pad(remaining.minutes) : '--'}
             </span>
             <span className="text-[10px] font-bold tracking-wider mt-1">
               {isPt ? 'MINUTOS' : 'MINUTES'}
@@ -90,7 +153,7 @@ export function LaunchCountdownScreen({
           </div>
           <div className="pixel-panel-dark py-3 px-2 flex flex-col items-center">
             <span className="font-pixel-title text-2xl sm:text-3xl font-bold tabular-nums text-[#fae078]">
-              {pad(remaining.seconds)}
+              {synced ? pad(remaining.seconds) : '--'}
             </span>
             <span className="text-[10px] font-bold tracking-wider mt-1">
               {isPt ? 'SEGUNDOS' : 'SECONDS'}
@@ -100,8 +163,8 @@ export function LaunchCountdownScreen({
 
         <p className="font-pixel-body text-lg leading-snug text-[#3e2226]">
           {isPt
-            ? 'Os portões de Yarville abrem às 18h30! Assim que a contagem zerar, o login será liberado automaticamente.'
-            : 'The gates of Yarville open at 6:30 PM BRT! Login will unlock automatically when the countdown ends.'}
+            ? 'Os portões de Yarville abrem às 18h30 (horário oficial de Brasília)! Assim que a contagem zerar, o login será liberado automaticamente.'
+            : 'The gates of Yarville open at 6:30 PM BRT (official Brasília server time)! Login will unlock automatically when the countdown ends.'}
         </p>
 
         <a

@@ -57,11 +57,19 @@ async function trySendWelcomeEmail(toEmail: string, isPt: boolean): Promise<void
   }
 }
 
+const LAUNCH_AT = new Date('2026-12-11T18:30:00-03:00').getTime();
+
 export default async function handler(req: Req, res: ServerResponse) {
   res.setHeader('Content-Type', 'application/json');
   if (req.method !== 'POST') {
     res.statusCode = 405;
     return res.end(JSON.stringify({ error: 'Method not allowed' }));
+  }
+  if (Date.now() < LAUNCH_AT) {
+    res.statusCode = 403;
+    return res.end(
+      JSON.stringify({ error: 'Yarville abre às 18h30 (horário de Brasília)!' })
+    );
   }
 
   try {
