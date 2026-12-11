@@ -124,7 +124,7 @@ const MAP_LABELS: MapLabel[] = [
   { id: 'apt', x: 12.0, y: 26.8, labelPt: 'Sua Casa', labelEn: 'Your Apt', locations: ['room'] },
   { id: 'market', x: 21.0, y: 32.0, labelPt: 'Mercado', labelEn: 'Market', locations: ['supermarket'] },
   { id: 'cafe', x: 33.5, y: 26.8, labelPt: 'Cafeteria', labelEn: 'Café', locations: ['cafeteria'] },
-  { id: 'office', x: 41.5, y: 32.0, labelPt: 'Escritório', labelEn: 'Office', locations: ['office'] },
+  { id: 'office', x: 41.5, y: 32.0, labelPt: 'Centro de Tecnologia', labelEn: 'Tech Center', locations: ['office'] },
   { id: 'post', x: 49.0, y: 26.8, labelPt: 'Correios', labelEn: 'Post Office', locations: ['post_office'] },
   { id: 'library', x: 55.5, y: 32.0, labelPt: 'Biblioteca', labelEn: 'Library', locations: ['library'] },
   { id: 'tailor', x: 62.5, y: 26.8, labelPt: 'Loja de Costura', labelEn: 'Sewing Shop', locations: ['tailor_shop'] },
