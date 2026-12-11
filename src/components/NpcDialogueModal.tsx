@@ -81,18 +81,20 @@ export function NpcDialogueModal({
                   />
                 </div>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <div className="flex justify-between text-[10px] font-bold text-[#852844]">
-                  <span>{t.romance}</span>
-                  <span>{Math.min(100, dialogue.relation.romance)}%</span>
+              {dialogue.romanceable && (
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex justify-between text-[10px] font-bold text-[#852844]">
+                    <span>{t.romance}</span>
+                    <span>{Math.min(100, dialogue.relation.romance)}%</span>
+                  </div>
+                  <div className="w-full h-2 bg-[#3e2226] p-0.5">
+                    <div
+                      className="h-full bg-[#eb7a6c]"
+                      style={{ width: `${Math.min(100, Math.max(0, dialogue.relation.romance))}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-2 bg-[#3e2226] p-0.5">
-                  <div
-                    className="h-full bg-[#eb7a6c]"
-                    style={{ width: `${Math.min(100, Math.max(0, dialogue.relation.romance))}%` }}
-                  />
-                </div>
-              </div>
+              )}
             </div>
             <button onClick={onClose} className="pixel-btn p-1.5 cursor-pointer">
               <X className="w-4 h-4" />
@@ -260,7 +262,7 @@ export function NpcDialogueModal({
             </button>
           )}
 
-          {onFlirt && (
+          {dialogue.romanceable && onFlirt && (
             <button
               onClick={onFlirt}
               disabled={dialogue.relation.friendship < 50}

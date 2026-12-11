@@ -1264,9 +1264,10 @@ export function App() {
       setSaveState((prev) => {
         if (!prev || (prev.giftsInventory[giftId] ?? 0) <= 0) return prev;
         const currRel = prev.npcRelations[targetNpc];
+        const canRomance = Boolean(NPCS[targetNpc]?.romanceable);
         const nextRel = {
           friendship: Math.min(100, currRel.friendship + gift.friendshipGain),
-          romance: Math.min(100, currRel.romance + gift.romanceGain),
+          romance: canRomance ? Math.min(100, currRel.romance + gift.romanceGain) : currRel.romance,
           giftedToday: true,
           talkedToday: currRel.talkedToday,
         };
@@ -1385,6 +1386,14 @@ export function App() {
       } else if (action === 'wave') {
         EventBus.emit(GameEvents.NPC_ACTION, { npcId: targetNpc, action: 'wave' });
       } else if (action === 'flirt') {
+        if (!NPCS[targetNpc]?.romanceable) {
+          showToast(
+            lang === 'pt-BR'
+              ? 'Não é possível flertar com este morador.'
+              : 'You cannot flirt with this resident.'
+          );
+          return;
+        }
         const curr = saveState.npcRelations[targetNpc];
         if ((curr?.friendship ?? 0) < 50) {
           showToast(
@@ -1486,6 +1495,7 @@ export function App() {
   const handleFlirtFromDialogue = useCallback(() => {
     if (!dialogue || !saveState) return;
     const targetNpc = dialogue.npcId;
+    if (!NPCS[targetNpc]?.romanceable) return;
     if (dialogue.relation.friendship < 50) {
       showToast(
         lang === 'pt-BR'

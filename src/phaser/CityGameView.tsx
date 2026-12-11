@@ -1699,9 +1699,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.entityLayer.add(tractorSpr);
           this.solidBoxes.push({ minX: 12.9, maxX: 14.7, minY: 8.0, maxY: 9.0 });
 
-          // Matt & Well on their Farmstead (Matt goes to Town Hall until challenge accepted, and mornings!)
-          if (timeMinutes < 1140) {
-            if (townHallChallengeAccepted && timeMinutes >= 900) {
+          // Matt & Well on their Farmstead (before accepting missions both stay inside farmhouse; after accepting, Well tends the garden during daytime and returns indoors at 19:00)
+          if (townHallChallengeAccepted && timeMinutes < 1140) {
+            if (timeMinutes >= 900) {
               this.spawnNpc('matt', 7.2, 7.2, 1140, 5.0, 6.2);
             }
             this.spawnNpc('well', 9.0, 7.6, 1140, 5.0, 6.2);
