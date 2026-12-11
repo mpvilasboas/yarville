@@ -972,6 +972,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
       public refreshAvatar() {
         this.registerCharacterTextures('player', currentAvatar);
+        if (this.playerSprite && this.playerSprite.scene) {
+          this.playerSprite.setTexture(`char_player_${this.playerDir}_0`).setVisible(true);
+        }
       }
 
       public refreshCoffeeGate() {
