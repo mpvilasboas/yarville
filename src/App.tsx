@@ -21,6 +21,7 @@ import { NpcDialogueModal } from './components/NpcDialogueModal';
 import { PauseMenuModal } from './components/PauseMenuModal';
 import { QuestHud } from './components/QuestHud';
 import { ShopModal, type MarketTab } from './components/ShopModal';
+import { SuggestionModal } from './components/SuggestionModal';
 import { TopHud } from './components/TopHud';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { CHAPTERS } from './data/chapters';
@@ -92,6 +93,7 @@ export function App() {
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [isChapter1EndingOpen, setIsChapter1EndingOpen] = useState(false);
   const [isDevNoteOpen, setIsDevNoteOpen] = useState(false);
+  const [isSuggestionOpen, setIsSuggestionOpen] = useState(false);
   const [hotbarSlots, setHotbarSlots] = useState<Array<HotbarItemId | null>>([
     null,
     null,
@@ -206,9 +208,9 @@ export function App() {
   useEffect(() => {
     EventBus.emit(
       GameEvents.SET_INPUT_FOCUSED,
-      screen !== 'playing' || isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
+      screen !== 'playing' || isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isSuggestionOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
     );
-  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);
@@ -1732,6 +1734,7 @@ export function App() {
         onToggleMute={handleToggleMute}
         onOpenAvatar={() => setIsAvatarOpen(true)}
         onOpenMap={() => setIsMapOpen(true)}
+        onOpenSuggestion={() => setIsSuggestionOpen(true)}
       />
 
       {saveState.introCompleted && (
@@ -2323,6 +2326,24 @@ export function App() {
           coins={saveState.coins}
           reputation={saveState.reputation}
           onContinue={() => setIsChapter1EndingOpen(false)}
+        />
+      )}
+
+      {isSuggestionOpen && (
+        <SuggestionModal
+          lang={lang}
+          username={authSession?.username || saveState.avatar.name}
+          email={authSession?.email}
+          token={authSession?.token}
+          onSuccess={() => {
+            setIsSuggestionOpen(false);
+            showToast(
+              lang === 'pt-BR'
+                ? 'Sugestão enviada! Obrigado por ajudar a melhorar Yarville!'
+                : 'Suggestion sent! Thanks for helping improve Yarville!'
+            );
+          }}
+          onClose={() => setIsSuggestionOpen(false)}
         />
       )}
     </main>

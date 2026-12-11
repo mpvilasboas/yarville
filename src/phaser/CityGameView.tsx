@@ -2727,17 +2727,31 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               { x: 5.5, y: 6.6 },
             ];
             for (const ch of coopChickens) {
-              const spr = this.add.image(ch.x * TILE, ch.y * TILE, 'chicken_right').setOrigin(0.5, 0.85).setDepth(ch.y * TILE);
-              this.entityLayer.add(spr);
+              const spr = this.add
+                .image(ch.x * TILE, ch.y * TILE, 'chicken_right')
+                .setOrigin(0.5, 0.85)
+                .setDepth(ch.y * TILE)
+                .setTint(0xdbeafe);
+              const zzz = this.add
+                .text(ch.x * TILE, ch.y * TILE - 16, 'Zzz', {
+                  fontFamily: 'monospace',
+                  fontSize: '8px',
+                  color: '#fef08a',
+                  stroke: '#1e2136',
+                  strokeThickness: 2,
+                })
+                .setOrigin(0.5, 1)
+                .setDepth(ch.y * TILE + 2);
+              this.entityLayer.add([spr, zzz]);
               this.farmAnimals.push({
                 kind: 'chicken',
                 sprite: spr,
                 x: ch.x,
                 y: ch.y,
-                targetX: ch.x + (Math.random() - 0.5) * 1.8,
-                targetY: ch.y + (Math.random() - 0.5) * 1.2,
+                targetX: ch.x,
+                targetY: ch.y,
                 dir: 'right',
-                waitTimer: 0.4 + Math.random() * 1.2,
+                waitTimer: 999,
               });
             }
           }
@@ -2775,14 +2789,29 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             this.entityLayer.add([trough, divL, divR]);
             this.solidBoxes.push({ minX: sx + 0.25, maxX: sx + 1.65, minY: 1.4, maxY: 2.0 });
 
-            // 6 Cows inside the barn (roaming the floor; Space/Click guides them back to their stall to milk!)
+            // 6 Cows inside the barn (during day they roam; at night 18:00+ they sleep in their stalls!)
+            const isNightBarn = timeMinutes >= 1080;
             const startX = sx + 0.95;
-            const startY = 5.2 + (idx % 2) * 1.4;
+            const startY = isNightBarn ? 3.1 : 5.2 + (idx % 2) * 1.4;
             const cowSpr = this.add
-              .image(startX * TILE, startY * TILE, idx % 2 === 0 ? 'cow_right' : 'cow_left')
+              .image(startX * TILE, startY * TILE, isNightBarn ? 'cow_right' : idx % 2 === 0 ? 'cow_right' : 'cow_left')
               .setOrigin(0.5, 0.85)
               .setDepth(startY * TILE)
               .setInteractive({ useHandCursor: true });
+            if (isNightBarn) {
+              cowSpr.setTint(0xdbeafe);
+              const zzz = this.add
+                .text(startX * TILE, startY * TILE - 20, 'Zzz', {
+                  fontFamily: 'monospace',
+                  fontSize: '8px',
+                  color: '#fef08a',
+                  stroke: '#1e2136',
+                  strokeThickness: 2,
+                })
+                .setOrigin(0.5, 1)
+                .setDepth(startY * TILE + 2);
+              this.entityLayer.add(zzz);
+            }
             this.entityLayer.add(cowSpr);
 
             const cowObj: FarmAnimal = {
@@ -2790,14 +2819,14 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               sprite: cowSpr,
               x: startX,
               y: startY,
-              targetX: startX + (Math.random() - 0.5) * 1.5,
-              targetY: startY + (Math.random() - 0.5) * 1.0,
-              dir: idx % 2 === 0 ? 'right' : 'left',
+              targetX: isNightBarn ? startX : startX + (Math.random() - 0.5) * 1.5,
+              targetY: isNightBarn ? startY : startY + (Math.random() - 0.5) * 1.0,
+              dir: isNightBarn ? 'right' : idx % 2 === 0 ? 'right' : 'left',
               waitTimer: 0.8 + Math.random() * 1.5,
               stallIndex: idx,
               stallX: sx + 0.95,
               stallY: 3.1,
-              inStall: false,
+              inStall: isNightBarn,
               returningToStall: false,
             };
             cowSpr.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
@@ -3475,10 +3504,31 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           }
         }
 
-        // Update Farm Animals (walking happily inside coop, cow barn, or farmyard bounds)
+        // Update Farm Animals (walking happily inside coop, cow barn, or farmyard bounds; sleeping at night)
         for (const a of this.farmAnimals) {
           let hopY = 0;
-          if (a.kind === 'cow' && a.inStall) {
+          if (currentLocation === 'town' && a.kind === 'chicken' && timeMinutes >= 1080) {
+            // Chickens head back inside the Coop at night (18:00+)
+            if (a.sprite.visible) {
+              const dCoop = Math.hypot(9.5 - a.x, 5.1 - a.y);
+              if (dCoop < 0.35) {
+                a.sprite.setVisible(false);
+              } else {
+                const dx = (9.5 - a.x) / dCoop;
+                const dy = (5.1 - a.y) / dCoop;
+                a.x += dx * dt * 1.6;
+                a.y += dy * dt * 1.6;
+                a.dir = dx < 0 ? 'left' : 'right';
+                hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * 1.2;
+              }
+            }
+          } else if (
+            (currentLocation === 'chicken_coop' || currentLocation === 'cow_barn') &&
+            timeMinutes >= 1080
+          ) {
+            // Sleeping inside their respective houses at night
+            a.dir = 'right';
+          } else if (a.kind === 'cow' && a.inStall) {
             // Resting in stall waiting to be milked
             a.dir = 'right';
           } else {

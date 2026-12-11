@@ -3,6 +3,7 @@ import {
   Heart,
   Mail,
   Map as MapIcon,
+  MessageSquarePlus,
   User,
   Volume2,
   VolumeX,
@@ -27,6 +28,7 @@ interface TopHudProps {
   onToggleMute: () => void;
   onOpenAvatar: () => void;
   onOpenMap: () => void;
+  onOpenSuggestion: () => void;
 }
 
 function getWeatherLabel(lang: Language, weather: Weather, timeMinutes: number): string {
@@ -63,6 +65,7 @@ export function TopHud({
   onToggleMute,
   onOpenAvatar,
   onOpenMap,
+  onOpenSuggestion,
 }: TopHudProps) {
   const t = TEXT[lang];
 
@@ -131,6 +134,14 @@ export function TopHud({
           >
             <MapIcon className="w-4 h-4 text-[#5a3d28]" />
             <span>M</span>
+          </button>
+
+          <button
+            onClick={onOpenSuggestion}
+            className="pixel-btn p-2 cursor-pointer"
+            title={lang === 'pt-BR' ? 'Enviar Sugestão' : 'Send Suggestion'}
+          >
+            <MessageSquarePlus className="w-4 h-4 text-[#5a3d28]" />
           </button>
 
           <button
