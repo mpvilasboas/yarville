@@ -3211,9 +3211,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           // Arthur's Bed (second bed!) + Emma the sleeping black cat with yellow eyes (solid & non-walkable!)
           const arthurBed = this.add.image(13.8 * TILE, 0.3 * TILE, 'furn_kids_bed').setOrigin(0, 0).setDepth(2 * TILE);
           this.entityLayer.add(arthurBed);
-          this.solidBoxes.push({ minX: 13.8, maxX: 15.3, minY: 0.3, maxY: 2.05 });
-          const emmaSpr = this.add.image(14.5 * TILE, 1.15 * TILE, 'cat_emma').setOrigin(0.5, 0.5).setDepth(2.6 * TILE);
+          this.solidBoxes.push({ minX: 13.7, maxX: 15.4, minY: 0.25, maxY: 2.25 });
+          const emmaSpr = this.add.image(14.5 * TILE, 1.15 * TILE, 'cat_emma').setOrigin(0.5, 0.5).setDepth(2.1 * TILE);
           this.entityLayer.add(emmaSpr);
+          this.solidBoxes.push({ minX: 14.0, maxX: 15.0, minY: 0.7, maxY: 1.8 });
           this.farmAnimals.push({
             kind: 'emma',
             sprite: emmaSpr,
@@ -4305,7 +4306,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             a.dir = 'right';
           } else if (a.kind === 'emma') {
             // Emma sleeps peacefully on Arthur's bed
-            a.sprite.setPosition(a.x * TILE, a.y * TILE).setDepth(2.6 * TILE);
+            a.sprite.setPosition(a.x * TILE, a.y * TILE).setDepth(2.1 * TILE);
             continue;
           } else if (a.kind === 'cow' && a.inStall) {
             // Resting in stall waiting to be milked
