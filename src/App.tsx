@@ -2044,7 +2044,7 @@ export function App() {
         />
       )}
 
-      {toast && (
+      {toast ? (
         <div
           className={`fixed left-1/2 -translate-x-1/2 z-50 pixel-panel font-bold text-[#3e2226] text-center ${
             isMobileDevice
@@ -2054,7 +2054,19 @@ export function App() {
         >
           {toast}
         </div>
-      )}
+      ) : !saveState.introCompleted && !introDoorOpened && !isIntroCutsceneOpen ? (
+        <div
+          className={`fixed left-1/2 -translate-x-1/2 z-50 pixel-panel font-bold text-[#3e2226] text-center ${
+            isMobileDevice
+              ? 'top-14 max-w-[82vw] px-3 py-1.5 text-[10px] leading-tight'
+              : 'top-20 px-4 py-2 text-xs'
+          }`}
+        >
+          {lang === 'pt-BR'
+            ? 'Toc-toc-toc! Tem alguém batendo na porta do seu apartamento! Vá até a porta para abrir.'
+            : 'Knock-knock! Someone is knocking on your apartment door! Walk to the door to answer.'}
+        </div>
+      ) : null}
 
       {interactionPrompt && saveState.tutorialDismissed && (
         <div
