@@ -5,6 +5,8 @@ import {
   type AuthSession,
   loginAccount,
   registerAccount,
+  requestPasswordReset,
+  resetPassword,
   saveAuthSession,
   verifyAccount,
 } from '../services/authService';
@@ -17,7 +19,7 @@ interface AuthScreenProps {
 
 export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScreenProps) {
   const isPt = lang === 'pt-BR';
-  const [mode, setMode] = useState<'login' | 'register' | 'verify'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'verify' | 'forgot' | 'reset'>('login');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,6 +40,17 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
         onAuthenticated(session);
       } else if (mode === 'verify') {
         const session = await verifyAccount(email, code);
+        onAuthenticated(session);
+      } else if (mode === 'forgot') {
+        await requestPasswordReset(email, lang);
+        setMode('reset');
+        setInfo(
+          isPt
+            ? `Enviamos um código de 6 dígitos para ${email}. Confira sua caixa de entrada ou spam!`
+            : `We sent a 6-digit code to ${email}. Check your inbox or spam folder!`
+        );
+      } else if (mode === 'reset') {
+        const session = await resetPassword(email, code, password, lang);
         onAuthenticated(session);
       } else {
         const session = await loginAccount(email, password);
@@ -76,13 +89,21 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
               ? isPt
                 ? 'Confirme seu e-mail para jogar'
                 : 'Confirm your email to play'
+              : mode === 'forgot'
+              ? isPt
+                ? 'Digite seu e-mail para recuperar a senha'
+                : 'Enter your email to reset your password'
+              : mode === 'reset'
+              ? isPt
+                ? 'Digite o código e sua nova senha'
+                : 'Enter the code and your new password'
               : isPt
               ? 'Entre ou crie sua conta para jogar'
               : 'Sign in or create an account to play'}
           </p>
         </div>
 
-        {mode !== 'verify' && (
+        {(mode === 'login' || mode === 'register') && (
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -116,7 +137,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
         )}
 
         <form onSubmit={handleSubmit} className="font-sans flex flex-col gap-3">
-          {mode !== 'verify' ? (
+          {mode === 'login' || mode === 'register' || mode === 'forgot' ? (
             <>
               {mode === 'register' && (
                 <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
@@ -152,55 +173,100 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
                 />
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
-                <span className="flex items-center gap-1">
-                  <KeyRound className="w-3.5 h-3.5" />
-                  {isPt ? 'Senha (mín. 6 caracteres)' : 'Password (min. 6 chars)'}
-                </span>
-                <div className="relative flex items-center">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••"
-                    className="font-sans w-full border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 pr-10 text-sm text-[#3e2226] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2.5 text-[#5c3a21] hover:text-[#3e2226] cursor-pointer"
-                    title={
-                      showPassword
-                        ? isPt
-                          ? 'Ocultar senha'
-                          : 'Hide password'
-                        : isPt
-                        ? 'Mostrar senha'
-                        : 'Show password'
-                    }
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </label>
+              {mode !== 'forgot' && (
+                <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
+                  <span className="flex items-center gap-1">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    {isPt ? 'Senha (mín. 6 caracteres)' : 'Password (min. 6 chars)'}
+                  </span>
+                  <div className="relative flex items-center">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••"
+                      className="font-sans w-full border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 pr-10 text-sm text-[#3e2226] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2.5 text-[#5c3a21] hover:text-[#3e2226] cursor-pointer"
+                      title={
+                        showPassword
+                          ? isPt
+                            ? 'Ocultar senha'
+                            : 'Hide password'
+                          : isPt
+                          ? 'Mostrar senha'
+                          : 'Show password'
+                      }
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </label>
+              )}
+
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('forgot');
+                    setError(null);
+                    setInfo(null);
+                  }}
+                  className="self-end text-xs font-bold text-[#6b3e2e] underline hover:text-[#3e2226] cursor-pointer"
+                >
+                  {isPt ? 'Esqueceu a senha?' : 'Forgot password?'}
+                </button>
+              )}
             </>
           ) : (
-            <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
-              <span>
-                {isPt ? `Código enviado para ${email}` : `Code sent to ${email}`}
-              </span>
-              <input
-                type="text"
-                required
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="123456"
-                className="border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 text-center text-lg font-bold tracking-[0.4em] text-[#3e2226] outline-none"
-              />
-            </label>
+            <>
+              <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
+                <span>
+                  {isPt ? `Código enviado para ${email}` : `Code sent to ${email}`}
+                </span>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="123456"
+                  className="font-sans border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 text-center text-lg font-bold tracking-[0.4em] text-[#3e2226] outline-none"
+                />
+              </label>
+
+              {mode === 'reset' && (
+                <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
+                  <span className="flex items-center gap-1">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    {isPt ? 'Nova senha (mín. 6 caracteres)' : 'New password (min. 6 chars)'}
+                  </span>
+                  <div className="relative flex items-center">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••"
+                      className="font-sans w-full border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 pr-10 text-sm text-[#3e2226] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2.5 text-[#5c3a21] hover:text-[#3e2226] cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </label>
+              )}
+            </>
           )}
 
           {info && (
@@ -232,17 +298,26 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
               ? isPt
                 ? 'Confirmar Código'
                 : 'Verify Code'
+              : mode === 'forgot'
+              ? isPt
+                ? 'Enviar Código de Recuperação'
+                : 'Send Reset Code'
+              : mode === 'reset'
+              ? isPt
+                ? 'Salvar Nova Senha e Entrar'
+                : 'Save New Password & Play'
               : isPt
               ? 'Entrar no Jogo'
               : 'Enter Game'}
           </button>
 
-          {mode === 'verify' && (
+          {(mode === 'verify' || mode === 'forgot' || mode === 'reset') && (
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setError(null);
+                setInfo(null);
               }}
               className="text-xs font-bold text-[#6b3e2e] underline cursor-pointer"
             >

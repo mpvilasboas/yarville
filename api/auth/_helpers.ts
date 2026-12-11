@@ -25,6 +25,8 @@ export interface StoredUser {
   verified: boolean;
   code?: string;
   codeExpiresAt?: number;
+  resetCode?: string;
+  resetCodeExpiresAt?: number;
   createdAt: string;
   lastLoginAt?: string;
 }
