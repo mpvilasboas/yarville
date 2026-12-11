@@ -824,8 +824,8 @@ export function createPortraitSprite(npcId: NpcId, appearance: AvatarAppearance)
   p(ctx, 11, 16, RAMP.crimson[3], 2, 1);
   p(ctx, 19, 16, RAMP.crimson[3], 2, 1);
   p(ctx, 14, 18, RAMP.crimson[1], 4, 1);
-  if (npcId === 'marina') {
-    // Gentle smile lines / elder character details for Marta
+  if (npcId === 'marina' || npcId === 'sara') {
+    // Gentle smile lines / elder character details for Marta and Sara
     p(ctx, 11, 11, skin[1], 3, 1);
     p(ctx, 18, 11, skin[1], 3, 1);
     p(ctx, 12, 17, skin[1], 1, 2);
