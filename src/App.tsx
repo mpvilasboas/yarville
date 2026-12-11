@@ -13,6 +13,7 @@ import { DeveloperNoteModal } from './components/DeveloperNoteModal';
 import { FishingModal } from './components/FishingModal';
 import { HelpModal } from './components/HelpModal';
 import { HomeScreen } from './components/HomeScreen';
+import { LAUNCH_TIMESTAMP, LaunchCountdownScreen } from './components/LaunchCountdownScreen';
 import { InventoryBar } from './components/InventoryBar';
 import { InventoryModal } from './components/InventoryModal';
 import { LoreBookModal } from './components/LoreBookModal';
@@ -67,6 +68,7 @@ import type {
 export function App() {
   const [saveState, setSaveState] = useState<PlayerSaveState | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
+  const [isLaunched, setIsLaunched] = useState(() => Date.now() >= LAUNCH_TIMESTAMP);
   const [lang, setLang] = useState<Language>(() => getStoredLanguage());
   const [screen, setScreen] = useState<'home' | 'character_create' | 'loading' | 'playing'>('home');
   const [loadingMessage, setLoadingMessage] = useState('Loading Yarville...');
@@ -1783,7 +1785,14 @@ export function App() {
     return (
       <main className="relative w-full h-full overflow-hidden">
         <CityGameView key="home-preview" initialState={saveState} previewMode />
-        {!authSession ? (
+        {!isLaunched ? (
+          <LaunchCountdownScreen
+            lang={lang}
+            targetTimestamp={LAUNCH_TIMESTAMP}
+            onToggleLanguage={handleToggleLanguage}
+            onUnlocked={() => setIsLaunched(true)}
+          />
+        ) : !authSession ? (
           <AuthScreen
             lang={lang}
             onToggleLanguage={handleToggleLanguage}
