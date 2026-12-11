@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { User, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, User, X } from 'lucide-react';
 import {
   CLOTHING_CATALOG,
   HAIR_PALETTE,
@@ -67,8 +67,14 @@ export function AvatarModal({
   onClose,
 }: AvatarModalProps) {
   const [draft, setDraft] = useState<AvatarAppearance>(avatar);
+  const [previewDir, setPreviewDir] = useState<'down' | 'right' | 'up' | 'left'>('down');
   const previewRef = useRef<HTMLCanvasElement>(null);
   const t = TEXT[lang];
+
+  const DIRS: Array<'down' | 'right' | 'up' | 'left'> = ['down', 'right', 'up', 'left'];
+  const rotatePreview = (delta: number) => {
+    setPreviewDir((curr) => DIRS[(DIRS.indexOf(curr) + delta + DIRS.length) % DIRS.length]);
+  };
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -85,12 +91,12 @@ export function AvatarModal({
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const sprite = createCharacterSprite(draft, 'down', 0);
+    const sprite = createCharacterSprite(draft, previewDir, 0);
     const scale = 4;
     const dx = Math.round((canvas.width - 16 * scale) / 2);
     const dy = Math.round((canvas.height - 32 * scale) / 2);
     ctx.drawImage(sprite, dx, dy, 16 * scale, 32 * scale);
-  }, [draft]);
+  }, [draft, previewDir]);
 
   const handleApply = () => {
     onSave({ ...draft, name: draft.name.trim() || (lang === 'pt-BR' ? 'Aldeão' : 'Villager') });
@@ -124,8 +130,31 @@ export function AvatarModal({
 
         <div className="p-4 overflow-y-auto space-y-4 text-xs">
           <div className="flex items-center gap-4">
-            <div className="pixel-slot w-24 h-28 flex items-center justify-center shrink-0">
-              <canvas ref={previewRef} width={84} height={104} style={{ imageRendering: 'pixelated' }} />
+            <div className="flex flex-col items-center gap-1.5 shrink-0">
+              <div className="pixel-slot w-24 h-28 flex items-center justify-center">
+                <canvas ref={previewRef} width={84} height={104} style={{ imageRendering: 'pixelated' }} />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => rotatePreview(-1)}
+                  className="pixel-btn px-2 py-0.5 cursor-pointer"
+                  title={lang === 'pt-BR' ? 'Girar para esquerda' : 'Rotate left'}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-[10px] font-bold text-[#6b3e2e]">
+                  {lang === 'pt-BR' ? 'Girar' : 'Turn'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => rotatePreview(1)}
+                  className="pixel-btn px-2 py-0.5 cursor-pointer"
+                  title={lang === 'pt-BR' ? 'Girar para direita' : 'Rotate right'}
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
             <div className="flex-1 space-y-2.5">
               <div>

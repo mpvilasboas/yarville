@@ -114,28 +114,117 @@ class AmbientAudioService {
 
   private startMusicLoop() {
     if (this.musicTimer) window.clearInterval(this.musicTimer);
-    // Gentle cozy indie pentatonic notes
-    const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+    // Original copyright-free Lo-Fi Chillhop progression (Fmaj7 -> Em7 -> Dm7 -> Cmaj7) at ~75 BPM
+    const chords: number[][] = [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [146.83, 174.61, 220.0, 261.63], // Dm7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+    ];
+    const leadNotes: number[] = [523.25, 587.33, 659.25, 440.0, 392.0, 523.25, 493.88, 392.0];
     let step = 0;
+
+    // 8th-note steps every 390ms (~77 BPM)
     this.musicTimer = window.setInterval(() => {
       if (!this.ctx || !this.masterGain || this.muted || !this.musicEnabled) return;
       const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      const freq = notes[(step + Math.floor(Math.random() * 2)) % notes.length];
+      const beatInBar = step % 8;
+      const chordIdx = Math.floor(step / 8) % chords.length;
+
+      // 1. Warm Rhodes Lo-Fi Chord on beat 0 (and soft re-strum on beat 5)
+      if (beatInBar === 0 || beatInBar === 5) {
+        const chordFilter = this.ctx.createBiquadFilter();
+        chordFilter.type = 'lowpass';
+        chordFilter.frequency.value = 880;
+        chordFilter.connect(this.masterGain);
+
+        const chordVol = beatInBar === 0 ? 0.028 : 0.014;
+        const dur = beatInBar === 0 ? 2.1 : 1.0;
+        chords[chordIdx].forEach((freq, i) => {
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.025);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.025);
+          gain.gain.linearRampToValueAtTime(chordVol, now + i * 0.025 + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.025 + dur);
+          osc.connect(gain);
+          gain.connect(chordFilter);
+          osc.start(now + i * 0.025);
+          osc.stop(now + i * 0.025 + dur + 0.05);
+        });
+      }
+
+      // 2. Soft Lo-Fi Kick (beats 0 and 3/4)
+      if (beatInBar === 0 || beatInBar === 3 || beatInBar === 4) {
+        const kOsc = this.ctx.createOscillator();
+        const kGain = this.ctx.createGain();
+        kOsc.type = 'sine';
+        kOsc.frequency.setValueAtTime(105, now);
+        kOsc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+        kGain.gain.setValueAtTime(0.001, now);
+        kGain.gain.linearRampToValueAtTime(beatInBar === 3 ? 0.05 : 0.09, now + 0.01);
+        kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        kOsc.connect(kGain);
+        kGain.connect(this.masterGain);
+        kOsc.start(now);
+        kOsc.stop(now + 0.2);
+      }
+
+      // 3. Muffled Lo-Fi Snare / Rimshot (beats 2 and 6)
+      if (beatInBar === 2 || beatInBar === 6) {
+        const sOsc = this.ctx.createOscillator();
+        const sGain = this.ctx.createGain();
+        sOsc.type = 'triangle';
+        sOsc.frequency.setValueAtTime(190, now);
+        sOsc.frequency.exponentialRampToValueAtTime(95, now + 0.07);
+        sGain.gain.setValueAtTime(0.001, now);
+        sGain.gain.linearRampToValueAtTime(0.04, now + 0.008);
+        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        sOsc.connect(sGain);
+        sGain.connect(this.masterGain);
+        sOsc.start(now);
+        sOsc.stop(now + 0.1);
+      }
+
+      // 4. Gentle Hi-hat tick on odd eighth-notes
+      if (beatInBar % 2 === 1) {
+        const hOsc = this.ctx.createOscillator();
+        const hFilter = this.ctx.createBiquadFilter();
+        const hGain = this.ctx.createGain();
+        hOsc.type = 'square';
+        hOsc.frequency.setValueAtTime(4200 + Math.random() * 600, now);
+        hFilter.type = 'highpass';
+        hFilter.frequency.value = 3500;
+        hGain.gain.setValueAtTime(0.0001, now);
+        hGain.gain.linearRampToValueAtTime(0.008, now + 0.004);
+        hGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+        hOsc.connect(hFilter);
+        hFilter.connect(hGain);
+        hGain.connect(this.masterGain);
+        hOsc.start(now);
+        hOsc.stop(now + 0.04);
+      }
+
+      // 5. Occasional delicate lo-fi bell melody note
+      if ((beatInBar === 1 || beatInBar === 4 || beatInBar === 7) && Math.random() < 0.65) {
+        const mOsc = this.ctx.createOscillator();
+        const mGain = this.ctx.createGain();
+        mOsc.type = 'sine';
+        const note = leadNotes[(step + chordIdx) % leadNotes.length];
+        mOsc.frequency.setValueAtTime(note, now);
+        mGain.gain.setValueAtTime(0.0001, now);
+        mGain.gain.linearRampToValueAtTime(0.022, now + 0.04);
+        mGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+        mOsc.connect(mGain);
+        mGain.connect(this.masterGain);
+        mOsc.start(now);
+        mOsc.stop(now + 0.9);
+      }
+
       step++;
-      osc.frequency.setValueAtTime(freq, now);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.035, now + 0.15);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 1.45);
-    }, 1600);
+    }, 390);
   }
 
   updateEnvironment(
