@@ -15,6 +15,7 @@ import { HomeScreen } from './components/HomeScreen';
 import { InventoryBar } from './components/InventoryBar';
 import { InventoryModal } from './components/InventoryModal';
 import { LoreBookModal } from './components/LoreBookModal';
+import { MobileNoticeScreen } from './components/MobileNoticeScreen';
 import { type HotbarItemId } from './phaser/PixelArtAtlas';
 import { NpcContextMenu } from './components/NpcContextMenu';
 import { NpcDialogueModal } from './components/NpcDialogueModal';
@@ -94,6 +95,24 @@ export function App() {
   const [isChapter1EndingOpen, setIsChapter1EndingOpen] = useState(false);
   const [isDevNoteOpen, setIsDevNoteOpen] = useState(false);
   const [isSuggestionOpen, setIsSuggestionOpen] = useState(false);
+  const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+      window.innerWidth < 768
+    );
+  });
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobileDevice(
+        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+          window.innerWidth < 768
+      );
+    };
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
   const [hotbarSlots, setHotbarSlots] = useState<Array<HotbarItemId | null>>([
     null,
     null,
@@ -1571,6 +1590,14 @@ export function App() {
       <div className="w-full h-full flex items-center justify-center bg-[#1e2136] text-[#f5eedc] font-pixel-title text-sm">
         Loading Yarville...
       </div>
+    );
+  }
+
+  if (isMobileDevice) {
+    return (
+      <main className="relative w-full h-full overflow-hidden bg-[#1e2136]">
+        <MobileNoticeScreen lang={lang} onToggleLanguage={handleToggleLanguage} />
+      </main>
     );
   }
 
