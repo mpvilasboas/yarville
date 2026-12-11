@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { redisCmd, verifySessionToken } from './auth/_helpers';
+import { readJsonBody, redisCmd, verifySessionToken } from './auth/_helpers.js';
 
 interface Req extends IncomingMessage {
   body?: { save?: unknown };
@@ -27,11 +27,12 @@ export default async function handler(req: Req, res: ServerResponse) {
     }
 
     if (req.method === 'POST') {
-      if (!req.body?.save) {
+      const body = await readJsonBody<{ save?: unknown }>(req);
+      if (!body.save) {
         res.statusCode = 400;
         return res.end(JSON.stringify({ error: 'Dados de save ausentes.' }));
       }
-      await redisCmd('SET', key, JSON.stringify(req.body.save));
+      await redisCmd('SET', key, JSON.stringify(body.save));
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json');
       return res.end(JSON.stringify({ ok: true }));

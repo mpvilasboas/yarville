@@ -44,7 +44,10 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
   try {
     data = JSON.parse(text) as Record<string, unknown>;
   } catch {
-    throw new Error('Servidor de autenticação indisponível. Rode com "vercel dev" ou publique na Vercel.');
+    const preview = text.replace(/<[^>]+>/g, '').trim().slice(0, 120);
+    throw new Error(
+      `Erro no servidor de autenticação (HTTP ${res.status})${preview ? `: ${preview}` : ''}`
+    );
   }
   if (!res.ok) {
     const err = new Error(String(data.error || 'Erro de autenticação.')) as Error & {

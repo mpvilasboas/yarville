@@ -1,25 +1,28 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   normalizeEmail,
+  readJsonBody,
   redisCmd,
   signSessionToken,
   type StoredUser,
   verifyPassword,
-} from './_helpers';
+} from './_helpers.js';
 
 interface Req extends IncomingMessage {
   body?: { email?: string; password?: string };
 }
 
 export default async function handler(req: Req, res: ServerResponse) {
+  res.setHeader('Content-Type', 'application/json');
   if (req.method !== 'POST') {
     res.statusCode = 405;
     return res.end(JSON.stringify({ error: 'Method not allowed' }));
   }
 
   try {
-    const email = normalizeEmail(String(req.body?.email || ''));
-    const password = String(req.body?.password || '');
+    const body = await readJsonBody<{ email?: string; password?: string }>(req);
+    const email = normalizeEmail(String(body.email || ''));
+    const password = String(body.password || '');
 
     const raw = await redisCmd<string | null>('GET', `yarville:user:${email}`);
     if (!raw) {

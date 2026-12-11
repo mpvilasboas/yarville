@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Globe, KeyRound, LogIn, Mail, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Globe, KeyRound, LogIn, Mail, UserPlus } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import {
   type AuthSession,
@@ -20,6 +20,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
   const [mode, setMode] = useState<'login' | 'register' | 'verify'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +122,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        <form onSubmit={handleSubmit} className="font-sans flex flex-col gap-3">
           {mode !== 'verify' ? (
             <>
               <label className="flex flex-col gap-1 text-xs font-bold text-[#3e2226]">
@@ -135,7 +136,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="voce@email.com"
-                  className="border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 text-sm text-[#3e2226] outline-none"
+                  className="font-sans border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 text-sm text-[#3e2226] outline-none"
                 />
               </label>
 
@@ -144,15 +145,33 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
                   <KeyRound className="w-3.5 h-3.5" />
                   {isPt ? 'Senha (mín. 6 caracteres)' : 'Password (min. 6 chars)'}
                 </span>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••"
-                  className="border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 text-sm text-[#3e2226] outline-none"
-                />
+                <div className="relative flex items-center">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••"
+                    className="font-sans w-full border-2 border-[#3e2226] bg-[#fff8e7] px-3 py-2 pr-10 text-sm text-[#3e2226] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-2.5 text-[#5c3a21] hover:text-[#3e2226] cursor-pointer"
+                    title={
+                      showPassword
+                        ? isPt
+                          ? 'Ocultar senha'
+                          : 'Hide password'
+                        : isPt
+                        ? 'Mostrar senha'
+                        : 'Show password'
+                    }
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </label>
             </>
           ) : (
@@ -187,7 +206,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
           <button
             type="submit"
             disabled={loading}
-            className="pixel-btn py-2.5 text-sm font-bold cursor-pointer disabled:opacity-60"
+            className="pixel-btn font-sans py-2.5 text-sm font-bold cursor-pointer disabled:opacity-60"
           >
             {loading
               ? isPt
