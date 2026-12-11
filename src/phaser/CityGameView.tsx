@@ -1811,8 +1811,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                     EventBus.emit(
                       GameEvents.SHOW_TOAST,
                       currentLang === 'pt-BR'
-                        ? 'Você precisa de uma Foice para colher café! Compre uma no Mercado.'
-                        : 'You need a Scythe to harvest coffee! Buy one at the Supermarket.'
+                        ? 'Você precisa de uma Enxada para colher café! Compre uma no Mercado.'
+                        : 'You need a Hoe to harvest coffee! Buy one at the Supermarket.'
                     );
                     return;
                   }
@@ -1820,8 +1820,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                     EventBus.emit(
                       GameEvents.SHOW_TOAST,
                       currentLang === 'pt-BR'
-                        ? 'Selecione a Foice na sua mão (barra de itens) para colher café!'
-                        : 'Hold the Scythe in your hand (hotbar) to harvest coffee!'
+                        ? 'Selecione a Enxada na sua mão (barra de itens) para colher café!'
+                        : 'Hold the Hoe in your hand (hotbar) to harvest coffee!'
                     );
                     return;
                   }
@@ -2248,8 +2248,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             {
               gx: 5.5,
               tab: 'tools',
-              promptPt: '[Espaço] Corredor de Ferramentas (Vara / Foice / Machado)',
-              promptEn: '[Space] Tools Aisle (Rod / Scythe / Axe)',
+              promptPt: '[Espaço] Corredor de Ferramentas (Vara / Enxada / Machado)',
+              promptEn: '[Space] Tools Aisle (Rod / Hoe / Axe)',
             },
             {
               gx: 10.5,
@@ -3184,16 +3184,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           .setPosition(this.playerX * TILE, this.playerY * TILE)
           .setDepth(this.playerY * TILE - 1);
 
-        if (heldItemId && !isSleeping) {
+        if (heldItemId && !isSleeping && this.playerDir !== 'up') {
           const isHandleTool =
             heldItemId === 'axe' || heldItemId === 'scythe' || heldItemId === 'fishing_rod';
           const facingLeft = this.playerDir === 'left';
-          const handOffsetX = facingLeft ? -5 : this.playerDir === 'right' ? 5 : 4;
-          const handOffsetY = isHandleTool ? -6 : -10;
-          const itemDepth = this.playerDir === 'up' ? this.playerY * TILE - 1 : this.playerY * TILE + 1;
+          const handOffsetX = facingLeft ? -1 : this.playerDir === 'right' ? 1 : 4;
+          const handOffsetY = isHandleTool ? (this.playerDir === 'down' ? -8 : -9) : -10;
+          const itemDepth = this.playerY * TILE + 1;
           this.heldItemSprite
             .setTexture(`item_${heldItemId}`)
-            .setOrigin(isHandleTool ? (facingLeft ? 0.82 : 0.18) : 0.5, isHandleTool ? 0.85 : 0.5)
+            .setOrigin(isHandleTool ? (facingLeft ? 0.88 : 0.12) : 0.5, isHandleTool ? 0.88 : 0.5)
             .setFlipX(isHandleTool && facingLeft)
             .setAngle(isHandleTool ? this.toolSwingAngle : 0)
             .setPosition(this.playerX * TILE + handOffsetX, this.playerY * TILE + handOffsetY)
@@ -3221,6 +3221,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 if (!introGuestsSpawned) {
                   introGuestsSpawned = true;
                   introGuestsEntering = true;
+                  EventBus.emit(GameEvents.INTRO_DOOR_OPENED);
                   this.input?.keyboard?.resetKeys();
                   this.playerX = 10.5;
                   this.playerY = 9.0;
@@ -3240,6 +3241,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 if (closedToastCooldown <= 0) {
                   closedToastCooldown = 2.5;
                   EventBus.emit(GameEvents.SHOW_TOAST, TEXT[currentLang].supermarketClosed);
+                }
+                break;
+              }
+              if (door.target.startsWith('npc_house_') && timeMinutes >= 1080) {
+                if (closedToastCooldown <= 0) {
+                  closedToastCooldown = 2.5;
+                  EventBus.emit(
+                    GameEvents.SHOW_TOAST,
+                    currentLang === 'pt-BR'
+                      ? 'Proibido a entrada à noite.'
+                      : 'Entry prohibited at night.'
+                  );
                 }
                 break;
               }
@@ -3654,6 +3667,12 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               nextPrompt = currentLang === 'pt-BR' ? '[Espaço] Galinha' : '[Space] Pet Chicken';
             }
           }
+        }
+        if (!nextPrompt && currentLocation === 'room' && !introCompleted && !introGuestsSpawned && !introGuestsEntering) {
+          nextPrompt =
+            currentLang === 'pt-BR'
+              ? 'Toc-toc! Vá até a porta da frente para atender.'
+              : 'Knock-knock! Walk to the front door to answer.';
         }
         if (nextPrompt !== this.lastPrompt) {
           this.lastPrompt = nextPrompt;

@@ -249,7 +249,7 @@ export function ShopModal({
               {
                 id: 'scythe' as const,
                 emoji: '🪓',
-                name: lang === 'pt-BR' ? 'Foice Rural' : 'Rural Scythe',
+                name: lang === 'pt-BR' ? 'Enxada Rural' : 'Rural Hoe',
                 price: 50,
                 owned: Boolean(hasScythe),
                 description:

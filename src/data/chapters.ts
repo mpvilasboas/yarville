@@ -30,27 +30,27 @@ export const CHAPTERS: ChapterDefinition[] = [
       {
         id: 'ch1_coffee',
         label: 'Will Needs Coffee',
-        description: 'Harvest 20 coffee beans for Will from the Rural Coffee Field.',
+        description: 'Harvest 20 coffee beans at the Rural Coffee Field (north) with your hoe and bring them to Will.',
       },
       {
         id: 'ch1_cafe_clean',
         label: 'Clean Café Tables',
-        description: "Clean all 4 dirty tables inside Will's Coffee Shop.",
+        description: "Inside Will's Coffee Shop, walk to the 4 dirty tables and clean them with Space.",
       },
       {
         id: 'ch1_office',
         label: 'City Cyber Security',
-        description: 'Work 4 different days as a programmer with Kai at the Office.',
+        description: 'Visit Kai at the Tech Office and program on 4 different days.',
       },
       {
         id: 'ch1_farm',
         label: "Mayor's Farm Chores",
-        description: 'Collect eggs for 3 consecutive days and milk a cow for 3 consecutive days.',
+        description: 'At the NW Farmstead: collect eggs (3 days in a row) and milk cows (3 days in a row).',
       },
       {
         id: 'ch1_friends',
         label: 'Make Friends in Yarville',
-        description: 'Interact in friendship with NPCs at least 10 times (talk or gift).',
+        description: 'Click on residents and use Talk or Give Gift 10 times.',
       },
     ],
   },

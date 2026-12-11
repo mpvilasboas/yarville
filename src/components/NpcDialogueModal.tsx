@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Briefcase, CheckCircle2, Gift, Heart, Lock, Mail, MessageSquare, X } from 'lucide-react';
+import { Briefcase, CheckCircle2, Gift, Heart, Lock, Mail, MessageSquare, Smile, X, Zap } from 'lucide-react';
 import { GIFT_CATALOG } from '../data/catalog';
 import { type Language, TEXT } from '../i18n/translations';
 import type { DialogueState } from '../types/game';
@@ -13,6 +13,7 @@ interface NpcDialogueModalProps {
   onGetHired?: () => void;
   onGetHiredOffice?: () => void;
   onStartMailQuest?: () => void;
+  onDeliverMail?: () => void;
   onAcceptMayorChallenge?: () => void;
   onSellWood?: () => void;
   onDeliverEggs?: () => void;
@@ -30,6 +31,7 @@ export function NpcDialogueModal({
   onGetHired,
   onGetHiredOffice,
   onStartMailQuest,
+  onDeliverMail,
   onAcceptMayorChallenge,
   onSellWood,
   onDeliverEggs,
@@ -70,8 +72,11 @@ export function NpcDialogueModal({
           <div className="flex items-center gap-3">
             <div className="flex flex-col gap-1 min-w-[150px] bg-[#cf9359]/30 px-2.5 py-1.5 border-2 border-[#6b3e2e]">
               <div className="flex flex-col gap-0.5">
-                <div className="flex justify-between text-[10px] font-bold text-[#295e3a]">
-                  <span>{t.friendship}</span>
+                <div className="flex justify-between items-center text-[10px] font-bold text-[#295e3a]">
+                  <span className="flex items-center gap-1">
+                    <Smile className="w-3 h-3" />
+                    <span>{t.friendship}</span>
+                  </span>
                   <span>{Math.min(100, dialogue.relation.friendship)}%</span>
                 </div>
                 <div className="w-full h-2 bg-[#3e2226] p-0.5">
@@ -83,8 +88,11 @@ export function NpcDialogueModal({
               </div>
               {dialogue.romanceable && (
                 <div className="flex flex-col gap-0.5">
-                  <div className="flex justify-between text-[10px] font-bold text-[#852844]">
-                    <span>{t.romance}</span>
+                  <div className="flex justify-between items-center text-[10px] font-bold text-[#852844]">
+                    <span className="flex items-center gap-1">
+                      <Heart className="w-3 h-3" />
+                      <span>{t.romance}</span>
+                    </span>
                     <span>{Math.min(100, dialogue.relation.romance)}%</span>
                   </div>
                   <div className="w-full h-2 bg-[#3e2226] p-0.5">
@@ -142,6 +150,16 @@ export function NpcDialogueModal({
                   ? 'Aceitar Trabalho de Segurança'
                   : 'Accept City Security Job'}
               </span>
+            </button>
+          )}
+
+          {dialogue.canDeliverMail && onDeliverMail && (
+            <button
+              onClick={onDeliverMail}
+              className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer bg-[#f5cc2e]"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>{lang === 'pt-BR' ? 'Entregar Carta' : 'Deliver Letter'}</span>
             </button>
           )}
 
@@ -250,14 +268,30 @@ export function NpcDialogueModal({
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" />
-              <span>
-                {dialogue.relation.talkedToday
-                  ? lang === 'pt-BR'
-                    ? 'Conversou Hoje'
-                    : 'Talked Today'
-                  : lang === 'pt-BR'
-                  ? 'Conversar (+8% | -10% EN)'
-                  : 'Talk (+8% | -10% EN)'}
+              <span className="flex items-center gap-1.5">
+                {dialogue.relation.talkedToday ? (
+                  lang === 'pt-BR' ? (
+                    'Conversou Hoje'
+                  ) : (
+                    'Talked Today'
+                  )
+                ) : (
+                  <>
+                    <span>{lang === 'pt-BR' ? 'Conversar' : 'Talk'}</span>
+                    <span
+                      className="inline-flex items-center gap-0.5 text-[#295e3a]"
+                      title={lang === 'pt-BR' ? 'Aumenta Amizade' : 'Increases Friendship'}
+                    >
+                      +<Smile className="w-3.5 h-3.5" />
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-0.5 text-[#b56a00]"
+                      title={lang === 'pt-BR' ? 'Gasta Energia' : 'Uses Energy'}
+                    >
+                      -<Zap className="w-3.5 h-3.5" />
+                    </span>
+                  </>
+                )}
               </span>
             </button>
           )}
@@ -277,14 +311,28 @@ export function NpcDialogueModal({
               ) : (
                 <Lock className="w-3.5 h-3.5" />
               )}
-              <span>
-                {dialogue.relation.friendship >= 50
-                  ? lang === 'pt-BR'
-                    ? `${t.flirt} (-10% EN)`
-                    : `${t.flirt} (-10% EN)`
-                  : lang === 'pt-BR'
-                  ? `${t.flirt} (50% Amizade)`
-                  : `${t.flirt} (50% Friendship)`}
+              <span className="flex items-center gap-1.5">
+                {dialogue.relation.friendship >= 50 ? (
+                  <>
+                    <span>{t.flirt}</span>
+                    <span
+                      className="inline-flex items-center gap-0.5 text-[#852844]"
+                      title={lang === 'pt-BR' ? 'Aumenta Romance' : 'Increases Romance'}
+                    >
+                      +<Heart className="w-3.5 h-3.5" />
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-0.5 text-[#b56a00]"
+                      title={lang === 'pt-BR' ? 'Gasta Energia' : 'Uses Energy'}
+                    >
+                      -<Zap className="w-3.5 h-3.5" />
+                    </span>
+                  </>
+                ) : lang === 'pt-BR' ? (
+                  `${t.flirt} (50% Amizade)`
+                ) : (
+                  `${t.flirt} (50% Friendship)`
+                )}
               </span>
             </button>
           )}

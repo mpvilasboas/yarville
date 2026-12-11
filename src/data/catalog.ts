@@ -345,6 +345,7 @@ export const SKIN_PALETTE = [
 export const HAIR_PALETTE = [
   '#2b1d1a',
   '#6b3e26',
+  '#f5d142',
   '#d49b3b',
   '#c94a38',
   '#4e6eb8',
@@ -360,14 +361,21 @@ export const OUTFIT_PALETTE = [
   '#8c5eb5',
   '#3f3f52',
   '#e67e51',
+  '#f472b6',
 ];
 
 export const PANTS_PALETTE = [
   '#334e73',
   '#2c2c38',
   '#6b4c35',
-  '#4a6b53',
-  '#5e4a73',
+  '#d95763',
+  '#4f8fba',
+  '#5aa869',
+  '#e09f3e',
+  '#8c5eb5',
+  '#3f3f52',
+  '#e67e51',
+  '#f472b6',
 ];
 
 export const DEFAULT_AVATAR: AvatarAppearance = {
@@ -382,6 +390,7 @@ export const DEFAULT_AVATAR: AvatarAppearance = {
   shirtColor: '#4f8fba',
   coat: 'none',
   coatColor: '#7a4b31',
+  bottomStyle: 'pants',
   pantsColor: '#334e73',
   shoesColor: '#2a2033',
 };

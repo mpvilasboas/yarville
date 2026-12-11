@@ -61,6 +61,7 @@ export interface PlacedFurniture {
 
 export type HairStyleId = 'curto' | 'franja' | 'longo' | 'moicano' | 'coque';
 export type BeardStyleId = 'none' | 'stubble' | 'full' | 'goatee';
+export type BottomStyleId = 'pants' | 'skirt';
 export type PlayerGender = 'male' | 'female';
 export type HatStyleId = 'none' | 'bone' | 'gorro';
 export type GlassesStyleId = 'none' | 'redondo' | 'quadrado';
@@ -79,6 +80,7 @@ export interface AvatarAppearance {
   shirtColor: string;
   coat: CoatStyleId;
   coatColor: string;
+  bottomStyle?: BottomStyleId;
   pantsColor: string;
   shoesColor: string;
 }
@@ -210,6 +212,7 @@ export interface DialogueState {
   eggsCount?: number;
   canDeliverCoffee?: boolean;
   canStartMailQuest?: boolean;
+  canDeliverMail?: boolean;
 }
 
 export interface PlayerSaveState {

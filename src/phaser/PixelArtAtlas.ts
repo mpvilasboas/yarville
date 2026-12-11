@@ -613,16 +613,16 @@ export function createItemSprite(itemId: HotbarItemId): HTMLCanvasElement {
       p(ctx, 11, 11, RAMP.plaster[3], 3, 1);
       break;
     case 'scythe':
-      // Rural Coffee Scythe
+      // Rural Garden Hoe (Enxada Rural)
       p(ctx, 3, 12, w0, 2, 3);
       p(ctx, 4, 10, RAMP.wood[2], 2, 2);
       p(ctx, 5, 8, RAMP.wood[2], 2, 2);
       p(ctx, 6, 6, RAMP.wood[2], 2, 2);
       p(ctx, 7, 4, RAMP.wood[2], 2, 2);
-      // Curved steel blade
-      p(ctx, 7, 2, s0, 7, 3);
-      p(ctx, 8, 3, s3, 5, 2);
-      p(ctx, 12, 5, s2, 2, 2);
+      // Perpendicular steel hoe blade
+      p(ctx, 6, 2, s0, 7, 3);
+      p(ctx, 7, 3, s3, 5, 1);
+      p(ctx, 11, 4, s2, 2, 3);
       break;
     case 'axe':
       // Woodcutter Axe
@@ -1688,16 +1688,30 @@ export function createCharacterSprite(
     p(ctx, 6, 14 + bob, shirt[2], 4, 7);
     p(ctx, isLeft ? 6 : 8, 14 + bob, shirt[3], 2, 2);
 
-    // Side-profile Striding Legs & Shoes
+    // Side-profile Striding Legs / Skirt & Shoes
     const stride = frame === 1 ? -1 : frame === 2 ? 1 : 0;
-    p(ctx, 6 + stride, 22, pants[0], 4, 7);
-    p(ctx, 7 + stride, 22, pants[2], 2, 6);
+    if (appearance.bottomStyle === 'skirt') {
+      p(ctx, 5, 22, pants[0], 6, 4);
+      p(ctx, 6, 22, pants[2], 4, 3);
+      p(ctx, 6 + stride, 26, skin[1], 3, 2);
+      p(ctx, 7 + stride, 26, skin[2], 2, 2);
+    } else {
+      p(ctx, 6 + stride, 22, pants[0], 4, 7);
+      p(ctx, 7 + stride, 22, pants[2], 2, 6);
+    }
     p(ctx, (isLeft ? 5 : 6) + stride, 28, shoes[0], 4, 2);
     p(ctx, (isLeft ? 5 : 7) + stride, 28, shoes[2], 3, 1);
 
     // Near Arm swinging in front of torso
     p(ctx, 7 - stride, 14 + bob, shirt[1], 2, 5);
     p(ctx, 7 - stride, 19 + bob, skin[2], 2, 2);
+
+    // Long hair draped OVER the shirt/shoulder
+    if (appearance.hairStyle === 'longo') {
+      p(ctx, isLeft ? 9 : 4, 9 + bob, hair[0], 3, 9);
+      p(ctx, isLeft ? 9 : 5, 10 + bob, hair[1], 2, 8);
+      p(ctx, isLeft ? 10 : 5, 11 + bob, hair[2], 1, 6);
+    }
 
     return c;
   }
@@ -1779,16 +1793,40 @@ export function createCharacterSprite(
   p(ctx, 12, 14 + bob + legR, shirt[1], 1, 5);
   p(ctx, 12, 19 + bob + legR, skin[2], 1, 2);
 
-  // Legs & Shoes (y: 22..30)
-  p(ctx, 5, 22, pants[0], 3, 7 + legL);
-  p(ctx, 5, 22, pants[2], 2, 6 + legL);
-  p(ctx, 8, 22, pants[0], 3, 7 + legR);
-  p(ctx, 9, 22, pants[2], 2, 6 + legR);
+  // Legs / Skirt & Shoes (y: 22..30)
+  if (appearance.bottomStyle === 'skirt') {
+    p(ctx, 4, 22, pants[0], 8, 3);
+    p(ctx, 3, 24, pants[0], 10, 2);
+    p(ctx, 4, 23, pants[2], 8, 2);
+    p(ctx, 5, 26, skin[1], 2, 2 + legL);
+    p(ctx, 9, 26, skin[1], 2, 2 + legR);
+  } else {
+    p(ctx, 5, 22, pants[0], 3, 7 + legL);
+    p(ctx, 5, 22, pants[2], 2, 6 + legL);
+    p(ctx, 8, 22, pants[0], 3, 7 + legR);
+    p(ctx, 9, 22, pants[2], 2, 6 + legR);
+  }
 
   p(ctx, 5, 28 + legL, shoes[0], 3, 2);
   p(ctx, 5, 28 + legL, shoes[2], 2, 1);
   p(ctx, 8, 28 + legR, shoes[0], 3, 2);
   p(ctx, 9, 28 + legR, shoes[2], 2, 1);
+
+  // Long hair draped OVER the shirt/shoulders (after torso & arms)
+  if (appearance.hairStyle === 'longo') {
+    if (dir === 'up') {
+      p(ctx, 4, 9 + bob, hair[0], 8, 9);
+      p(ctx, 5, 10 + bob, hair[1], 6, 8);
+      p(ctx, 6, 11 + bob, hair[2], 4, 6);
+    } else {
+      p(ctx, 3, 9 + bob, hair[0], 2, 9);
+      p(ctx, 3, 10 + bob, hair[1], 2, 8);
+      p(ctx, 4, 11 + bob, hair[2], 1, 6);
+      p(ctx, 11, 9 + bob, hair[0], 2, 9);
+      p(ctx, 11, 10 + bob, hair[1], 2, 8);
+      p(ctx, 11, 11 + bob, hair[2], 1, 6);
+    }
+  }
 
   return c;
 }

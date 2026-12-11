@@ -104,8 +104,8 @@ export function CafeMenuModal({
               </div>
               <p className="font-pixel-body text-sm text-[#6b3e2e] mt-0.5">
                 {isPt
-                  ? `Colha 10 grãos/sementes no Cafezal Rural com sua foice (${Math.min(10, coffeeBeans)}/10).`
-                  : `Harvest 10 coffee seeds at the Rural Coffee Field with your scythe (${Math.min(10, coffeeBeans)}/10).`}
+                  ? `Colha 10 grãos/sementes no Cafezal Rural com sua enxada (${Math.min(10, coffeeBeans)}/10).`
+                  : `Harvest 10 coffee seeds at the Rural Coffee Field with your hoe (${Math.min(10, coffeeBeans)}/10).`}
               </p>
             </div>
             {!coffeeQuestActive ? (

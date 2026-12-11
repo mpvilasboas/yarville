@@ -75,6 +75,7 @@ export const GameEvents = {
   SWIM_IN_POOL: 'swim-in-pool',
   SELECT_HOTBAR_ITEM: 'select-hotbar-item',
   TRIGGER_INTRO_DOOR: 'trigger-intro-door',
+  INTRO_DOOR_OPENED: 'intro-door-opened',
   PLAY_INTRO_EXIT: 'play-intro-exit',
   COLLECT_LORE: 'collect-lore',
   OPEN_FISHING: 'open-fishing',

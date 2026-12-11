@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Lock, ScrollText, Square } from 'lucide-react';
 import { CHAPTERS } from '../data/chapters';
-import { type Language, TEXT } from '../i18n/translations';
+import { getNpcLocationHint } from '../data/quests';
+import { getNpcDisplay, type Language, TEXT } from '../i18n/translations';
+import type { NpcId } from '../types/game';
 
 interface QuestHudProps {
   lang: Language;
   currentChapter: number;
   townHallChallengeAccepted?: boolean;
+  isCafeteriaEmployee?: boolean;
+  mailTargetNpcId?: NpcId | null;
   acceptedQuests: string[];
   chapterTasksDone: string[];
   coffeeBeans?: number;
@@ -22,13 +26,13 @@ const CHAPTER_PT: Record<number, { title: string; tasks: Record<string, { label:
   1: {
     title: 'Capítulo 1: Missões da Cidade',
     tasks: {
-      ch1_townhall: { label: 'Casa do Prefeito', desc: 'Vá até a casa do Prefeito Matt na fazenda (noroeste) para aceitar as missões.' },
-      ch1_mail: { label: 'Entregas do Claud', desc: 'Entregue 10 cartas para moradores em ordem aleatória (+$200).' },
-      ch1_coffee: { label: 'Will Precisa de Café', desc: 'Colha 20 grãos de café no Cafezal Rural com sua foice.' },
-      ch1_cafe_clean: { label: 'Limpar Mesas do Café', desc: 'Limpe as 4 mesas sujas na Cafeteria do Will.' },
-      ch1_office: { label: 'Segurança da Cidade', desc: 'Programe por 4 dias diferentes com Kai no Escritório.' },
-      ch1_farm: { label: 'Fazenda do Prefeito', desc: 'Colha ovos por 3 dias seguidos e tire leite de vaca por 3 dias seguidos.' },
-      ch1_friends: { label: 'Amizades em Yarville', desc: 'Interaja pelo menos 10x em amizade com os moradores.' },
+      ch1_townhall: { label: 'Casa do Prefeito', desc: 'Vá até a Fazenda do Prefeito (noroeste) e fale com Matt para aceitar as missões.' },
+      ch1_mail: { label: 'Entregas do Claud', desc: 'Vá aos Correios falar com Claud e entregue 10 cartas (+$200).' },
+      ch1_coffee: { label: 'Will Precisa de Café', desc: 'Colha 20 grãos de café no Cafezal Rural (norte) com sua enxada e leve ao Will.' },
+      ch1_cafe_clean: { label: 'Limpar Mesas do Café', desc: 'Na Cafeteria do Will, aproxime-se das 4 mesas sujas e limpe com Espaço.' },
+      ch1_office: { label: 'Segurança da Cidade', desc: 'Vá ao Escritório Tech falar com Kai e programe em 4 dias diferentes.' },
+      ch1_farm: { label: 'Fazenda do Prefeito', desc: 'No Galinheiro e Estábulo (noroeste): colha ovos e tire leite por 3 dias seguidos.' },
+      ch1_friends: { label: 'Amizades em Yarville', desc: 'Clique nos moradores e use Conversar ou Presente 10 vezes.' },
     },
   },
   2: {
@@ -57,6 +61,8 @@ export function QuestHud({
   lang,
   currentChapter,
   townHallChallengeAccepted = false,
+  isCafeteriaEmployee = false,
+  mailTargetNpcId = null,
   chapterTasksDone,
   coffeeBeans = 0,
   mailDeliveredCount = 0,
@@ -116,7 +122,20 @@ export function QuestHud({
                 visibleTasks.map((task) => {
                   const done = chapterTasksDone.includes(task.id);
                   const label = pt?.tasks[task.id]?.label ?? task.label;
-                  const desc = pt?.tasks[task.id]?.desc ?? task.description;
+                  let desc = pt?.tasks[task.id]?.desc ?? task.description;
+                  if (task.id === 'ch1_coffee' && !isCafeteriaEmployee) {
+                    desc =
+                      lang === 'pt-BR'
+                        ? 'Vá até a Cafeteria do Will (centro-oeste) e fale com ele para pegar o trabalho.'
+                        : "Go to Will's Coffee Shop (west-center) and talk to him to take the job.";
+                  } else if (task.id === 'ch1_mail' && mailTargetNpcId) {
+                    const targetName = getNpcDisplay(mailTargetNpcId, lang).name;
+                    const targetLoc = getNpcLocationHint(mailTargetNpcId, lang);
+                    desc =
+                      lang === 'pt-BR'
+                        ? `Entregar para: ${targetName} (${targetLoc})`
+                        : `Deliver to: ${targetName} (${targetLoc})`;
+                  }
                   const progress = getProgressTag(task.id, done);
                   return (
                     <div

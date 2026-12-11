@@ -1,6 +1,40 @@
 import { DEFAULT_AVATAR } from './catalog';
 import type { NpcDefinition, NpcId, QuestDefinition } from '../types/game';
 
+export function getNpcLocationHint(npcId: NpcId, lang: 'en' | 'pt-BR'): string {
+  const isPt = lang === 'pt-BR';
+  switch (npcId) {
+    case 'bento':
+      return isPt ? 'Cafeteria' : 'Coffee Shop';
+    case 'marina':
+      return isPt ? 'Supermercado' : 'Supermarket';
+    case 'clara':
+      return isPt ? 'Praça da Cidade' : 'Town Plaza';
+    case 'lucas':
+    case 'maya':
+    case 'leo':
+    case 'sofia':
+      return isPt ? 'Rua Principal' : 'Main Street';
+    case 'gina':
+      return 'Boutique';
+    case 'sara':
+      return isPt ? 'Biblioteca' : 'Library';
+    case 'claud':
+      return isPt ? 'Correios' : 'Post Office';
+    case 'kai':
+      return isPt ? 'Escritório Tech' : 'Tech Office';
+    case 'jean':
+      return isPt ? 'Prefeitura' : 'Town Hall';
+    case 'rufus':
+      return isPt ? 'Madeireira' : 'Wood Shop';
+    case 'matt':
+    case 'well':
+      return isPt ? 'Fazenda do Prefeito' : "Mayor's Farm";
+    default:
+      return isPt ? 'Cidade' : 'Town';
+  }
+}
+
 export const NPCS: Record<NpcId, NpcDefinition> = {
   bento: {
     id: 'bento',

@@ -301,9 +301,37 @@ export function AvatarModal({
               </div>
 
               <div>
-                <span className="block text-[#6b3e2e] mb-1 font-bold">
-                  {lang === 'pt-BR' ? 'Calça' : 'Pants'}
-                </span>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[#6b3e2e] font-bold">
+                    {lang === 'pt-BR'
+                      ? (draft.bottomStyle ?? 'pants') === 'skirt'
+                        ? 'Saia'
+                        : 'Calça'
+                      : (draft.bottomStyle ?? 'pants') === 'skirt'
+                      ? 'Skirt'
+                      : 'Pants'}
+                  </span>
+                  <div className="flex gap-1">
+                    {(['pants', 'skirt'] as const).map((bs) => (
+                      <button
+                        key={bs}
+                        type="button"
+                        onClick={() => setDraft({ ...draft, bottomStyle: bs })}
+                        className={`px-1.5 py-0.5 text-[10px] border border-[#3e2226] cursor-pointer font-bold ${
+                          (draft.bottomStyle ?? 'pants') === bs ? 'bg-[#fae078]' : 'bg-[#cf9359]/40'
+                        }`}
+                      >
+                        {bs === 'pants'
+                          ? lang === 'pt-BR'
+                            ? 'Calça'
+                            : 'Pants'
+                          : lang === 'pt-BR'
+                          ? 'Saia'
+                          : 'Skirt'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {PANTS_PALETTE.map((c) => (
                     <button

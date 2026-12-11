@@ -14,8 +14,8 @@ export function TutorialOverlay({ lang, onDismiss }: TutorialOverlayProps) {
         </h2>
         <p className="font-pixel-body text-lg leading-snug text-[#6b3e2e]">
           {lang === 'pt-BR'
-            ? 'Ande com WASD / Setas. Caminhe até qualquer porta para entrar ou sair automaticamente.'
-            : 'Walk with WASD / Arrow Keys. Walk into any door to enter or exit buildings automatically.'}
+            ? 'Ande com WASD / Setas. Caminhe até qualquer porta para entrar ou sair automaticamente. Aperte M a qualquer momento para abrir o Mapa da Cidade.'
+            : 'Walk with WASD / Arrow Keys. Walk into any door to enter or exit buildings automatically. Press M anytime to open the City Map.'}
         </p>
         <button
           onClick={onDismiss}

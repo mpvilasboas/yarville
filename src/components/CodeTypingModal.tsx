@@ -6,6 +6,8 @@ interface CodeTypingModalProps {
   lang: Language;
   officeDaysWorked: number;
   energy: number;
+  initialTypedCount?: number;
+  onProgressChange?: (dayIndex: number, typedCount: number) => void;
   onCompleteShift: (pay: number, energyCost: number) => void;
   onClose: () => void;
 }
@@ -21,12 +23,16 @@ export function CodeTypingModal({
   lang,
   officeDaysWorked,
   energy,
+  initialTypedCount = 0,
+  onProgressChange,
   onCompleteShift,
   onClose,
 }: CodeTypingModalProps) {
   const isPt = lang === 'pt-BR';
   const snippet = CODE_SNIPPETS[officeDaysWorked % CODE_SNIPPETS.length];
-  const [typedCount, setTypedCount] = useState(0);
+  const [typedCount, setTypedCount] = useState(() =>
+    Math.max(0, Math.min(snippet.length - 1, initialTypedCount))
+  );
   const [wrongFlash, setWrongFlash] = useState(false);
 
   const canWork = energy >= 20;
@@ -59,6 +65,7 @@ export function CodeTypingModal({
         const nextCount = typedCount + 1;
         setTypedCount(nextCount);
         setWrongFlash(false);
+        onProgressChange?.(officeDaysWorked, nextCount >= snippet.length ? 0 : nextCount);
         if (nextCount >= snippet.length) {
           window.setTimeout(() => {
             onCompleteShift(10, 20);

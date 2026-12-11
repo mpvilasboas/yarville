@@ -323,35 +323,77 @@ class AmbientAudioService {
     playNote(523.25, 0.28, 0.55); // C5
   }
 
-  /** Cute 16-bit chicken cluck ("pó-póc!") */
+  /** Warm wooden door knock ("toc, toc, toc") */
+  playKnockSound() {
+    if (this.muted) return;
+    this.unlock();
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+
+    const knockOnce = (offset: number) => {
+      if (!this.ctx || !this.masterGain) return;
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(190, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(72, now + offset + 0.065);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(520, now + offset);
+
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.35, now + offset + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.085);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.095);
+    };
+
+    knockOnce(0);
+    knockOnce(0.18);
+    knockOnce(0.36);
+  }
+
+  /** Natural warm chicken cluck ("cóc-cóc-cóóó") */
   playChickenSound() {
     if (this.muted) return;
     this.unlock();
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
 
-    const cluck = (offset: number, startFreq: number, peakFreq: number, dur: number) => {
+    const cluck = (offset: number, baseFreq: number, peakFreq: number, dur: number) => {
       if (!this.ctx || !this.masterGain) return;
       const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(startFreq, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(peakFreq, now + offset + dur * 0.45);
-      osc.frequency.exponentialRampToValueAtTime(startFreq * 0.75, now + offset + dur);
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(baseFreq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(peakFreq, now + offset + dur * 0.28);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + offset + dur);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(920, now + offset);
+      filter.Q.setValueAtTime(2.6, now + offset);
 
       gain.gain.setValueAtTime(0.001, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.24, now + offset + 0.014);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
 
-      osc.connect(gain);
+      osc.connect(filter);
+      filter.connect(gain);
       gain.connect(this.masterGain);
       osc.start(now + offset);
       osc.stop(now + offset + dur + 0.02);
     };
 
-    cluck(0, 560, 880, 0.085);
-    cluck(0.11, 620, 940, 0.09);
-    cluck(0.24, 520, 780, 0.13);
+    cluck(0, 310, 430, 0.075);
+    cluck(0.11, 335, 465, 0.075);
+    cluck(0.24, 290, 390, 0.14);
   }
 }
 

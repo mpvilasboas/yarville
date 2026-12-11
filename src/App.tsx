@@ -41,7 +41,7 @@ import {
   rollRandomSeason,
   rollWeatherForSeason,
 } from './data/catalog';
-import { LINEAR_QUESTS, NPCS } from './data/quests';
+import { getNpcLocationHint, LINEAR_QUESTS, NPCS } from './data/quests';
 import {
   EventBus,
   GameEvents,
@@ -71,6 +71,11 @@ export function App() {
   const [loadingMessage, setLoadingMessage] = useState('Loading Yarville...');
   const [hasSave, setHasSave] = useState(false);
   const [isIntroCutsceneOpen, setIsIntroCutsceneOpen] = useState(false);
+  const [introDoorOpened, setIntroDoorOpened] = useState(false);
+  const [codeTypingProgress, setCodeTypingProgress] = useState<{ dayIndex: number; typedCount: number }>({
+    dayIndex: 0,
+    typedCount: 0,
+  });
   const [isFishingOpen, setIsFishingOpen] = useState(false);
   const [isCafeMenuOpen, setIsCafeMenuOpen] = useState(false);
   const [cafeTablesCleaned, setCafeTablesCleaned] = useState(0);
@@ -182,6 +187,14 @@ export function App() {
       fireplaceOn: saveState.fireplaceOn,
     });
   }, [saveState, screen, lang]);
+
+  useEffect(() => {
+    if (screen !== 'playing' || !saveState || saveState.introCompleted || introDoorOpened) return;
+    const timer = window.setInterval(() => {
+      audioService.playKnockSound();
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [screen, saveState?.introCompleted, introDoorOpened]);
 
   // 6:00 AM (360) to 2:00 AM (1560) Clock in 10-min increments + Pass-out at 2:00 AM
   useEffect(() => {
@@ -425,7 +438,9 @@ export function App() {
           const orderedList = queue
             .map((id, idx) => `${idx + 1}. ${getNpcDisplay(id, activeLang).name}`)
             .join(', ');
-          const nextTarget = getNpcDisplay(queue[delivered], activeLang).name;
+          const nextId = queue[delivered];
+          const nextTarget = getNpcDisplay(nextId, activeLang).name;
+          const nextLoc = getNpcLocationHint(nextId, activeLang);
           return {
             npcId,
             npcName: disp.name,
@@ -433,8 +448,8 @@ export function App() {
             relation: rel,
             romanceable: npc.romanceable,
             text: isPt
-              ? `Você ainda tem cartas para entregar (${delivered}/${queue.length})! Ordem: ${orderedList}. Próximo: ${nextTarget}.`
-              : `You still have letters to deliver (${delivered}/${queue.length})! Order: ${orderedList}. Next: ${nextTarget}.`,
+              ? `Você ainda tem cartas para entregar (${delivered}/${queue.length})! Ordem: ${orderedList}. Próximo: ${nextTarget} (${nextLoc}).`
+              : `You still have letters to deliver (${delivered}/${queue.length})! Order: ${orderedList}. Next: ${nextTarget} (${nextLoc}).`,
           };
         }
         return {
@@ -498,8 +513,8 @@ export function App() {
           relation: rel,
           romanceable: npc.romanceable,
           text: isPt
-            ? 'Vá ao Campo de Café Rural no norte com sua foice, colha 20 grãos e traga para mim!'
-            : 'Head to the Rural Coffee Field up north with your scythe, harvest 20 beans and bring them to me!',
+            ? 'Vá ao Campo de Café Rural no norte com sua enxada, colha 20 grãos e traga para mim!'
+            : 'Head to the Rural Coffee Field up north with your hoe, harvest 20 beans and bring them to me!',
         };
       }
 
@@ -551,12 +566,17 @@ export function App() {
         };
       }
 
+      const queue = state.mailQueue ?? [];
+      const delivered = state.mailDeliveredCount ?? 0;
+      const canDeliverMail = queue.length > 0 && delivered < queue.length && queue[delivered] === npcId;
+
       return {
         npcId,
         npcName: disp.name,
         npcRole: disp.role,
         relation: rel,
         romanceable: npc.romanceable,
+        canDeliverMail,
         text: getCityDialogue(npcId, activeLang),
       };
     },
@@ -579,36 +599,6 @@ export function App() {
     const onOpenNpcDialogue = ({ npcId }: OpenNpcDialoguePayload) => {
       setSaveState((prev) => {
         if (!prev) return prev;
-        const queue = prev.mailQueue ?? [];
-        const delivered = prev.mailDeliveredCount ?? 0;
-        if (queue.length > 0 && delivered < queue.length && queue[delivered] === npcId) {
-          audioService.playCoinSound();
-          const nextDelivered = delivered + 1;
-          const allDone = nextDelivered >= queue.length;
-          const prevTasks = prev.chapterTasksDone ?? [];
-          const nextTasks = allDone && !prevTasks.includes('ch1_mail') ? [...prevTasks, 'ch1_mail'] : prevTasks;
-          const bonus = allDone ? 200 : 0;
-          const recipientName = getNpcDisplay(npcId, lang).name;
-          showToast(
-            lang === 'pt-BR'
-              ? allDone
-                ? `Todas as ${queue.length} cartas foram entregues! Missão dos Correios concluída (+$${bonus})!`
-                : `Carta entregue para ${recipientName}! [${nextDelivered}/${queue.length}]`
-              : allDone
-              ? `All ${queue.length} letters delivered! Mail Quest complete (+$${bonus})!`
-              : `Letter delivered to ${recipientName}! [${nextDelivered}/${queue.length}]`,
-          );
-          const updated: PlayerSaveState = {
-            ...prev,
-            coins: prev.coins + bonus,
-            mailDelivered: (prev.mailDelivered ?? 0) + 1,
-            mailDeliveredCount: allDone ? 0 : nextDelivered,
-            mailQueue: allDone ? [] : queue,
-            chapterTasksDone: nextTasks,
-          };
-          setDialogue(buildNpcDialogue(npcId, updated));
-          return updated;
-        }
         setDialogue(buildNpcDialogue(npcId, prev));
         return prev;
       });
@@ -1076,6 +1066,8 @@ export function App() {
     EventBus.on(GameEvents.CLEAN_CAFE_TABLE, onCleanCafeTable);
     EventBus.on(GameEvents.SWIM_IN_POOL, onSwimInPool);
     EventBus.on(GameEvents.TRIGGER_INTRO_DOOR, onTriggerIntroDoor);
+    const onIntroDoorOpened = () => setIntroDoorOpened(true);
+    EventBus.on(GameEvents.INTRO_DOOR_OPENED, onIntroDoorOpened);
     EventBus.on(GameEvents.OPEN_FISHING, onOpenFishing);
     EventBus.on(GameEvents.OPEN_LORE_BOOK, onOpenLoreBook);
     EventBus.on(GameEvents.COLLECT_LORE, onCollectLore);
@@ -1102,6 +1094,7 @@ export function App() {
       EventBus.off(GameEvents.CLEAN_CAFE_TABLE, onCleanCafeTable);
       EventBus.off(GameEvents.SWIM_IN_POOL, onSwimInPool);
       EventBus.off(GameEvents.TRIGGER_INTRO_DOOR, onTriggerIntroDoor);
+      EventBus.off(GameEvents.INTRO_DOOR_OPENED, onIntroDoorOpened);
       EventBus.off(GameEvents.OPEN_FISHING, onOpenFishing);
       EventBus.off(GameEvents.OPEN_LORE_BOOK, onOpenLoreBook);
       EventBus.off(GameEvents.COLLECT_LORE, onCollectLore);
@@ -1448,6 +1441,45 @@ export function App() {
     [npcMenu, saveState, buildNpcDialogue, lang, showToast]
   );
 
+  const handleDeliverMail = useCallback(() => {
+    if (!dialogue || !saveState) return;
+    const npcId = dialogue.npcId;
+    setSaveState((prev) => {
+      if (!prev) return prev;
+      const queue = prev.mailQueue ?? [];
+      const delivered = prev.mailDeliveredCount ?? 0;
+      if (queue.length === 0 || delivered >= queue.length || queue[delivered] !== npcId) {
+        return prev;
+      }
+      audioService.playCoinSound();
+      const nextDelivered = delivered + 1;
+      const allDone = nextDelivered >= queue.length;
+      const prevTasks = prev.chapterTasksDone ?? [];
+      const nextTasks = allDone && !prevTasks.includes('ch1_mail') ? [...prevTasks, 'ch1_mail'] : prevTasks;
+      const bonus = allDone ? 200 : 0;
+      const recipientName = getNpcDisplay(npcId, lang).name;
+      showToast(
+        lang === 'pt-BR'
+          ? allDone
+            ? `Todas as ${queue.length} cartas foram entregues! Missão dos Correios concluída (+$${bonus})!`
+            : `Carta entregue para ${recipientName}! [${nextDelivered}/${queue.length}]`
+          : allDone
+          ? `All ${queue.length} letters delivered! Mail Quest complete (+$${bonus})!`
+          : `Letter delivered to ${recipientName}! [${nextDelivered}/${queue.length}]`
+      );
+      const updated: PlayerSaveState = {
+        ...prev,
+        coins: prev.coins + bonus,
+        mailDelivered: (prev.mailDelivered ?? 0) + 1,
+        mailDeliveredCount: allDone ? 0 : nextDelivered,
+        mailQueue: allDone ? [] : queue,
+        chapterTasksDone: nextTasks,
+      };
+      setDialogue(buildNpcDialogue(npcId, updated));
+      return updated;
+    });
+  }, [buildNpcDialogue, dialogue, lang, saveState, showToast]);
+
   const handleTalkFromDialogue = useCallback(() => {
     if (!dialogue || !saveState) return;
     const targetNpc = dialogue.npcId;
@@ -1469,9 +1501,32 @@ export function App() {
         talkedToday: false,
       };
       if (rel.talkedToday) return prev;
+      const nextFriendshipCount = prev.townHallChallengeAccepted
+        ? (prev.friendshipInteractions ?? 0) + 1
+        : prev.friendshipInteractions ?? 0;
+      const prevTasks = prev.chapterTasksDone ?? [];
+      const completedFriendsJustNow =
+        prev.townHallChallengeAccepted &&
+        nextFriendshipCount >= 10 &&
+        !prevTasks.includes('ch1_friends');
+      const nextTasks = completedFriendsJustNow ? [...prevTasks, 'ch1_friends'] : prevTasks;
+      if (completedFriendsJustNow) audioService.playCoinSound();
+      const npcName = getNpcDisplay(targetNpc, lang).name;
+      showToast(
+        completedFriendsJustNow
+          ? lang === 'pt-BR'
+            ? `+8% Amizade com ${npcName}! Missão de Amizade concluída (+$200)!`
+            : `+8% Friendship with ${npcName}! Friendship mission complete (+$200)!`
+          : lang === 'pt-BR'
+          ? `+8% Amizade com ${npcName}! (-10% Energia)`
+          : `+8% Friendship with ${npcName}! (-10% Energy)`
+      );
       const nextState: PlayerSaveState = {
         ...prev,
+        coins: prev.coins + (completedFriendsJustNow ? 200 : 0),
         health: Math.max(0, prev.health - 10),
+        friendshipInteractions: nextFriendshipCount,
+        chapterTasksDone: nextTasks,
         npcRelations: {
           ...prev.npcRelations,
           [targetNpc]: {
@@ -1484,12 +1539,6 @@ export function App() {
       setDialogue(buildNpcDialogue(targetNpc, nextState));
       return nextState;
     });
-    const npcName = getNpcDisplay(targetNpc, lang).name;
-    showToast(
-      lang === 'pt-BR'
-        ? `+8% Amizade com ${npcName}! (-10% Energia)`
-        : `+8% Friendship with ${npcName}! (-10% Energy)`
-    );
   }, [buildNpcDialogue, dialogue, lang, saveState, showToast]);
 
   const handleFlirtFromDialogue = useCallback(() => {
@@ -1663,6 +1712,7 @@ export function App() {
             setHotbarSlots([null, null, null]);
             setActiveSlot(0);
             setHasSave(true);
+            setIntroDoorOpened(false);
             setGameSessionId((id) => id + 1);
             setLoadingMessage(
               lang === 'pt-BR' ? 'Entrando no seu novo apartamento...' : 'Entering your new apartment...'
@@ -1670,11 +1720,11 @@ export function App() {
             setScreen('loading');
             window.setTimeout(() => {
               setScreen('playing');
-              audioService.playDoorbellSound();
+              audioService.playKnockSound();
               showToast(
                 lang === 'pt-BR'
-                  ? 'Trim-trim! Tem alguém na porta do seu apartamento!'
-                  : 'Ding-dong! Someone is at your apartment door!'
+                  ? 'Toc-toc-toc! Tem alguém batendo na porta do seu apartamento!'
+                  : 'Knock-knock! Someone is knocking on your apartment door!'
               );
             }, 700);
           }}
@@ -1779,6 +1829,12 @@ export function App() {
           lang={lang}
           currentChapter={saveState.currentChapter ?? 1}
           townHallChallengeAccepted={Boolean(saveState.townHallChallengeAccepted)}
+          isCafeteriaEmployee={Boolean(saveState.isCafeteriaEmployee)}
+          mailTargetNpcId={
+            saveState.mailQueue && saveState.mailQueue.length > 0
+              ? saveState.mailQueue[saveState.mailDeliveredCount ?? 0] ?? null
+              : null
+          }
           acceptedQuests={saveState.acceptedQuests ?? []}
           chapterTasksDone={saveState.chapterTasksDone ?? []}
           coffeeBeans={saveState.coffeeBeans}
@@ -1878,6 +1934,7 @@ export function App() {
             setDialogue(null);
             EventBus.emit(GameEvents.START_POSTAL_MISSION);
           }}
+          onDeliverMail={handleDeliverMail}
           onAcceptMayorChallenge={handleAcceptMayorChallenge}
           onDeliverEggs={handleDeliverEggs}
           onSellWood={() => {
@@ -1948,8 +2005,8 @@ export function App() {
                   : 'Fishing Rod purchased! Select it in your hotbar to fish.'
                 : toolId === 'scythe'
                 ? lang === 'pt-BR'
-                  ? 'Foice Rural comprada! Selecione na barra para colher café.'
-                  : 'Rural Scythe purchased! Select it in your hotbar to harvest coffee.'
+                  ? 'Enxada Rural comprada! Selecione na barra para colher café.'
+                  : 'Rural Hoe purchased! Select it in your hotbar to harvest coffee.'
                 : lang === 'pt-BR'
                 ? 'Machado comprado! Selecione na barra para cortar árvores.'
                 : 'Axe purchased! Select it in your hotbar to chop trees.',
@@ -2093,7 +2150,16 @@ export function App() {
           lang={lang}
           officeDaysWorked={saveState.officeDaysWorked ?? 0}
           energy={saveState.health}
+          initialTypedCount={
+            codeTypingProgress.dayIndex === (saveState.officeDaysWorked ?? 0)
+              ? codeTypingProgress.typedCount
+              : 0
+          }
+          onProgressChange={(dayIndex, typedCount) =>
+            setCodeTypingProgress({ dayIndex, typedCount })
+          }
           onCompleteShift={(pay, energyCost) => {
+            setCodeTypingProgress({ dayIndex: (saveState.officeDaysWorked ?? 0) + 1, typedCount: 0 });
             audioService.playCoinSound();
             setSaveState((prev) => {
               if (!prev) return prev;
