@@ -200,6 +200,22 @@ export function App() {
   }, [saveState, screen, lang]);
 
   useEffect(() => {
+    if (screen !== 'playing' || !saveState || (saveState.currentChapter ?? 1) !== 1) return;
+    const ch1 = CHAPTERS.find((c) => c.chapter === 1);
+    const done = saveState.chapterTasksDone ?? [];
+    if (ch1 && ch1.tasks.every((t) => done.includes(t.id))) {
+      const timer = window.setTimeout(() => {
+        showToast(
+          lang === 'pt-BR'
+            ? 'Todas as missões concluídas! Durma para o Capítulo 2.'
+            : 'All missions complete! Sleep for Chapter 2.'
+        );
+      }, 2200);
+      return () => window.clearTimeout(timer);
+    }
+  }, [screen, saveState?.currentChapter, saveState?.chapterTasksDone, lang, showToast]);
+
+  useEffect(() => {
     if (screen !== 'playing' || !saveState || saveState.introCompleted || introDoorOpened) return;
     const timer = window.setInterval(() => {
       audioService.playKnockSound();
@@ -347,6 +363,12 @@ export function App() {
         romance: 0,
         giftedToday: false,
       };
+      const mailQ = state.mailQueue ?? [];
+      const mailDeliv = state.mailDeliveredCount ?? 0;
+      const canDeliverMail =
+        mailQ.length > 0 && mailDeliv < mailQ.length && mailQ[mailDeliv] === npcId;
+
+      const buildBase = (): DialogueState => {
       if (npcId === 'well') {
         return {
           npcId,
@@ -532,6 +554,18 @@ export function App() {
               : 'Hello! Go to Mayor Matt’s farmhouse first to accept the missions, then come talk to me!',
           };
         }
+        if (state.chapterTasksDone?.includes('ch1_coffee')) {
+          return {
+            npcId,
+            npcName: disp.name,
+            npcRole: disp.role,
+            relation: rel,
+            romanceable: npc.romanceable,
+            text: isPt
+              ? 'Obrigado pelos 20 grãos de café! A cafeteria está bombando hoje. Quando quiser, pode fazer um turno de barista ou ajudar com as mesas!'
+              : 'Thanks for the 20 coffee beans! The café is booming today. Feel free to work a barista shift or help with the tables anytime!',
+          };
+        }
         if (!state.isCafeteriaEmployee) {
           return {
             npcId,
@@ -620,19 +654,17 @@ export function App() {
         };
       }
 
-      const queue = state.mailQueue ?? [];
-      const delivered = state.mailDeliveredCount ?? 0;
-      const canDeliverMail = queue.length > 0 && delivered < queue.length && queue[delivered] === npcId;
-
       return {
         npcId,
         npcName: disp.name,
         npcRole: disp.role,
         relation: rel,
         romanceable: npc.romanceable,
-        canDeliverMail,
         text: getCityDialogue(npcId, activeLang),
       };
+      };
+
+      return { ...buildBase(), canDeliverMail };
     },
     [lang]
   );
@@ -708,14 +740,22 @@ export function App() {
     };
 
     const onOpenSupermarket = (payload?: { tab?: MarketTab }) => {
-      setShopMode('market');
-      setShopTab(payload?.tab ?? 'food');
-      setIsShopOpen(true);
+      setSaveState((curr) => {
+        if (curr && curr.lastLocation !== 'supermarket') return curr;
+        setShopMode('market');
+        setShopTab(payload?.tab ?? 'food');
+        setIsShopOpen(true);
+        return curr;
+      });
     };
     const onOpenTailorShop = () => {
-      setShopMode('tailor');
-      setShopTab('outfits');
-      setIsShopOpen(true);
+      setSaveState((curr) => {
+        if (curr && curr.lastLocation !== 'tailor_shop') return curr;
+        setShopMode('tailor');
+        setShopTab('outfits');
+        setIsShopOpen(true);
+        return curr;
+      });
     };
     const onChopTree = () => {
       ensureItemInHotbar('wood');
@@ -741,11 +781,7 @@ export function App() {
         if (prev.townHallChallengeAccepted) {
           const prevStreak = prev.eggStreakDays ?? 0;
           const nextEggStreak =
-            prev.eggLastDay === prev.day
-              ? prevStreak
-              : prev.eggLastDay === prev.day - 1
-              ? prevStreak + 1
-              : 1;
+            prev.eggLastDay === prev.day ? prevStreak : prevStreak + 1;
           const milkStreak = prev.milkStreakDays ?? 0;
           const completedFarmJustNow =
             nextEggStreak >= 3 && milkStreak >= 3 && !nextTasks.includes('ch1_farm');
@@ -794,11 +830,7 @@ export function App() {
         if (prev.townHallChallengeAccepted) {
           const prevStreak = prev.milkStreakDays ?? 0;
           const nextMilkStreak =
-            prev.milkLastDay === prev.day
-              ? prevStreak
-              : prev.milkLastDay === prev.day - 1
-              ? prevStreak + 1
-              : 1;
+            prev.milkLastDay === prev.day ? prevStreak : prevStreak + 1;
           const eggStreak = prev.eggStreakDays ?? 0;
           const completedFarmJustNow =
             eggStreak >= 3 && nextMilkStreak >= 3 && !nextTasks.includes('ch1_farm');
@@ -1498,8 +1530,16 @@ export function App() {
   const handleDeliverMail = useCallback(() => {
     if (!dialogue || !saveState) return;
     const npcId = dialogue.npcId;
+    if (saveState.health < 10) {
+      showToast(
+        lang === 'pt-BR'
+          ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+          : 'You are out of energy! Rest at home or eat something bought at the market.'
+      );
+      return;
+    }
     setSaveState((prev) => {
-      if (!prev) return prev;
+      if (!prev || prev.health < 10) return prev;
       const queue = prev.mailQueue ?? [];
       const delivered = prev.mailDeliveredCount ?? 0;
       if (queue.length === 0 || delivered >= queue.length || queue[delivered] !== npcId) {
@@ -1515,15 +1555,16 @@ export function App() {
       showToast(
         lang === 'pt-BR'
           ? allDone
-            ? `Todas as ${queue.length} cartas foram entregues! Missão dos Correios concluída (+$${bonus})!`
-            : `Carta entregue para ${recipientName}! [${nextDelivered}/${queue.length}]`
+            ? `Todas as ${queue.length} cartas foram entregues! Missão dos Correios concluída (+$${bonus} | -10% Energia)!`
+            : `Carta entregue para ${recipientName}! [${nextDelivered}/${queue.length}] (-10% Energia)`
           : allDone
-          ? `All ${queue.length} letters delivered! Mail Quest complete (+$${bonus})!`
-          : `Letter delivered to ${recipientName}! [${nextDelivered}/${queue.length}]`
+          ? `All ${queue.length} letters delivered! Mail Quest complete (+$${bonus} | -10% Energy)!`
+          : `Letter delivered to ${recipientName}! [${nextDelivered}/${queue.length}] (-10% Energy)`
       );
       const updated: PlayerSaveState = {
         ...prev,
         coins: prev.coins + bonus,
+        health: Math.max(0, prev.health - 10),
         mailDelivered: (prev.mailDelivered ?? 0) + 1,
         mailDeliveredCount: allDone ? 0 : nextDelivered,
         mailQueue: allDone ? [] : queue,
@@ -1884,6 +1925,8 @@ export function App() {
         onOpenMap={() => setIsMapOpen(true)}
         onOpenSuggestion={() => setIsSuggestionOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
+        chapter1Completed={(saveState.currentChapter ?? 1) >= 2}
+        onOpenChapter1Ending={() => setIsChapter1EndingOpen(true)}
         onUnsupportedFullscreen={() =>
           showToast(
             lang === 'pt-BR'
@@ -1932,7 +1975,7 @@ export function App() {
         <div
           className={`fixed left-1/2 -translate-x-1/2 z-50 pixel-panel font-bold text-[#3e2226] text-center ${
             isMobileDevice
-              ? 'top-12 max-w-[88vw] px-2.5 py-1 text-[10px] leading-tight'
+              ? 'bottom-10 max-w-[66vw] px-2.5 py-1 text-[9.5px] leading-tight'
               : 'top-20 px-4 py-2 text-xs'
           }`}
         >
@@ -1944,7 +1987,7 @@ export function App() {
         <div
           className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-20 pixel-panel-dark font-bold text-center ${
             isMobileDevice
-              ? 'bottom-16 max-w-[66vw] px-2.5 py-1 text-[10px] truncate'
+              ? 'bottom-2 max-w-[58vw] px-2.5 py-0.5 text-[9.5px] truncate'
               : 'bottom-24 px-3.5 py-1.5 text-xs'
           }`}
         >
@@ -2368,17 +2411,15 @@ export function App() {
           energy={saveState.health}
           onCompleteShift={(pay, energyCost) => {
             audioService.playCoinSound();
-            const taskForJob =
-              activeJob === 'cafeteria'
-                ? 'ch1_coffee'
-                : activeJob === 'store'
-                ? 'ch1_market'
-                : 'ch2_office';
+            const taskForJob = activeJob === 'store' ? 'ch1_market' : null;
             setSaveState((prev) => {
               if (!prev) return prev;
               const nextShifts = (prev.shiftsCompleted ?? 0) + 1;
               const prevTasks = prev.chapterTasksDone ?? [];
-              const nextTasks = prevTasks.includes(taskForJob) ? prevTasks : [...prevTasks, taskForJob];
+              const nextTasks =
+                taskForJob && !prevTasks.includes(taskForJob)
+                  ? [...prevTasks, taskForJob]
+                  : prevTasks;
               let nextChapter = prev.currentChapter ?? 1;
               const chDef = CHAPTERS.find((c) => c.chapter === nextChapter);
               if (nextChapter > 1 && chDef && chDef.tasks.every((t) => nextTasks.includes(t.id)) && nextChapter < 4) {

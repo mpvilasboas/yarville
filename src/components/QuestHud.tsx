@@ -32,7 +32,7 @@ const CHAPTER_PT: Record<number, { title: string; tasks: Record<string, { label:
       ch1_coffee: { label: 'Will Precisa de Café', desc: 'Colha 20 grãos de café no Cafezal Rural (norte) com sua enxada e leve ao Will.' },
       ch1_cafe_clean: { label: 'Limpar Mesas do Café', desc: 'Na Cafeteria do Will, aproxime-se das 4 mesas sujas e limpe com Espaço.' },
       ch1_office: { label: 'Segurança da Cidade', desc: 'Vá ao Escritório Tech falar com Kai e programe em 4 dias diferentes.' },
-      ch1_farm: { label: 'Fazenda do Prefeito', desc: 'No Galinheiro e Estábulo (noroeste): colha ovos e tire leite por 3 dias seguidos.' },
+      ch1_farm: { label: 'Fazenda do Prefeito', desc: 'No Galinheiro e Estábulo (noroeste): colha ovos e tire leite em 3 dias diferentes.' },
       ch1_friends: { label: 'Amizades em Yarville', desc: 'Clique nos moradores e use Conversar ou Presente 10 vezes.' },
     },
   },
@@ -138,7 +138,13 @@ export function QuestHud({
         </button>
 
         {expanded && (
-          <div className="p-3 text-xs flex flex-col gap-2 max-h-[55dvh] sm:max-h-none overflow-y-auto">
+          <div
+            className={`p-3 text-xs flex flex-col gap-2 ${
+              isMobile
+                ? 'max-h-[calc(100dvh-135px)] overflow-y-auto touch-pan-y overscroll-contain'
+                : ''
+            }`}
+          >
             {currentChapter >= 2 ? (
               <div className="flex items-start gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-2.5 text-[#3e2226]">
                 <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#ab6527]" />
@@ -151,6 +157,13 @@ export function QuestHud({
             ) : (
               <>
                 <div className="font-bold text-[#3e2226]">{pt ? pt.title : chapter.title}</div>
+                {currentChapter === 1 && remainingCount === 0 && (
+                  <div className="bg-[#92c956]/30 border-2 border-[#295e3a] px-2.5 py-1.5 text-[11px] font-bold text-[#295e3a]">
+                    {lang === 'pt-BR'
+                      ? 'Durma para o Capítulo 2!'
+                      : 'Sleep for Chapter 2!'}
+                  </div>
+                )}
                 <div className="flex flex-col gap-1.5">
               {visibleTasks.length === 0 ? (
                 <div className="font-pixel-body text-sm text-[#6b3e2e] leading-tight">

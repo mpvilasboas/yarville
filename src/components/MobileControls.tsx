@@ -80,14 +80,14 @@ export function MobileControls({ lang, interactionPrompt }: MobileControlsProps)
           e.stopPropagation();
           EventBus.emit(GameEvents.VIRTUAL_INTERACT);
         }}
-        className={`pointer-events-auto fixed bottom-5 right-5 w-16 h-16 rounded-full border-4 border-[#3e2226] shadow-lg flex flex-col items-center justify-center gap-0.5 touch-manipulation active:scale-95 ${
+        className={`pointer-events-auto fixed bottom-3 right-3 w-14 h-14 rounded-full border-4 border-[#3e2226] shadow-lg flex flex-col items-center justify-center gap-0.5 touch-manipulation active:scale-95 ${
           interactionPrompt
             ? 'bg-[#fae078] text-[#3e2226] ring-4 ring-[#cf9359]/70'
             : 'bg-[#cf9359]/90 text-[#3e2226]'
         }`}
         aria-label={lang === 'pt-BR' ? 'Interagir' : 'Interact'}
       >
-        <Hand className="w-6 h-6" />
+        <Hand className="w-5 h-5" />
         <span className="text-[9px] font-bold leading-none">
           {lang === 'pt-BR' ? 'AÇÃO' : 'ACT'}
         </span>

@@ -92,7 +92,7 @@ export function InventoryBar({
     <div
       className={
         isMobile
-          ? 'fixed bottom-2 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 pointer-events-auto'
+          ? 'fixed bottom-20 right-3 z-20 flex flex-col items-end gap-1 pointer-events-auto'
           : 'fixed bottom-3 left-3 z-20 flex flex-col items-start gap-1.5 pointer-events-auto'
       }
     >
@@ -105,7 +105,7 @@ export function InventoryBar({
       <div
         className={
           isMobile
-            ? 'pixel-panel p-1 flex flex-row items-center gap-1'
+            ? 'pixel-panel p-0.5 flex flex-col items-center gap-0.5'
             : 'pixel-panel p-1.5 flex flex-col items-center gap-1.5'
         }
       >
@@ -116,17 +116,17 @@ export function InventoryBar({
               key={idx}
               type="button"
               onClick={() => onSelectSlot(idx)}
-              className={`relative w-11 h-11 flex items-center justify-center cursor-pointer ${
-                isActive ? 'pixel-slot-active' : 'pixel-slot'
-              }`}
+              className={`relative flex items-center justify-center cursor-pointer ${
+                isMobile ? 'w-8 h-8' : 'w-11 h-11'
+              } ${isActive ? 'pixel-slot-active' : 'pixel-slot'}`}
               title={itemId ? `${idx + 1}: ${labels[itemId]}` : `${idx + 1}: ${t.empty}`}
             >
-              <span className="absolute top-0.5 left-1 text-[9px] font-bold text-[#3e2226]">
+              <span className="absolute top-0.5 left-1 text-[8px] font-bold text-[#3e2226]">
                 {idx + 1}
               </span>
-              {itemId && <PixelItemIcon itemId={itemId} size={30} />}
+              {itemId && <PixelItemIcon itemId={itemId} size={isMobile ? 20 : 30} />}
               {itemId && (itemCounts[itemId] ?? 0) > 0 && (
-                <span className="absolute bottom-0.5 right-1 text-[9px] font-bold text-[#3e2226] bg-[#fff8eb]/85 px-0.5 leading-none">
+                <span className="absolute bottom-0.5 right-1 text-[8px] font-bold text-[#3e2226] bg-[#fff8eb]/85 px-0.5 leading-none">
                   {itemCounts[itemId]}
                 </span>
               )}
@@ -137,11 +137,13 @@ export function InventoryBar({
         <button
           type="button"
           onClick={onOpenInventory}
-          className="pixel-btn w-11 h-11 md:h-10 flex flex-col items-center justify-center gap-0.5 cursor-pointer md:mt-0.5"
+          className={`pixel-btn flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+            isMobile ? 'w-8 h-8' : 'w-11 h-10 mt-0.5'
+          }`}
           title={`${t.inventoryTitle} (I)`}
         >
-          <Backpack className="w-4 h-4" />
-          <span className="text-[9px] font-bold">[I]</span>
+          <Backpack className={isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+          {!isMobile && <span className="text-[9px] font-bold">[I]</span>}
         </button>
       </div>
     </div>

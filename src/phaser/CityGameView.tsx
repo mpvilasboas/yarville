@@ -81,6 +81,7 @@ import {
   createTileFloorTile,
   createTreeSprite,
   createTreeStumpSprite,
+  createUmbrellaSprite,
   createWaterFishTile,
   createWaterTile,
   createWoodFloorTile,
@@ -118,6 +119,7 @@ interface NpcRuntime {
   name: string;
   role: string;
   sprite: Phaser.GameObjects.Image;
+  umbrellaSprite: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
   bubbleBg: Phaser.GameObjects.Graphics;
   bubbleTxt: Phaser.GameObjects.Text;
@@ -351,6 +353,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       private worldLayer!: Phaser.GameObjects.Layer;
       private entityLayer!: Phaser.GameObjects.Layer;
       private playerSprite!: Phaser.GameObjects.Image;
+      private playerUmbrellaSprite!: Phaser.GameObjects.Image;
       private heldItemSprite!: Phaser.GameObjects.Image;
       private toolSwingAngle = 0;
       private playerShadow!: Phaser.GameObjects.Ellipse;
@@ -427,7 +430,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         if (currentLocation === 'town') {
           cam.setZoom(cityZoom);
           cam.setBounds(0, 0, this.mapCols * TILE, this.mapRows * TILE);
-          cam.startFollow(this.playerSprite, true, 0.35, 0.35);
+          cam.startFollow(this.playerSprite, true, isMobileScreen ? 1 : 0.35, isMobileScreen ? 1 : 0.35);
         } else {
           // On mobile, zoom out enough to see the whole room (counter, NPCs, door) cleanly
           const worldW = this.mapCols * TILE;
@@ -436,12 +439,15 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             ? Math.min(2.2, Math.max(1.45, Math.min(viewW / worldW, viewH / worldH)))
             : cityZoom;
           cam.setZoom(interiorZoom);
+          const camViewW = viewW / interiorZoom;
+          const camViewH = viewH / interiorZoom;
+          const padX = Math.max(0, (camViewW - worldW) / 2);
+          const padY = Math.max(0, (camViewH - worldH) / 2);
+          cam.setBounds(-padX, -TILE * 2 - padY, worldW + padX * 2, worldH + padY * 2);
           if (worldW * interiorZoom > viewW + 2 || worldH * interiorZoom > viewH + 2) {
-            cam.setBounds(0, -TILE * 2, worldW, worldH);
             cam.startFollow(this.playerSprite, true, 0.35, 0.35);
           } else {
             cam.stopFollow();
-            cam.removeBounds();
             cam.centerOn(worldW / 2, (this.mapRows * TILE) / 2 - TILE);
           }
         }
@@ -570,6 +576,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         for (const id of itemIds) {
           this.registerCanvasTex(`item_${id}`, createItemSprite(id));
         }
+        this.registerCanvasTex('prop_umbrella', createUmbrellaSprite());
 
         this.registerCharacterTextures('player', currentAvatar);
         (Object.keys(NPCS) as NpcId[]).forEach((id) => {
@@ -582,7 +589,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.playerShadow = this.add.ellipse(0, 0, 12, 5, 0x1e2136, 0.35);
         this.playerSprite = this.add.image(0, 0, 'char_player_down_0').setOrigin(0.5, 0.92);
         this.heldItemSprite = this.add.image(0, 0, 'item_apt_key').setScale(0.65).setVisible(false);
-        this.entityLayer.add([this.playerShadow, this.playerSprite, this.heldItemSprite]);
+        this.playerUmbrellaSprite = this.add.image(0, 0, 'prop_umbrella').setOrigin(0.5, 0.92).setVisible(false);
+        this.entityLayer.add([this.playerShadow, this.playerSprite, this.heldItemSprite, this.playerUmbrellaSprite]);
 
         this.playerBubbleBg = this.add.graphics().setDepth(6000).setVisible(false);
         this.playerBubbleTxt = this.add
@@ -846,6 +854,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       }
 
       private handleCowInteract(cow: FarmAnimal) {
+        if (currentLocation !== 'cow_barn') return;
         if (!cow.inStall) {
           cow.returningToStall = true;
           cow.targetX = cow.stallX ?? cow.x;
@@ -863,8 +872,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           EventBus.emit(
             GameEvents.SHOW_TOAST,
             currentLang === 'pt-BR'
-              ? 'Esta vaca já deu leite hoje!'
-              : 'This cow has already been milked today!'
+              ? 'Ordenha de hoje já realizada! Volte amanhã.'
+              : "Today's milking is already done! Come back tomorrow."
           );
           return;
         }
@@ -967,6 +976,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         const disp = getNpcDisplay(id, currentLang);
         const alreadyHome = currentLocation === 'town' && timeMinutes >= curfewMinutes;
         const sprite = this.add.image(x * TILE, y * TILE, `char_${id}_down_0`).setOrigin(0.5, 0.92).setDepth(y * TILE).setVisible(!alreadyHome);
+        const umbrellaSprite = this.add.image(x * TILE, y * TILE - 12, 'prop_umbrella').setOrigin(0.5, 0.92).setDepth(y * TILE + 2).setVisible(false);
         const shortName = disp.name.replace(/^(Prefeito|Primeira-Dama|Mayor|First Lady|Sr\.|Mr\.)\s+/i, '');
         const label = this.add
           .text(x * TILE, y * TILE - 34, shortName, {
@@ -993,12 +1003,13 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           .setDepth(6001)
           .setResolution(2)
           .setVisible(false);
-        this.entityLayer.add([sprite, label, bubbleBg, bubbleTxt]);
+        this.entityLayer.add([sprite, umbrellaSprite, label, bubbleBg, bubbleTxt]);
         this.npcs.push({
           id,
           name: disp.name,
           role: disp.role,
           sprite,
+          umbrellaSprite,
           label,
           bubbleBg,
           bubbleTxt,
@@ -2201,6 +2212,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               }
             };
             tbl.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+              if (isInputFocused) return;
               if (ptr.leftButtonDown()) interactTable();
             });
             this.interactables.push({
@@ -2316,6 +2328,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 .setDepth((gy + 1) * TILE)
                 .setInteractive({ useHandCursor: true });
               shelf.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+                if (isInputFocused) return;
                 if (ptr.leftButtonDown()) EventBus.emit(GameEvents.OPEN_SUPERMARKET, { tab: aisle.tab });
               });
               this.entityLayer.add(shelf);
@@ -2636,6 +2649,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               .setDepth((ls.gy + 2) * TILE)
               .setInteractive({ useHandCursor: true });
             hit.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+              if (isInputFocused) return;
               if (ptr.leftButtonDown()) {
                 EventBus.emit(GameEvents.OPEN_LORE_BOOK, { bookIndex: ls.bookIndex });
               }
@@ -2770,6 +2784,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               EventBus.emit(GameEvents.COLLECT_EGG);
             };
             nestSpr.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+              if (isInputFocused) return;
               if (ptr.leftButtonDown()) collect();
             });
             this.interactables.push({
@@ -2895,6 +2910,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               returningToStall: false,
             };
             cowSpr.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+              if (isInputFocused) return;
               if (ptr.leftButtonDown()) this.handleCowInteract(cowObj);
             });
             this.farmAnimals.push(cowObj);
@@ -3223,13 +3239,27 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         }
 
         const frame = isMoving ? (Math.floor(this.walkTime) % 2 === 0 ? 1 : 2) : 0;
+        const playerTex = `char_player_${this.playerDir}_${frame}`;
+        if (this.playerSprite.texture.key !== playerTex) {
+          this.playerSprite.setTexture(playerTex);
+        }
         this.playerSprite
-          .setTexture(`char_player_${this.playerDir}_${frame}`)
           .setPosition(this.playerX * TILE, this.playerY * TILE)
           .setDepth(this.playerY * TILE);
         this.playerShadow
           .setPosition(this.playerX * TILE, this.playerY * TILE)
           .setDepth(this.playerY * TILE - 1);
+
+        const showPlayerUmbrella = weather === 'Chuvoso' && currentLocation === 'town' && !isSleeping;
+        if (showPlayerUmbrella) {
+          const umbOffsetX = this.playerDir === 'left' ? -3 : 3;
+          this.playerUmbrellaSprite
+            .setPosition(this.playerX * TILE + umbOffsetX, this.playerY * TILE - 13)
+            .setDepth(this.playerY * TILE + 2)
+            .setVisible(true);
+        } else if (this.playerUmbrellaSprite.visible) {
+          this.playerUmbrellaSprite.setVisible(false);
+        }
 
         if (heldItemId && !isSleeping && this.playerDir !== 'up') {
           const isHandleTool =
@@ -3489,10 +3519,22 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             }
           }
           const nf = Math.hypot(npc.targetX - npc.x, npc.targetY - npc.y) > 0.15 ? (Math.floor(npc.walkTime) % 2 === 0 ? 1 : 2) : 0;
+          const npcTex = `char_${npc.id}_${npc.dir}_${nf}`;
+          if (npc.sprite.texture.key !== npcTex) {
+            npc.sprite.setTexture(npcTex);
+          }
           npc.sprite
-            .setTexture(`char_${npc.id}_${npc.dir}_${nf}`)
             .setPosition(npc.x * TILE, npc.y * TILE)
             .setDepth(npc.y * TILE);
+          const showNpcUmbrella = weather === 'Chuvoso' && currentLocation === 'town' && !npc.isAtHome;
+          if (showNpcUmbrella) {
+            npc.umbrellaSprite
+              .setPosition(npc.x * TILE + (npc.dir === 'left' ? -3 : 3), npc.y * TILE - 13)
+              .setDepth(npc.y * TILE + 2)
+              .setVisible(true);
+          } else if (npc.umbrellaSprite.visible) {
+            npc.umbrellaSprite.setVisible(false);
+          }
           npc.label.setPosition(npc.x * TILE, npc.y * TILE - 34);
         }
 
@@ -3833,8 +3875,15 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       fireplaceOn = payload.fireplaceOn;
     };
     const onInputFocused = (focused: boolean) => {
-      isInputFocused = focused;
-      scene.setKeyboardEnabled(!focused);
+      if (focused) {
+        isInputFocused = true;
+        scene.setKeyboardEnabled(false);
+      } else {
+        scene.setKeyboardEnabled(true);
+        window.setTimeout(() => {
+          isInputFocused = false;
+        }, 120);
+      }
     };
     const onEmote = (payload: EmotePayload) => {
       const map: Record<string, string> = { happy: ':)', heart: '<3', coffee: 'Coffee!', wave: 'Hey!' };

@@ -113,7 +113,7 @@ export function AvatarModal({
       onClick={onClose}
     >
       <div
-        className="pixel-panel w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden"
+        className="pixel-panel w-full max-w-xl max-h-[92dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b-2 border-[#3e2226] bg-[#cf9359]">
@@ -128,7 +128,7 @@ export function AvatarModal({
           </button>
         </div>
 
-        <div className="p-4 overflow-y-auto space-y-4 text-xs">
+        <div className="p-4 overflow-y-auto touch-pan-y overscroll-contain space-y-4 text-xs">
           <div className="flex items-center gap-4">
             <div className="flex flex-col items-center gap-1.5 shrink-0">
               <div className="pixel-slot w-24 h-28 flex items-center justify-center">
@@ -347,48 +347,92 @@ export function AvatarModal({
                 </div>
               </div>
 
-              <div>
-                <span className="block text-[#6b3e2e] mb-1 font-bold">
-                  {lang === 'pt-BR' ? 'Acessórios' : 'Accessories'}
-                </span>
-                <div className="flex flex-wrap gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setDraft({ ...draft, hat: 'none', glasses: 'none', coat: 'none' })}
-                    className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#cf9359]/30 cursor-pointer"
-                  >
-                    {lang === 'pt-BR' ? 'Padrão' : 'Default'}
-                  </button>
-                  {hatOptions.map((h) => (
+              <div className="sm:col-span-3 space-y-2.5 pt-1 border-t border-[#cf9359]/60">
+                <div>
+                  <span className="block text-[#6b3e2e] mb-1 font-bold">
+                    {lang === 'pt-BR' ? 'Chapéu / Cabeça' : 'Hat / Head'}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={h.id}
                       type="button"
-                      onClick={() => setDraft({ ...draft, hat: h.styleId as HatStyleId })}
-                      className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#fae078] cursor-pointer"
+                      onClick={() => setDraft({ ...draft, hat: 'none' })}
+                      className={`px-2.5 py-1 text-[11px] border-2 border-[#3e2226] font-bold cursor-pointer ${
+                        draft.hat === 'none' ? 'bg-[#fae078]' : 'bg-[#cf9359]/35'
+                      }`}
                     >
-                      {h.name}
+                      {lang === 'pt-BR' ? 'Nenhum' : 'None'}
                     </button>
-                  ))}
-                  {glassesOptions.map((g) => (
+                    {hatOptions.map((h) => (
+                      <button
+                        key={h.id}
+                        type="button"
+                        onClick={() => setDraft({ ...draft, hat: h.styleId as HatStyleId })}
+                        className={`px-2.5 py-1 text-[11px] border-2 border-[#3e2226] font-bold cursor-pointer ${
+                          draft.hat === h.styleId ? 'bg-[#fae078]' : 'bg-[#cf9359]/35'
+                        }`}
+                      >
+                        {h.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-[#6b3e2e] mb-1 font-bold">
+                    {lang === 'pt-BR' ? 'Óculos' : 'Glasses'}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={g.id}
                       type="button"
-                      onClick={() => setDraft({ ...draft, glasses: g.styleId as GlassesStyleId })}
-                      className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#fae078] cursor-pointer"
+                      onClick={() => setDraft({ ...draft, glasses: 'none' })}
+                      className={`px-2.5 py-1 text-[11px] border-2 border-[#3e2226] font-bold cursor-pointer ${
+                        draft.glasses === 'none' ? 'bg-[#fae078]' : 'bg-[#cf9359]/35'
+                      }`}
                     >
-                      {g.name}
+                      {lang === 'pt-BR' ? 'Nenhum' : 'None'}
                     </button>
-                  ))}
-                  {coatOptions.map((c) => (
+                    {glassesOptions.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setDraft({ ...draft, glasses: g.styleId as GlassesStyleId })}
+                        className={`px-2.5 py-1 text-[11px] border-2 border-[#3e2226] font-bold cursor-pointer ${
+                          draft.glasses === g.styleId ? 'bg-[#fae078]' : 'bg-[#cf9359]/35'
+                        }`}
+                      >
+                        {g.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-[#6b3e2e] mb-1 font-bold">
+                    {lang === 'pt-BR' ? 'Casaco / Jaqueta' : 'Coat / Jacket'}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={c.id}
                       type="button"
-                      onClick={() => setDraft({ ...draft, coat: c.styleId as CoatStyleId })}
-                      className="px-2 py-0.5 text-[10px] border border-[#3e2226] bg-[#fae078] cursor-pointer"
+                      onClick={() => setDraft({ ...draft, coat: 'none' })}
+                      className={`px-2.5 py-1 text-[11px] border-2 border-[#3e2226] font-bold cursor-pointer ${
+                        draft.coat === 'none' ? 'bg-[#fae078]' : 'bg-[#cf9359]/35'
+                      }`}
                     >
-                      {c.name}
+                      {lang === 'pt-BR' ? 'Nenhum' : 'None'}
                     </button>
-                  ))}
+                    {coatOptions.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setDraft({ ...draft, coat: c.styleId as CoatStyleId })}
+                        className={`px-2.5 py-1 text-[11px] border-2 border-[#3e2226] font-bold cursor-pointer ${
+                          draft.coat === c.styleId ? 'bg-[#fae078]' : 'bg-[#cf9359]/35'
+                        }`}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

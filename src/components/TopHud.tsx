@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  CheckCircle2,
   Coins,
   Heart,
   HelpCircle,
@@ -37,6 +38,8 @@ interface TopHudProps {
   onOpenSuggestion: () => void;
   onOpenHelp: () => void;
   onUnsupportedFullscreen?: () => void;
+  chapter1Completed?: boolean;
+  onOpenChapter1Ending?: () => void;
 }
 
 function getWeatherLabel(lang: Language, weather: Weather, timeMinutes: number): string {
@@ -77,6 +80,8 @@ export function TopHud({
   onOpenSuggestion,
   onOpenHelp,
   onUnsupportedFullscreen,
+  chapter1Completed = false,
+  onOpenChapter1Ending,
 }: TopHudProps) {
   const t = TEXT[lang];
   const [isFullscreen, setIsFullscreen] = useState(
@@ -185,6 +190,16 @@ export function TopHud({
             )}
           </div>
 
+          {chapter1Completed && onOpenChapter1Ending && (
+            <button
+              onClick={onOpenChapter1Ending}
+              className={`pixel-btn cursor-pointer bg-[#fae078] ${isMobile ? 'p-1' : 'p-2'}`}
+              title={lang === 'pt-BR' ? 'Resumo do Fim do Capítulo 1' : 'Chapter 1 Ending Summary'}
+            >
+              <CheckCircle2 className={`${isMobile ? 'w-3 h-3' : 'w-4 h-4'} text-[#295e3a]`} />
+            </button>
+          )}
+
           <button
             onClick={onOpenMap}
             className={`pixel-btn flex items-center gap-1 font-bold cursor-pointer ${
@@ -248,10 +263,18 @@ export function TopHud({
         </div>
 
         {mailQueue && mailQueue.length > 0 && mailDeliveredCount < mailQueue.length && (
-          <div className="pixel-panel px-3 py-1.5 flex items-center gap-2 text-xs font-bold">
-            <Mail className="w-4 h-4 text-[#b34b46]" />
-            <span>
-              {t.deliverTo}: {getNpcDisplay(mailQueue[mailDeliveredCount], lang).name} ({getNpcLocationHint(mailQueue[mailDeliveredCount], lang)}) · {mailDeliveredCount + 1}/{mailQueue.length}
+          <div
+            className={`pixel-panel flex items-center font-bold ${
+              isMobile
+                ? 'px-1.5 py-0.5 gap-1 text-[9px] max-w-[52vw] mr-11'
+                : 'px-3 py-1.5 gap-2 text-xs'
+            }`}
+          >
+            <Mail className={`${isMobile ? 'w-3 h-3' : 'w-4 h-4'} shrink-0 text-[#b34b46]`} />
+            <span className="truncate">
+              {isMobile
+                ? `${getNpcDisplay(mailQueue[mailDeliveredCount], lang).name} (${getNpcLocationHint(mailQueue[mailDeliveredCount], lang)}) · ${mailDeliveredCount + 1}/${mailQueue.length}`
+                : `${t.deliverTo}: ${getNpcDisplay(mailQueue[mailDeliveredCount], lang).name} (${getNpcLocationHint(mailQueue[mailDeliveredCount], lang)}) · ${mailDeliveredCount + 1}/${mailQueue.length}`}
             </span>
           </div>
         )}

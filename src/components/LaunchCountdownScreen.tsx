@@ -46,8 +46,8 @@ export function LaunchCountdownScreen({
   const pad = (n: number) => String(n).padStart(2, '0');
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center p-4 bg-[#1e2136]/45 backdrop-blur-[2px]">
-      <div className="pixel-panel w-full max-w-md p-6 flex flex-col items-center gap-4 text-center relative">
+    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center p-3 sm:p-4 bg-[#1e2136]/45 sm:backdrop-blur-[2px] overflow-y-auto">
+      <div className="pixel-panel w-full max-w-md p-4 sm:p-6 flex flex-col items-center gap-2.5 sm:gap-4 text-center relative max-h-[94dvh] overflow-y-auto my-auto">
         <button
           type="button"
           onClick={onToggleLanguage}

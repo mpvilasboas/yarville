@@ -45,7 +45,7 @@ export const CHAPTERS: ChapterDefinition[] = [
       {
         id: 'ch1_farm',
         label: "Mayor's Farm Chores",
-        description: 'At the NW Farmstead: collect eggs (3 days in a row) and milk cows (3 days in a row).',
+        description: 'At the NW Farmstead: collect eggs (on 3 different days) and milk cows (on 3 different days).',
       },
       {
         id: 'ch1_friends',

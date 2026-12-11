@@ -1679,8 +1679,12 @@ export function createCharacterSprite(
     }
 
     // Side-profile Glasses
-    if (appearance.glasses !== 'none') {
+    if (appearance.glasses === 'redondo') {
       p(ctx, isLeft ? 4 : 9, 8 + bob, RAMP.asphalt[0], 3, 2);
+      p(ctx, isLeft ? 5 : 10, 8 + bob, RAMP.glass[2], 1, 1);
+    } else if (appearance.glasses === 'quadrado') {
+      p(ctx, isLeft ? 4 : 9, 7 + bob, '#111827', 3, 3);
+      p(ctx, isLeft ? 5 : 10, 8 + bob, '#1f2937', 1, 1);
     }
 
     // Side-profile Torso (6px wide centered)
@@ -1702,8 +1706,23 @@ export function createCharacterSprite(
     p(ctx, (isLeft ? 5 : 6) + stride, 28, shoes[0], 4, 2);
     p(ctx, (isLeft ? 5 : 7) + stride, 28, shoes[2], 3, 1);
 
+    // Side-profile Coat / Jacket over torso & legs
+    if (appearance.coat === 'jaqueta') {
+      p(ctx, 5, 13 + bob, '#243b5e', 6, 8);
+      p(ctx, 6, 14 + bob, '#3b6998', 4, 6);
+    } else if (appearance.coat === 'sobretudo') {
+      p(ctx, 5, 13 + bob, '#4a3122', 6, 12);
+      p(ctx, 6, 14 + bob, '#7a4b31', 4, 10);
+    }
+
     // Near Arm swinging in front of torso
-    p(ctx, 7 - stride, 14 + bob, shirt[1], 2, 5);
+    const sleeveDark =
+      appearance.coat === 'jaqueta'
+        ? '#2b4c7e'
+        : appearance.coat === 'sobretudo'
+        ? '#5c3a28'
+        : shirt[1];
+    p(ctx, 7 - stride, 14 + bob, sleeveDark, 2, 5);
     p(ctx, 7 - stride, 19 + bob, skin[2], 2, 2);
 
     // Long hair draped OVER the shirt/shoulder
@@ -1776,10 +1795,17 @@ export function createCharacterSprite(
   }
 
   // Glasses
-  if (appearance.glasses !== 'none' && dir === 'down') {
+  if (appearance.glasses === 'redondo' && dir === 'down') {
     p(ctx, 5, 9 + bob, RAMP.asphalt[0], 2, 2);
     p(ctx, 9, 9 + bob, RAMP.asphalt[0], 2, 2);
+    p(ctx, 6, 9 + bob, RAMP.glass[2], 1, 1);
+    p(ctx, 10, 9 + bob, RAMP.glass[2], 1, 1);
     p(ctx, 7, 9 + bob, RAMP.asphalt[0], 2, 1);
+  } else if (appearance.glasses === 'quadrado' && dir === 'down') {
+    p(ctx, 5, 8 + bob, '#111827', 3, 3);
+    p(ctx, 8, 8 + bob, '#111827', 3, 3);
+    p(ctx, 6, 9 + bob, '#374151', 1, 1);
+    p(ctx, 9, 9 + bob, '#374151', 1, 1);
   }
 
   // Torso (y: 13..22)
@@ -1788,9 +1814,15 @@ export function createCharacterSprite(
   p(ctx, 5, 14 + bob, shirt[3], 3, 2);
 
   // Arms
-  p(ctx, 3, 14 + bob + legL, shirt[1], 1, 5);
+  const frontSleeve =
+    appearance.coat === 'jaqueta'
+      ? '#2b4c7e'
+      : appearance.coat === 'sobretudo'
+      ? '#5c3a28'
+      : shirt[1];
+  p(ctx, 3, 14 + bob + legL, frontSleeve, 1, 5);
   p(ctx, 3, 19 + bob + legL, skin[2], 1, 2);
-  p(ctx, 12, 14 + bob + legR, shirt[1], 1, 5);
+  p(ctx, 12, 14 + bob + legR, frontSleeve, 1, 5);
   p(ctx, 12, 19 + bob + legR, skin[2], 1, 2);
 
   // Legs / Skirt & Shoes (y: 22..30)
@@ -1811,6 +1843,29 @@ export function createCharacterSprite(
   p(ctx, 5, 28 + legL, shoes[2], 2, 1);
   p(ctx, 8, 28 + legR, shoes[0], 3, 2);
   p(ctx, 9, 28 + legR, shoes[2], 2, 1);
+
+  // Front / Back Coat / Jacket overlay
+  if (appearance.coat === 'jaqueta') {
+    if (dir === 'up') {
+      p(ctx, 4, 13 + bob, '#243b5e', 8, 8);
+      p(ctx, 5, 14 + bob, '#3b6998', 6, 6);
+    } else {
+      p(ctx, 4, 13 + bob, '#243b5e', 3, 8);
+      p(ctx, 9, 13 + bob, '#243b5e', 3, 8);
+      p(ctx, 5, 14 + bob, '#3b6998', 2, 6);
+      p(ctx, 9, 14 + bob, '#3b6998', 2, 6);
+    }
+  } else if (appearance.coat === 'sobretudo') {
+    if (dir === 'up') {
+      p(ctx, 4, 13 + bob, '#4a3122', 8, 12);
+      p(ctx, 5, 14 + bob, '#7a4b31', 6, 10);
+    } else {
+      p(ctx, 4, 13 + bob, '#4a3122', 3, 12);
+      p(ctx, 9, 13 + bob, '#4a3122', 3, 12);
+      p(ctx, 5, 14 + bob, '#7a4b31', 2, 10);
+      p(ctx, 9, 14 + bob, '#7a4b31', 2, 10);
+    }
+  }
 
   // Long hair draped OVER the shirt/shoulders (after torso & arms)
   if (appearance.hairStyle === 'longo') {
@@ -2296,6 +2351,41 @@ export function createSchoolSprite(inMaintenance: boolean): HTMLCanvasElement {
       p(ctx, cx + 1, 107, '#ffffff', 4, 2);
     }
   }
+
+  return c;
+}
+
+/** 22x24 16-bit Pixel-Art Rain Umbrella held overhead */
+export function createUmbrellaSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(22, 24);
+  const out = '#3e2226';
+  const blueDark = '#1d4ed8';
+  const blueMid = '#3b82f6';
+  const blueLight = '#93c5fd';
+  const wood = '#8c583a';
+
+  // Top tip
+  p(ctx, 10, 0, out, 2, 2);
+  // Dome canopy outline + fill
+  p(ctx, 5, 2, out, 12, 2);
+  p(ctx, 2, 4, out, 18, 2);
+  p(ctx, 0, 6, out, 22, 5);
+  p(ctx, 6, 3, blueMid, 10, 2);
+  p(ctx, 3, 5, blueMid, 16, 2);
+  p(ctx, 1, 7, blueMid, 20, 3);
+  // Canopy ribs & specular highlight
+  p(ctx, 5, 4, blueLight, 4, 2);
+  p(ctx, 3, 6, blueLight, 4, 3);
+  p(ctx, 10, 3, blueDark, 2, 7);
+  p(ctx, 15, 5, blueDark, 2, 5);
+  p(ctx, 1, 9, blueDark, 20, 1);
+
+  // Wooden shaft & curved J-handle
+  p(ctx, 10, 10, out, 2, 12);
+  p(ctx, 10, 11, wood, 1, 10);
+  p(ctx, 8, 21, out, 4, 3);
+  p(ctx, 8, 20, out, 2, 2);
+  p(ctx, 9, 21, wood, 2, 2);
 
   return c;
 }
