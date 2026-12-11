@@ -64,6 +64,7 @@ export const GameEvents = {
   LOCATION_CHANGED: 'location-changed',
   OPEN_NPC_MENU: 'open-npc-menu',
   OPEN_NPC_DIALOGUE: 'open-npc-dialogue',
+  OPEN_PET_DIALOGUE: 'open-pet-dialogue',
   HARVEST_COFFEE: 'harvest-coffee',
   SLEEP_IN_BED: 'sleep-in-bed',
   OPEN_FRIDGE: 'open-fridge',

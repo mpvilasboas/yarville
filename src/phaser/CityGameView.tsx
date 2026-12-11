@@ -32,7 +32,17 @@ import type {
 import {
   type HotbarItemId,
   RAMP,
+  createAtelierPropSprite,
   createBushSprite,
+  createCatSprite,
+  createDogBedSprite,
+  createDogSprite,
+  createGta6TvSprite,
+  createHorseSprite,
+  createParkedCarSprite,
+  createPickupTruckSprite,
+  createPs5Sprite,
+  createWorkshopPropSprite,
   createCafeMenuBoardSprite,
   createCafeTableSprite,
   createCharacterSprite,
@@ -145,7 +155,8 @@ type CommercialVenue =
   | 'post_office'
   | 'library'
   | 'tailor_shop'
-  | 'construction_shop';
+  | 'construction_shop'
+  | 'art_atelier';
 
 const COMMERCIAL_VENUES: Record<
   CommercialVenue,
@@ -173,7 +184,7 @@ const COMMERCIAL_VENUES: Record<
   cafeteria: {
     doorX: 33.5,
     doorY: 31.3,
-    closeMin: 1230,
+    closeMin: 1140,
     keeperId: 'bento',
     spots: [
       { x: 2.5, y: 4.3 },
@@ -199,7 +210,7 @@ const COMMERCIAL_VENUES: Record<
   post_office: {
     doorX: 49.0,
     doorY: 31.3,
-    closeMin: 1230,
+    closeMin: 1080,
     keeperId: 'claud',
     spots: [
       { x: 4.0, y: 5.0 },
@@ -210,7 +221,7 @@ const COMMERCIAL_VENUES: Record<
   library: {
     doorX: 55.5,
     doorY: 31.3,
-    closeMin: 1230,
+    closeMin: 1080,
     keeperId: 'sara',
     spots: [
       { x: 4.0, y: 3.5 },
@@ -222,7 +233,7 @@ const COMMERCIAL_VENUES: Record<
   tailor_shop: {
     doorX: 62.0,
     doorY: 31.3,
-    closeMin: 1230,
+    closeMin: 1140,
     keeperId: 'gina',
     spots: [
       { x: 4.0, y: 4.5 },
@@ -233,12 +244,23 @@ const COMMERCIAL_VENUES: Record<
   construction_shop: {
     doorX: 68.0,
     doorY: 31.3,
-    closeMin: 1230,
+    closeMin: 1080,
     keeperId: 'rufus',
     spots: [
       { x: 4.5, y: 5.0 },
       { x: 7.0, y: 3.8 },
       { x: 10.0, y: 5.0 },
+    ],
+  },
+  art_atelier: {
+    doorX: 65.5,
+    doorY: 55.3,
+    closeMin: 1140,
+    keeperId: 'roberta',
+    spots: [
+      { x: 3.5, y: 5.8 },
+      { x: 8.5, y: 5.8 },
+      { x: 6.0, y: 6.8 },
     ],
   },
 };
@@ -250,7 +272,7 @@ const APT_COLS = 20;
 const APT_ROWS = 13;
 
 interface FarmAnimal {
-  kind: 'cow' | 'chicken' | 'pig';
+  kind: 'cow' | 'chicken' | 'pig' | 'capitu' | 'megan' | 'serrano' | 'illa_maria' | 'emma';
   sprite: Phaser.GameObjects.Image;
   x: number;
   y: number;
@@ -322,6 +344,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       library: new Set<NpcId>(),
       tailor_shop: new Set<NpcId>(),
       construction_shop: new Set<NpcId>(),
+      art_atelier: new Set<NpcId>(),
     };
     const isNpcInAnyVenue = (id: NpcId) =>
       (Object.keys(venueVisitors) as CommercialVenue[]).some((v) => venueVisitors[v].has(id));
@@ -475,6 +498,30 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.registerCanvasTex('chicken_right', createChickenSprite('right'));
         this.registerCanvasTex('pig_left', createPigSprite('left'));
         this.registerCanvasTex('pig_right', createPigSprite('right'));
+        this.registerCanvasTex('capitu_left', createDogSprite('capitu', 'left'));
+        this.registerCanvasTex('capitu_right', createDogSprite('capitu', 'right'));
+        this.registerCanvasTex('megan_left', createDogSprite('megan', 'left'));
+        this.registerCanvasTex('megan_right', createDogSprite('megan', 'right'));
+        this.registerCanvasTex('dog_bed_capitu', createDogBedSprite('blue'));
+        this.registerCanvasTex('dog_bed_megan', createDogBedSprite('rose'));
+        this.registerCanvasTex('serrano_left', createHorseSprite('left'));
+        this.registerCanvasTex('serrano_right', createHorseSprite('right'));
+        this.registerCanvasTex('illa_maria_left', createDogSprite('illa_maria', 'left'));
+        this.registerCanvasTex('illa_maria_right', createDogSprite('illa_maria', 'right'));
+        this.registerCanvasTex('cat_emma', createCatSprite());
+        this.registerCanvasTex('ranger_prata', createPickupTruckSprite());
+        this.registerCanvasTex('car_red', createParkedCarSprite('#991b1b', '#dc2626', '#f87171'));
+        this.registerCanvasTex('car_blue', createParkedCarSprite('#1e3a8a', '#2563eb', '#60a5fa'));
+        this.registerCanvasTex('car_silver', createParkedCarSprite('#64748b', '#94a3b8', '#e2e8f0'));
+        this.registerCanvasTex('car_yellow', createParkedCarSprite('#a16207', '#eab308', '#fde047'));
+        this.registerCanvasTex('prop_motor', createWorkshopPropSprite('motor'));
+        this.registerCanvasTex('prop_toolbox', createWorkshopPropSprite('toolbox'));
+        this.registerCanvasTex('prop_tires', createWorkshopPropSprite('tires'));
+        this.registerCanvasTex('tv_gta6', createGta6TvSprite());
+        this.registerCanvasTex('ps5_console', createPs5Sprite());
+        this.registerCanvasTex('bldg_family_house', createCityBuildingSprite(4, 3, RAMP.plaster, RAMP.wood));
+        this.registerCanvasTex('bldg_mechanic_shop', createCityBuildingSprite(4, 3, RAMP.asphalt, RAMP.gold));
+        this.registerCanvasTex('bldg_art_atelier', createCityBuildingSprite(3, 3, RAMP.plaster, RAMP.mint));
         this.registerCanvasTex('nest_egg', createNestSprite(true));
         this.registerCanvasTex('nest_empty', createNestSprite(false));
         this.registerCanvasTex('tractor', createTractorSprite());
@@ -486,6 +533,11 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.registerCanvasTex('sign_market', createSignSprite('market'));
         this.registerCanvasTex('sign_office', createSignSprite('office'));
         this.registerCanvasTex('sign_post', createSignSprite('post'));
+        this.registerCanvasTex('sign_atelier', createSignSprite('atelier'));
+        this.registerCanvasTex('prop_pottery', createAtelierPropSprite('pottery'));
+        this.registerCanvasTex('prop_easel', createAtelierPropSprite('easel'));
+        this.registerCanvasTex('prop_hp', createAtelierPropSprite('harry_potter'));
+        this.registerCanvasTex('prop_op', createAtelierPropSprite('one_piece'));
         this.registerCanvasTex('sign_library', createSignSprite('library'));
         this.registerCanvasTex('sign_tailor', createSignSprite('tailor'));
         this.registerCanvasTex('sign_construction', createSignSprite('construction'));
@@ -716,6 +768,30 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             this.handleCowInteract(nearestCow);
           }
         } else {
+          let nearestDog: FarmAnimal | null = null;
+          let dogDist = Infinity;
+          for (const a of this.farmAnimals) {
+            if ((a.kind !== 'capitu' && a.kind !== 'megan' && a.kind !== 'serrano' && a.kind !== 'illa_maria') || !a.sprite.visible) continue;
+            const d = Math.hypot(this.playerX - a.x, this.playerY - a.y);
+            if (d <= 2.0 && d < dogDist) {
+              dogDist = d;
+              nearestDog = a;
+            }
+          }
+          if (nearestDog) {
+            nearestDog.waitTimer = 1.6;
+            nearestDog.dir = this.playerX < nearestDog.x ? 'left' : 'right';
+            this.tweens.add({
+              targets: nearestDog.sprite,
+              y: nearestDog.y * TILE - 6,
+              duration: 100,
+              yoyo: true,
+              repeat: 1,
+            });
+            EventBus.emit(GameEvents.OPEN_PET_DIALOGUE, { petId: nearestDog.kind });
+            return;
+          }
+
           let nearestChicken: FarmAnimal | null = null;
           let chickenDist = Infinity;
           for (const a of this.farmAnimals) {
@@ -945,12 +1021,14 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         if (!def) return;
         const w = item.rotation % 2 === 0 ? def.width : def.height;
         const h = item.rotation % 2 === 0 ? def.height : def.width;
+        const collH =
+          item.itemId === 'lareira_aconchegante' ? Math.max(h, def.visualHeightTiles ?? h) : h;
         const sprite = this.add.image(item.gridX * TILE, item.gridY * TILE, `furn_${item.itemId}`).setOrigin(0, 0);
         if (item.itemId.startsWith('tapete_')) {
           sprite.setDepth(1);
           this.worldLayer.add(sprite);
         } else {
-          sprite.setDepth((item.gridY + h) * TILE);
+          sprite.setDepth((item.gridY + collH) * TILE);
           this.entityLayer.add(sprite);
         }
         if (def.layer === 'solid') {
@@ -958,7 +1036,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             minX: item.gridX + 0.14,
             maxX: item.gridX + w - 0.14,
             minY: item.gridY + 0.14,
-            maxY: item.gridY + h - 0.14,
+            maxY: item.gridY + collH - 0.14,
           });
         }
         if (item.itemId === 'lareira_aconchegante') {
@@ -1238,7 +1316,11 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                   (gx >= 18 && gx <= 19 && gy >= 6 && gy <= 14) ||
                   // Rural dirt road from east end of town out to Mirror Lake Park!
                   (gy >= 38 && gy <= 39 && gx >= 69 && gx <= 76) ||
-                  (gx >= 75 && gx <= 76 && gy >= 39 && gy <= 44)
+                  (gx >= 75 && gx <= 76 && gy >= 39 && gy <= 44) ||
+                  // Rural dirt road leading to Family Farm (next to School, below Mirror Lake) & yard paths
+                  (gy >= 55 && gy <= 56 && gx >= 71 && gx <= 80) ||
+                  (gx >= 74 && gx <= 75 && gy >= 54 && gy <= 56) ||
+                  (gx >= 79 && gx <= 80 && gy >= 54 && gy <= 56)
                 ) {
                   // Rural dirt country road winding up to Mayor's Farm & out to Mirror Lake
                   tex = 'country_road';
@@ -1291,9 +1373,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             { gx: 31, gy: 23 + CY, w: 5, h: 3, tex: 'bldg_npc_2', target: 'npc_house_clara' },
             { gx: 39, gy: 23 + CY, w: 4, h: 3, tex: 'bldg_npc_3', target: 'npc_house_lucas' },
             { gx: 47, gy: 23 + CY, w: 4, h: 3, tex: 'bldg_npc_1', target: 'npc_house_maya' },
-            { gx: 53, gy: 23 + CY, w: 4, h: 3, tex: 'bldg_npc_2', target: 'npc_house_leo' },
-            { gx: 59, gy: 23 + CY, w: 3, h: 3, tex: 'bldg_npc_3', target: 'npc_house_sofia' },
-            { gx: 64, gy: 23 + CY, w: 4, h: 3, tex: 'bldg_npc_0', target: 'npc_house_gina' },
+            { gx: 53, gy: 23 + CY, w: 5, h: 3, tex: 'bldg_npc_2', target: 'npc_house_leo' },
+            { gx: 59, gy: 23 + CY, w: 4, h: 3, tex: 'bldg_npc_3', target: 'npc_house_sofia' },
+            { gx: 64, gy: 23 + CY, w: 3, h: 3, tex: 'bldg_npc_0', target: 'npc_house_gina' },
           ];
 
           // Clean sidewalks wrapping neatly around houses right up to every front door + flower gardens!
@@ -1523,16 +1605,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           addPadelWall(65.2, 24.6, 3.8, 0.3, 24.9);
           addPadelWall(71.0, 24.6, 3.8, 0.3, 24.9);
 
-          // 4. Sadia Chicken Meat Industry (Bottom-Left: gx: 5..16, gy: 50..57)
-          const sadiaSpr = this.add.image(5 * TILE, 50 * TILE, 'bldg_sadia').setOrigin(0, 0).setDepth(57 * TILE);
+          // 4. Sanduba Food Industry (Bottom-Left: gx: 5..16, gy: 49..56, clear of sidewalk at gy=56)
+          const sadiaSpr = this.add.image(5 * TILE, 49 * TILE, 'bldg_sadia').setOrigin(0, 0).setDepth(56 * TILE);
           this.entityLayer.add(sadiaSpr);
-          this.solidBoxes.push({ minX: 5.1, maxX: 15.9, minY: 52.0, maxY: 56.9 });
+          this.solidBoxes.push({ minX: 5.0, maxX: 16.0, minY: 50.8, maxY: 55.9 });
           this.worldLayer.add(
-            this.add.rectangle(10.0 * TILE, 57.0 * TILE + 1, 16, 6, 0xab6527).setStrokeStyle(1, 0x3e2226).setOrigin(0, 0)
+            this.add.rectangle(10.0 * TILE, 56.0 * TILE + 1, 16, 6, 0xab6527).setStrokeStyle(1, 0x3e2226).setOrigin(0, 0)
           );
           this.interactables.push({
             x: 10.5,
-            y: 57.1,
+            y: 56.1,
             radius: 1.4,
             prompt: currentLang === 'pt-BR' ? '[Espaço] Entrar na Fábrica' : '[Space] Enter Factory',
             onInteract: () => {
@@ -1640,16 +1722,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             });
           }
 
-          // 7. Big City Hospital (Bottom-Mid: gx: 33..43, gy: 50..57) - Closed until Chapter 2
-          const hospitalSpr = this.add.image(33 * TILE, 50 * TILE, 'bldg_hospital').setOrigin(0, 0).setDepth(57 * TILE);
+          // 7. Big City Hospital (Bottom-Mid: gx: 33..43, gy: 49..56, clear of sidewalk at gy=56)
+          const hospitalSpr = this.add.image(33 * TILE, 49 * TILE, 'bldg_hospital').setOrigin(0, 0).setDepth(56 * TILE);
           this.entityLayer.add(hospitalSpr);
-          this.solidBoxes.push({ minX: 33.25, maxX: 42.75, minY: 51.8, maxY: 56.9 });
+          this.solidBoxes.push({ minX: 33.0, maxX: 43.0, minY: 50.5, maxY: 55.9 });
           this.worldLayer.add(
-            this.add.rectangle(37.5 * TILE, 57.0 * TILE + 1, 16, 6, 0xab6527).setStrokeStyle(1, 0x3e2226).setOrigin(0, 0)
+            this.add.rectangle(37.5 * TILE, 56.0 * TILE + 1, 16, 6, 0xab6527).setStrokeStyle(1, 0x3e2226).setOrigin(0, 0)
           );
           this.interactables.push({
             x: 38.0,
-            y: 57.1,
+            y: 56.1,
             radius: 1.4,
             prompt: currentLang === 'pt-BR' ? '[Espaço] Entrar no Hospital' : '[Space] Enter Hospital',
             onInteract: () => {
@@ -1660,17 +1742,17 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             },
           });
 
-          // 8. Big City School (Bottom-Mid/East: gx: 50..60, gy: 50..57) - Under Maintenance in Ch.1, Complete in Ch.2
+          // 8. Big City School (Bottom-Mid/East: gx: 50..60, gy: 49..56, clear of sidewalk at gy=56)
           const schoolTex = currentChapter >= 2 ? 'bldg_school_complete' : 'bldg_school_maint';
-          const schoolSpr = this.add.image(50 * TILE, 50 * TILE, schoolTex).setOrigin(0, 0).setDepth(57 * TILE);
+          const schoolSpr = this.add.image(50 * TILE, 49 * TILE, schoolTex).setOrigin(0, 0).setDepth(56 * TILE);
           this.entityLayer.add(schoolSpr);
-          this.solidBoxes.push({ minX: 50.25, maxX: 59.75, minY: 51.8, maxY: 56.9 });
+          this.solidBoxes.push({ minX: 50.0, maxX: 60.0, minY: 50.5, maxY: 55.9 });
           this.worldLayer.add(
-            this.add.rectangle(54.5 * TILE, 57.0 * TILE + 1, 16, 6, 0xab6527).setStrokeStyle(1, 0x3e2226).setOrigin(0, 0)
+            this.add.rectangle(54.5 * TILE, 56.0 * TILE + 1, 16, 6, 0xab6527).setStrokeStyle(1, 0x3e2226).setOrigin(0, 0)
           );
           this.interactables.push({
             x: 55.0,
-            y: 57.1,
+            y: 56.1,
             radius: 1.4,
             prompt: currentLang === 'pt-BR' ? '[Espaço] Entrar na Escola' : '[Space] Enter School',
             onInteract: () => {
@@ -1683,41 +1765,37 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             },
           });
 
-          // Parking Lot right next to Sadia (gx: 17..24, gy: 52..57) opening onto the road at gy=57..58
+          // Parking Lot right next to Sanduba (gx: 17..24, gy: 51..56) opening onto the sidewalk at gy=56
           this.worldLayer.add(
-            this.add.rectangle(17 * TILE, 52 * TILE, 7 * TILE, 5 * TILE, 0x373e47).setOrigin(0, 0)
+            this.add.rectangle(17 * TILE, 51 * TILE, 7 * TILE, 5 * TILE, 0x373e47).setOrigin(0, 0)
           );
           const lotGfx = this.add.graphics();
           // Concrete curb along top, left, and right
           lotGfx.lineStyle(2, 0xa6adb5, 1);
-          lotGfx.lineBetween(17 * TILE, 52 * TILE, 24 * TILE, 52 * TILE);
-          lotGfx.lineBetween(17 * TILE, 52 * TILE, 17 * TILE, 57 * TILE);
-          lotGfx.lineBetween(24 * TILE, 52 * TILE, 24 * TILE, 57 * TILE);
+          lotGfx.lineBetween(17 * TILE, 51 * TILE, 24 * TILE, 51 * TILE);
+          lotGfx.lineBetween(17 * TILE, 51 * TILE, 17 * TILE, 56 * TILE);
+          lotGfx.lineBetween(24 * TILE, 51 * TILE, 24 * TILE, 56 * TILE);
           // White parking stall lines (top row & bottom row)
           lotGfx.lineStyle(1.2, 0xf1f5f9, 0.85);
           for (const sx of [17.6, 19.6, 21.6, 23.6]) {
-            lotGfx.lineBetween(sx * TILE, 52.2 * TILE, sx * TILE, 54.0 * TILE);
-            lotGfx.lineBetween(sx * TILE, 54.9 * TILE, sx * TILE, 56.7 * TILE);
+            lotGfx.lineBetween(sx * TILE, 51.2 * TILE, sx * TILE, 53.0 * TILE);
+            lotGfx.lineBetween(sx * TILE, 53.9 * TILE, sx * TILE, 55.7 * TILE);
           }
           this.worldLayer.add(lotGfx);
 
-          // Parked Cars inside the parking lot stalls
-          const parkedCars: Array<{ cx: number; cy: number; color: number }> = [
-            { cx: 18.6, cy: 53.1, color: 0xdc2626 },
-            { cx: 20.6, cy: 53.1, color: 0x2563eb },
-            { cx: 22.6, cy: 53.1, color: 0xcbd5e1 },
-            { cx: 18.6, cy: 55.8, color: 0xeab308 },
+          // Realistic Parked Cars inside the parking lot stalls
+          const parkedCars: Array<{ cx: number; cy: number; tex: string }> = [
+            { cx: 18.6, cy: 52.2, tex: 'car_red' },
+            { cx: 20.6, cy: 52.2, tex: 'car_blue' },
+            { cx: 22.6, cy: 52.2, tex: 'car_silver' },
+            { cx: 18.6, cy: 54.9, tex: 'car_yellow' },
           ];
           for (const car of parkedCars) {
             const px = car.cx * TILE;
             const py = car.cy * TILE;
-            const body = this.add.rectangle(px, py, 20, 24, car.color).setStrokeStyle(1, 0x1e293b).setDepth(py + 8);
-            const roof = this.add.rectangle(px, py - 1, 14, 12, 0x1e293b).setDepth(py + 9);
-            const glass = this.add.rectangle(px, py - 3, 12, 5, 0x93c5fd).setDepth(py + 10);
-            const hlL = this.add.rectangle(px - 6, py + 10, 4, 2, 0xfef08a).setDepth(py + 10);
-            const hlR = this.add.rectangle(px + 6, py + 10, 4, 2, 0xfef08a).setDepth(py + 10);
-            this.entityLayer.add([body, roof, glass, hlL, hlR]);
-            this.solidBoxes.push({ minX: car.cx - 0.65, maxX: car.cx + 0.65, minY: car.cy - 0.75, maxY: car.cy + 0.75 });
+            const cSpr = this.add.image(px, py, car.tex).setOrigin(0.5, 0.75).setDepth(py + 6);
+            this.entityLayer.add(cSpr);
+            this.solidBoxes.push({ minX: car.cx - 0.9, maxX: car.cx + 0.9, minY: car.cy - 0.55, maxY: car.cy + 0.45 });
           }
 
           const isMobileViewport =
@@ -1725,9 +1803,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             (window.innerWidth < 768 || /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent));
           if (!isMobileViewport) {
             const chimneyTops = [
-              { x: 5 * TILE + 27, y: 50 * TILE + 2 },
-              { x: 5 * TILE + 137, y: 50 * TILE + 2 },
-              { x: 5 * TILE + 157, y: 50 * TILE + 2 },
+              { x: 5 * TILE + 27, y: 49 * TILE + 2 },
+              { x: 5 * TILE + 137, y: 49 * TILE + 2 },
+              { x: 5 * TILE + 157, y: 49 * TILE + 2 },
             ];
             smokeTimer = this.time.addEvent({
               delay: 320,
@@ -1781,6 +1859,28 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               this.spawnNpc('matt', 7.2, 7.2, 1140, 5.0, 6.2);
             }
             this.spawnNpc('well', 9.0, 7.6, 1140, 5.0, 6.2);
+          }
+
+          // Capitu (Schnauzer) & Megan (Shih Tzu) play outside in Matt & Well's farmyard only between 09:00 and 18:30
+          if (timeMinutes >= 540 && timeMinutes < 1110) {
+            const yardDogs: Array<{ kind: 'capitu' | 'megan'; x: number; y: number; dir: 'left' | 'right' }> = [
+              { kind: 'capitu', x: 6.6, y: 6.2, dir: 'right' },
+              { kind: 'megan', x: 10.2, y: 6.5, dir: 'left' },
+            ];
+            for (const dg of yardDogs) {
+              const spr = this.add.image(dg.x * TILE, dg.y * TILE, `${dg.kind}_${dg.dir}`).setOrigin(0.5, 0.85).setDepth(dg.y * TILE);
+              this.entityLayer.add(spr);
+              this.farmAnimals.push({
+                kind: dg.kind,
+                sprite: spr,
+                x: dg.x,
+                y: dg.y,
+                targetX: dg.x + (Math.random() - 0.5) * 2.0,
+                targetY: dg.y + (Math.random() - 0.5) * 1.4,
+                dir: dg.dir,
+                waitTimer: 0.7 + Math.random() * 1.4,
+              });
+            }
           }
 
           // 6 Chickens roam outside on the Farmstead during daytime; at night they return inside the Coop!
@@ -1931,6 +2031,99 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             onInteract: () => this.startFishingCast(75.8, 46.8),
           });
 
+          // Family Farm next to School & below Mirror Lake — fully fenced cozy farmstead (gx: 72..83, gy: 50..62)
+          addFenceTile(72, 50, 'tl');
+          addFenceTile(83, 50, 'tr');
+          addFenceTile(72, 62, 'bl');
+          addFenceTile(83, 62, 'br');
+          for (let fx = 73; fx <= 82; fx++) {
+            addFenceTile(fx, 50, 'h');
+            addFenceTile(fx, 62, 'h');
+          }
+          for (let fy = 51; fy <= 61; fy++) {
+            addFenceTile(83, fy, 'v');
+            if (fy !== 55 && fy !== 56) addFenceTile(72, fy, 'v');
+          }
+
+          const familyHouseSpr = this.add.image(73 * TILE, 51 * TILE, 'bldg_family_house').setOrigin(0, 0).setDepth(54 * TILE);
+          this.entityLayer.add(familyHouseSpr);
+          this.solidBoxes.push({ minX: 73.0, maxX: 77.0, minY: 51.15, maxY: 53.95 });
+          this.doorTriggers.push({ x: 75.0, y: 54.2, radius: 0.78, target: 'family_house' });
+
+          const mechShopSpr = this.add.image(78 * TILE, 51 * TILE, 'bldg_mechanic_shop').setOrigin(0, 0).setDepth(54 * TILE);
+          this.entityLayer.add(mechShopSpr);
+          this.solidBoxes.push({ minX: 78.0, maxX: 82.0, minY: 51.15, maxY: 53.95 });
+          this.doorTriggers.push({ x: 80.0, y: 54.2, radius: 0.78, target: 'mechanic_shop' });
+
+          // Roberta's small Art Atelier on the corner between the School and the Mechanic Farm (gx: 64..67, gy: 52..55)
+          const atelierSpr = this.add.image(64 * TILE, 52 * TILE, 'bldg_art_atelier').setOrigin(0, 0).setDepth(55 * TILE);
+          this.entityLayer.add(atelierSpr);
+          this.solidBoxes.push({ minX: 64.0, maxX: 67.0, minY: 52.15, maxY: 54.95 });
+          this.doorTriggers.push({ x: 65.5, y: 55.2, radius: 0.78, target: 'art_atelier' });
+
+          // Signpost outside signaling Roberta's Art Atelier
+          const atelierSign = this.add
+            .image(63.6 * TILE, 55.0 * TILE, 'sign_atelier')
+            .setOrigin(0.5, 0.9)
+            .setDepth(55.0 * TILE);
+          this.entityLayer.add(atelierSign);
+          this.solidBoxes.push({ minX: 63.25, maxX: 63.95, minY: 54.6, maxY: 55.15 });
+          this.interactables.push({
+            x: 63.6,
+            y: 55.3,
+            radius: 1.3,
+            prompt: currentLang === 'pt-BR' ? '[Espaço] Placa: Ateliê de Arte' : '[Space] Sign: Art Atelier',
+            onInteract: () => {
+              EventBus.emit(
+                GameEvents.SHOW_TOAST,
+                currentLang === 'pt-BR'
+                  ? 'Ateliê da Roberta — Pinturas, Cerâmicas e Esculturas (06:00 às 19:00)'
+                  : "Roberta's Art Atelier — Paintings, Pottery & Sculptures (06:00 - 19:00)"
+              );
+            },
+          });
+
+          // Claudir's beloved Silver Ford Ranger pickup parked in the farmyard
+          const rangerSpr = this.add.image(80.3 * TILE, 56.6 * TILE, 'ranger_prata').setOrigin(0.5, 0.8).setDepth(56.6 * TILE);
+          this.entityLayer.add(rangerSpr);
+          this.solidBoxes.push({ minX: 78.9, maxX: 81.7, minY: 55.6, maxY: 56.8 });
+
+          // Serrano the Horse roaming freely inside the fenced farmstead yard
+          const serranoSpr = this.add
+            .image(77.5 * TILE, 59.0 * TILE, 'serrano_right')
+            .setOrigin(0.5, 0.85)
+            .setDepth(59.0 * TILE);
+          this.entityLayer.add(serranoSpr);
+          this.farmAnimals.push({
+            kind: 'serrano',
+            sprite: serranoSpr,
+            x: 77.5,
+            y: 59.0,
+            targetX: 78.8,
+            targetY: 59.2,
+            dir: 'right',
+            waitTimer: 1.0,
+          });
+
+          // Illa Maria plays outside in the farmyard with Serrano between 09:00 and 18:30!
+          if (timeMinutes >= 540 && timeMinutes < 1110) {
+            const illaYardSpr = this.add
+              .image(75.8 * TILE, 58.6 * TILE, 'illa_maria_right')
+              .setOrigin(0.5, 0.85)
+              .setDepth(58.6 * TILE);
+            this.entityLayer.add(illaYardSpr);
+            this.farmAnimals.push({
+              kind: 'illa_maria',
+              sprite: illaYardSpr,
+              x: 75.8,
+              y: 58.6,
+              targetX: 77.2,
+              targetY: 58.8,
+              dir: 'right',
+              waitTimer: 0.4,
+            });
+          }
+
           // Town Collectibles (Posters & Historical Plaques)
           for (const col of TOWN_COLLECTIBLES) {
             const spr = this.add
@@ -1952,10 +2145,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             const spr = this.add.image(b.gx * TILE, b.gy * TILE, b.tex).setOrigin(0, 0).setDepth((b.gy + b.h) * TILE);
             this.entityLayer.add(spr);
             this.solidBoxes.push({
-              minX: b.gx + 0.1,
-              maxX: b.gx + b.w - 0.1,
-              minY: b.gy + 0.5,
-              maxY: b.gy + b.h - 0.1,
+              minX: b.gx,
+              maxX: b.gx + b.w,
+              minY: b.gy + 0.15,
+              maxY: b.gy + b.h - 0.05,
             });
             this.doorTriggers.push({
               x: b.gx + b.w / 2,
@@ -2077,7 +2270,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           const bushes = [
             [9, 12 + CY], [15, 13 + CY], [25, 13 + CY], [37, 13 + CY],
             [9, 25 + CY], [14, 25 + CY], [17, 25 + CY], [23, 25 + CY], [30, 25 + CY], [37, 25 + CY], [44, 25 + CY],
-            [73, 44], [81, 44], [73, 51], [81, 51],
+            [73, 44], [81, 44],
           ];
           for (const [bx, by] of bushes) {
             const bush = this.add.image(bx * TILE, by * TILE, 'bush').setOrigin(0.5, 0.85).setDepth(by * TILE);
@@ -2099,6 +2292,31 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             { id: 'maya', x: 22, y: 15 + CY, curfew: 1260, hx: 49.0, hy: 26.2 + CY },
             { id: 'lucas', x: 32, y: 20 + CY, curfew: 1290, hx: 41.0, hy: 26.2 + CY },
             { id: 'leo', x: 36, y: 20 + CY, curfew: 1250, hx: 55.0, hy: 26.2 + CY },
+            ...(timeMinutes >= 1020 && timeMinutes < 1260
+              ? [
+                  { id: 'claudir' as NpcId, x: 48, y: 20 + CY, curfew: 1260, hx: 75.0, hy: 54.2 },
+                  { id: 'cleci' as NpcId, x: 52, y: 20 + CY, curfew: 1260, hx: 75.0, hy: 54.2 },
+                ]
+              : []),
+            ...(timeMinutes >= 1080 && timeMinutes < 1260
+              ? [
+                  { id: 'marina' as NpcId, x: 21, y: 15 + CY, curfew: 1260, hx: 20.0, hy: 26.2 + CY },
+                  { id: 'claud' as NpcId, x: 49, y: 15 + CY, curfew: 1260, hx: 49.0, hy: 13.3 + CY },
+                  { id: 'sara' as NpcId, x: 55, y: 15 + CY, curfew: 1260, hx: 55.5, hy: 13.3 + CY },
+                  { id: 'rufus' as NpcId, x: 67, y: 15 + CY, curfew: 1260, hx: 68.0, hy: 13.3 + CY },
+                  { id: 'jean' as NpcId, x: 74, y: 15 + CY, curfew: 1260, hx: 76.0, hy: 13.3 + CY },
+                ]
+              : []),
+            ...(timeMinutes >= 1110 && timeMinutes < 1260
+              ? [{ id: 'kai' as NpcId, x: 42, y: 18 + CY, curfew: 1260, hx: 41.5, hy: 13.3 + CY }]
+              : []),
+            ...(timeMinutes >= 1140 && timeMinutes < 1260
+              ? [
+                  { id: 'bento' as NpcId, x: 33, y: 15 + CY, curfew: 1260, hx: 11.5, hy: 26.2 + CY },
+                  { id: 'gina' as NpcId, x: 62, y: 15 + CY, curfew: 1260, hx: 65.5, hy: 26.2 + CY },
+                  { id: 'roberta' as NpcId, x: 62, y: 55, curfew: 1260, hx: 65.5, hy: 55.2 },
+                ]
+              : []),
           ];
           for (const st of townStrollers) {
             if (isNpcInAnyVenue(st.id)) continue;
@@ -2127,6 +2345,15 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           } else if (spawnFrom === 'cow_barn') {
             this.playerX = 14.0;
             this.playerY = 6.9;
+          } else if (spawnFrom === 'family_house') {
+            this.playerX = 75.0;
+            this.playerY = 55.0;
+          } else if (spawnFrom === 'mechanic_shop') {
+            this.playerX = 80.0;
+            this.playerY = 55.0;
+          } else if (spawnFrom === 'art_atelier') {
+            this.playerX = 65.5;
+            this.playerY = 55.9;
           } else if (spawnFrom !== 'town') {
             this.playerX = 27.5;
             this.playerY = 20.0 + CY;
@@ -2240,8 +2467,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           ];
           decor.forEach((d) => this.placeFurnitureItem(d));
 
-          if (timeMinutes < 1230) {
-            this.spawnNpc('bento', 7.5, 1.7);
+          if (timeMinutes < 1140) {
+            this.spawnNpc('bento', 7.5, 1.7, 1140);
           }
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
@@ -2372,10 +2599,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.worldLayer.add(mat);
           this.doorTriggers.push({ x: 9.5, y: this.mapRows - 0.45, radius: 0.78, target: 'town' });
 
-          // Nerdy Wall Posters (Avengers, Minecraft Creeper, League of Legends)
-          const pAvengers = this.add.image(3.5 * TILE, -1.0 * TILE, 'poster_avengers').setOrigin(0.5, 0.5).setDepth(2);
-          const pMinecraft = this.add.image(8.5 * TILE, -1.0 * TILE, 'poster_minecraft').setOrigin(0.5, 0.5).setDepth(2);
-          const pLol = this.add.image(13.5 * TILE, -1.0 * TILE, 'poster_lol').setOrigin(0.5, 0.5).setDepth(2);
+          // Nerdy Wall Posters (Avengers, Minecraft Creeper, League of Legends) — clear of the center window at x=9!
+          const pAvengers = this.add.image(3.0 * TILE, -1.0 * TILE, 'poster_avengers').setOrigin(0.5, 0.5).setDepth(2);
+          const pMinecraft = this.add.image(6.0 * TILE, -1.0 * TILE, 'poster_minecraft').setOrigin(0.5, 0.5).setDepth(2);
+          const pLol = this.add.image(12.5 * TILE, -1.0 * TILE, 'poster_lol').setOrigin(0.5, 0.5).setDepth(2);
           this.worldLayer.add([pAvengers, pMinecraft, pLol]);
 
           // Coffee Station in top-right corner (Espresso Machine & Grinder)
@@ -2429,8 +2656,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               ),
           });
 
-          if (timeMinutes < 1140) {
-            this.spawnNpc('kai', 6.5, 4.5);
+          if (timeMinutes < 1110) {
+            // Lucas walks around the office during work hours and heads out to town at 18:30
+            this.spawnNpc('kai', 6.5, 4.5, 1110);
           }
           // Every computer workstation is interactable!
           for (const px of pcXs) {
@@ -2471,8 +2699,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             this.entityLayer.add(man);
             this.solidBoxes.push({ minX: mx + 0.1, maxX: mx + 0.9, minY: 6.1, maxY: 6.9 });
           }
-          if (timeMinutes < 1230) {
-            this.spawnNpc('gina', 7, 2.2);
+          if (timeMinutes < 1140) {
+            this.spawnNpc('gina', 7, 2.2, 1140);
           }
           this.interactables.push({
             x: 7,
@@ -2536,7 +2764,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             .setDepth(2.9 * TILE);
           this.entityLayer.add(counter);
           this.solidBoxes.push({ minX: 5.5, maxX: 10.5, minY: 1.9, maxY: 2.9 });
-          this.spawnNpc('rufus', 8.0, 1.5);
+          if (timeMinutes < 1080) {
+            this.spawnNpc('rufus', 8.0, 1.5, 1080);
+          }
           this.interactables.push({
             x: 8.0,
             y: 3.4,
@@ -2591,8 +2821,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           ];
           decor.forEach((d) => this.placeFurnitureItem(d));
 
-          // Claud (Correios Postman) behind the counter — interacting opens his dialogue/mail quest!
-          this.spawnNpc('claud', 7.0, 1.5);
+          // Claud (Correios Postman) behind the counter — works until 18:00, then walks around town!
+          if (timeMinutes < 1080) {
+            this.spawnNpc('claud', 7.0, 1.5, 1080);
+          }
           this.interactables.push({
             x: 7,
             y: 3.5,
@@ -2621,7 +2853,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             .setDepth(3.4 * TILE);
           this.entityLayer.add(libDesk);
           this.solidBoxes.push({ minX: 7.5, maxX: 10.5, minY: 2.5, maxY: 3.4 });
-          this.spawnNpc('sara', 9, 1.8);
+          if (timeMinutes < 1080) {
+            this.spawnNpc('sara', 9, 1.8, 1080);
+          }
 
           // 10 Lore Bookshelves arranged across the library
           const loreShelves: Array<{ gx: number; gy: number; bookIndex: number }> = [
@@ -2721,6 +2955,40 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (!townHallChallengeAccepted || timeMinutes >= 1140) {
             this.spawnNpc('matt', 6.5, 6.2);
             this.spawnNpc('well', 9.2, 6.2);
+          }
+
+          // Cozy dog beds for Capitu & Megan inside Matt & Well's house
+          const capituBed = this.add
+            .image(2.1 * TILE, 5.2 * TILE, 'dog_bed_capitu')
+            .setOrigin(0.5, 0.5)
+            .setDepth(5.0 * TILE);
+          this.entityLayer.add(capituBed);
+          const meganBed = this.add
+            .image(2.1 * TILE, 6.8 * TILE, 'dog_bed_megan')
+            .setOrigin(0.5, 0.5)
+            .setDepth(6.6 * TILE);
+          this.entityLayer.add(meganBed);
+
+          // Capitu (Schnauzer) & Megan (Shih Tzu) stay inside Matt & Well's house before 09:00 or from 18:30 onwards
+          if (timeMinutes < 540 || timeMinutes >= 1110) {
+            const houseDogs: Array<{ kind: 'capitu' | 'megan'; x: number; y: number; dir: 'left' | 'right' }> = [
+              { kind: 'capitu', x: timeMinutes >= 1140 ? 2.1 : 5.5, y: timeMinutes >= 1140 ? 5.2 : 5.3, dir: 'right' },
+              { kind: 'megan', x: timeMinutes >= 1140 ? 2.1 : 10.2, y: timeMinutes >= 1140 ? 6.8 : 5.8, dir: 'left' },
+            ];
+            for (const dg of houseDogs) {
+              const spr = this.add.image(dg.x * TILE, dg.y * TILE, `${dg.kind}_${dg.dir}`).setOrigin(0.5, 0.85).setDepth(dg.y * TILE);
+              this.entityLayer.add(spr);
+              this.farmAnimals.push({
+                kind: dg.kind,
+                sprite: spr,
+                x: dg.x,
+                y: dg.y,
+                targetX: dg.x + (Math.random() - 0.5) * 2.2,
+                targetY: dg.y + (Math.random() - 0.5) * 1.6,
+                dir: dg.dir,
+                waitTimer: 0.6 + Math.random() * 1.4,
+              });
+            }
           }
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
@@ -2918,6 +3186,260 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           this.playerX = 9.5;
           this.playerY = this.mapRows - 1.5;
+        } else if (loc === 'family_house') {
+          this.mapCols = 16;
+          this.mapRows = 11;
+          this.drawInteriorRoom(this.mapCols, this.mapRows, 'wood_light', '#f2e2ce');
+          const mat = this.add.rectangle(8 * TILE, (this.mapRows - 1) * TILE + 6, TILE, 10, 0xab6527).setOrigin(0, 0);
+          this.worldLayer.add(mat);
+          this.doorTriggers.push({ x: 8.5, y: this.mapRows - 0.45, radius: 0.78, target: 'town' });
+
+          // Parents' Bedroom (Claudir & Cleci, top-left)
+          const bed = this.add.image(1 * TILE, 0.3 * TILE, 'furn_bed').setOrigin(0, 0).setDepth(2 * TILE);
+          this.entityLayer.add(bed);
+          this.solidBoxes.push({ minX: 1.1, maxX: 2.9, minY: 0.4, maxY: 2.2 });
+
+          // Arthur's Bedroom Partition (top-right, x: 11..15.5, y: 0..4.5)
+          const arthurWall = this.add
+            .rectangle(10.8 * TILE, 0, 0.3 * TILE, 4.3 * TILE, 0x8b5a3c)
+            .setStrokeStyle(1, 0x3e2226)
+            .setOrigin(0, 0)
+            .setDepth(4.3 * TILE);
+          this.entityLayer.add(arthurWall);
+          this.solidBoxes.push({ minX: 10.8, maxX: 11.1, minY: 0, maxY: 4.3 });
+
+          // Arthur's Bed (second bed!) + Emma the sleeping black cat with yellow eyes (solid & non-walkable!)
+          const arthurBed = this.add.image(13.8 * TILE, 0.3 * TILE, 'furn_kids_bed').setOrigin(0, 0).setDepth(2 * TILE);
+          this.entityLayer.add(arthurBed);
+          this.solidBoxes.push({ minX: 13.8, maxX: 15.3, minY: 0.3, maxY: 2.05 });
+          const emmaSpr = this.add.image(14.5 * TILE, 1.15 * TILE, 'cat_emma').setOrigin(0.5, 0.5).setDepth(2.6 * TILE);
+          this.entityLayer.add(emmaSpr);
+          this.farmAnimals.push({
+            kind: 'emma',
+            sprite: emmaSpr,
+            x: 14.5,
+            y: 1.15,
+            targetX: 14.5,
+            targetY: 1.15,
+            dir: 'right',
+            waitTimer: 999,
+          });
+          this.interactables.push({
+            x: 14.5,
+            y: 2.2,
+            radius: 1.5,
+            prompt: currentLang === 'pt-BR' ? '[Espaço] Emma' : '[Space] Emma',
+            onInteract: () => {
+              this.tweens.add({
+                targets: emmaSpr,
+                y: 1.15 * TILE - 3,
+                duration: 110,
+                yoyo: true,
+              });
+              EventBus.emit(GameEvents.OPEN_PET_DIALOGUE, { petId: 'emma' });
+            },
+          });
+
+          // Arthur's TV showing GTA 6 Vice City + PlayStation 5 console
+          const gtaTv = this.add.image(12.2 * TILE, 1.0 * TILE, 'tv_gta6').setOrigin(0.5, 0.5).setDepth(1.75 * TILE);
+          this.entityLayer.add(gtaTv);
+          const ps5Spr = this.add.image(13.35 * TILE, 1.15 * TILE, 'ps5_console').setOrigin(0.5, 0.5).setDepth(1.8 * TILE);
+          this.entityLayer.add(ps5Spr);
+          this.solidBoxes.push({ minX: 11.1, maxX: 13.85, minY: 0.3, maxY: 1.95 });
+          this.interactables.push({
+            x: 12.4,
+            y: 2.4,
+            radius: 1.4,
+            prompt: currentLang === 'pt-BR' ? '[Espaço] TV com GTA 6 no PS5' : '[Space] TV with GTA 6 on PS5',
+            onInteract: () => {
+              EventBus.emit(
+                GameEvents.SHOW_TOAST,
+                currentLang === 'pt-BR'
+                  ? 'Arthur deixou o GTA 6 rodando no PS5! Vice City está incrível na TV!'
+                  : 'Arthur left GTA 6 running on the PS5! Vice City looks awesome on TV!'
+              );
+            },
+          });
+
+          const decor: PlacedFurniture[] = [
+            // Living room & dining area
+            { instanceId: 'fh_fam_fire', itemId: 'lareira_aconchegante', gridX: 4, gridY: 0, rotation: 0 },
+            { instanceId: 'fh_fam_book', itemId: 'estante_livros', gridX: 7, gridY: 0, rotation: 0 },
+            { instanceId: 'fh_fam_rug', itemId: 'tapete_cozy', gridX: 4, gridY: 2, rotation: 0 },
+            { instanceId: 'fh_fam_sofa', itemId: 'sofa_cozy', gridX: 4, gridY: 4, rotation: 0 },
+            { instanceId: 'fh_fam_tbl', itemId: 'mesa_madeira', gridX: 4, gridY: 7, rotation: 0 },
+            { instanceId: 'fh_fam_ch1', itemId: 'cadeira_madeira', gridX: 4, gridY: 6, rotation: 0 },
+            { instanceId: 'fh_fam_ch2', itemId: 'cadeira_madeira', gridX: 5, gridY: 8, rotation: 0 },
+            { instanceId: 'fh_fam_plant', itemId: 'planta_vaso', gridX: 0, gridY: 9, rotation: 0 },
+            { instanceId: 'fh_fam_lamp', itemId: 'abajur_chao', gridX: 0, gridY: 1, rotation: 0 },
+            // Arthur's bedroom cozy touches
+            { instanceId: 'fh_art_rug', itemId: 'tapete_redondo', gridX: 12, gridY: 2.2, rotation: 0 },
+            { instanceId: 'fh_art_puff', itemId: 'poltrona_puff', gridX: 14, gridY: 3.1, rotation: 0 },
+            { instanceId: 'fh_art_lamp', itemId: 'abajur_chao', gridX: 15, gridY: 1, rotation: 0 },
+          ];
+          decor.forEach((d) => this.placeFurnitureItem(d));
+
+          // Outside workshop hours (before 08:00 or from 17:00 onwards), Arthur is at home; Claudir & Cleci return home after 21:00 or before 08:00
+          if (timeMinutes < 480 || timeMinutes >= 1020) {
+            this.spawnNpc('arthur', 12.6, 3.0);
+          }
+          if (timeMinutes < 480 || timeMinutes >= 1260) {
+            this.spawnNpc('claudir', 5.2, 5.4);
+            this.spawnNpc('cleci', 9.2, 6.2);
+          }
+
+          // Illa Maria (fluffy cream-champagne Pomeranian) stays inside before 09:00 or from 18:30 onwards
+          if (timeMinutes < 540 || timeMinutes >= 1110) {
+            const illaSpr = this.add
+              .image(6.5 * TILE, 6.8 * TILE, 'illa_maria_right')
+              .setOrigin(0.5, 0.85)
+              .setDepth(6.8 * TILE);
+            this.entityLayer.add(illaSpr);
+            this.farmAnimals.push({
+              kind: 'illa_maria',
+              sprite: illaSpr,
+              x: 6.5,
+              y: 6.8,
+              targetX: 8.2,
+              targetY: 7.2,
+              dir: 'right',
+              waitTimer: 0.8,
+            });
+          }
+          this.playerX = 8.5;
+          this.playerY = this.mapRows - 1.5;
+        } else if (loc === 'mechanic_shop') {
+          this.mapCols = 15;
+          this.mapRows = 10;
+          this.drawInteriorRoom(this.mapCols, this.mapRows, 'tile_floor', '#cbd5e1');
+          const mat = this.add.rectangle(7 * TILE, (this.mapRows - 1) * TILE + 6, TILE, 10, 0x475569).setOrigin(0, 0);
+          this.worldLayer.add(mat);
+          this.doorTriggers.push({ x: 7.5, y: this.mapRows - 0.45, radius: 0.78, target: 'town' });
+
+          // Mechanic workbench & tool tables on the left
+          const bench = this.add
+            .rectangle(1.2 * TILE, 1.5 * TILE, 4.2 * TILE, 1.1 * TILE, 0x475569)
+            .setStrokeStyle(1, 0x1e293b)
+            .setOrigin(0, 0)
+            .setDepth(2.6 * TILE);
+          this.entityLayer.add(bench);
+          this.solidBoxes.push({ minX: 1.2, maxX: 5.4, minY: 1.5, maxY: 2.6 });
+
+          // Electric motors being rewound, red toolboxes & stacked tires for authentic mechanic workshop vibe
+          const shopProps: Array<{ tex: string; x: number; y: number; solid?: boolean }> = [
+            { tex: 'prop_motor', x: 2.0, y: 2.0 },
+            { tex: 'prop_motor', x: 3.4, y: 2.0 },
+            { tex: 'prop_toolbox', x: 4.8, y: 2.0 },
+            { tex: 'prop_motor', x: 2.4, y: 5.3 },
+            { tex: 'prop_tires', x: 1.4, y: 7.5, solid: true },
+            { tex: 'prop_tires', x: 2.4, y: 7.8, solid: true },
+            { tex: 'prop_toolbox', x: 13.5, y: 7.6, solid: true },
+            { tex: 'prop_motor', x: 12.2, y: 7.8, solid: true },
+          ];
+          for (const sp of shopProps) {
+            const pSpr = this.add.image(sp.x * TILE, sp.y * TILE, sp.tex).setOrigin(0.5, 0.75).setDepth((sp.y + 0.7) * TILE);
+            this.entityLayer.add(pSpr);
+            if (sp.solid) {
+              this.solidBoxes.push({ minX: sp.x - 0.45, maxX: sp.x + 0.45, minY: sp.y - 0.35, maxY: sp.y + 0.35 });
+            }
+          }
+
+          const decor: PlacedFurniture[] = [
+            { instanceId: 'mech_pc', itemId: 'pc_setup', gridX: 10, gridY: 1, rotation: 0 },
+            { instanceId: 'mech_pc_ch', itemId: 'cadeira_madeira', gridX: 10, gridY: 2, rotation: 0 },
+            { instanceId: 'mech_tbl', itemId: 'mesa_madeira', gridX: 2, gridY: 5, rotation: 0 },
+            { instanceId: 'mech_book', itemId: 'estante_livros', gridX: 7, gridY: 0, rotation: 0 },
+            { instanceId: 'mech_lamp', itemId: 'abajur_chao', gridX: 13, gridY: 1, rotation: 0 },
+          ];
+          decor.forEach((d) => this.placeFurnitureItem(d));
+
+          // During workshop hours (08:00-17:00), Claudir & Arthur rewind motors and Cleci handles invoices/admin at the computer
+          if (timeMinutes >= 480 && timeMinutes < 1020) {
+            this.spawnNpc('claudir', 4.4, 4.2);
+            this.spawnNpc('arthur', 6.0, 4.5);
+            this.spawnNpc('cleci', 11.4, 3.0);
+          }
+          this.playerX = 7.5;
+          this.playerY = this.mapRows - 1.5;
+        } else if (loc === 'art_atelier') {
+          this.mapCols = 12;
+          this.mapRows = 10;
+          this.drawInteriorRoom(this.mapCols, this.mapRows, 'wood_light', '#f5e1ee');
+          const mat = this.add.rectangle(5.5 * TILE, (this.mapRows - 1) * TILE + 6, TILE, 10, 0x9d174d).setOrigin(0, 0);
+          this.worldLayer.add(mat);
+          this.doorTriggers.push({ x: 6.0, y: this.mapRows - 0.45, radius: 0.78, target: 'town' });
+
+          const decor: PlacedFurniture[] = [
+            { instanceId: 'art_rug1', itemId: 'tapete_cozy', gridX: 4, gridY: 3, rotation: 0 },
+            { instanceId: 'art_rug2', itemId: 'tapete_redondo', gridX: 8, gridY: 5, rotation: 0 },
+            { instanceId: 'art_book', itemId: 'estante_livros', gridX: 5, gridY: 0, rotation: 0 },
+            { instanceId: 'art_tbl', itemId: 'mesa_madeira', gridX: 5, gridY: 5, rotation: 0 },
+            { instanceId: 'art_ch', itemId: 'cadeira_madeira', gridX: 5, gridY: 4, rotation: 0 },
+            { instanceId: 'art_plant1', itemId: 'planta_vaso', gridX: 0, gridY: 8, rotation: 0 },
+            { instanceId: 'art_plant2', itemId: 'planta_vaso', gridX: 11, gridY: 8, rotation: 0 },
+            { instanceId: 'art_lamp', itemId: 'abajur_chao', gridX: 11, gridY: 1, rotation: 0 },
+          ];
+          decor.forEach((d) => this.placeFurnitureItem(d));
+
+          // Handmade ceramic pottery, painting easels, Harry Potter & One Piece corners!
+          const atelierProps: Array<{
+            tex: string;
+            x: number;
+            y: number;
+            promptPt?: string;
+            promptEn?: string;
+            toastPt?: string;
+            toastEn?: string;
+          }> = [
+            { tex: 'prop_easel', x: 2.0, y: 1.8 },
+            { tex: 'prop_easel', x: 8.6, y: 1.8 },
+            { tex: 'prop_pottery', x: 1.6, y: 4.5 },
+            { tex: 'prop_pottery', x: 1.6, y: 6.6 },
+            { tex: 'prop_pottery', x: 10.4, y: 4.5 },
+            {
+              tex: 'prop_hp',
+              x: 3.4,
+              y: 1.6,
+              promptPt: '[Espaço] Cantinho de Harry Potter',
+              promptEn: '[Space] Harry Potter Corner',
+              toastPt: 'Cachecol da Grifinória, varinha mágica e óculos redondos da Roberta!',
+              toastEn: "Roberta's Gryffindor scarf, magic wand & round glasses!",
+            },
+            {
+              tex: 'prop_op',
+              x: 10.2,
+              y: 2.0,
+              promptPt: '[Espaço] Cantinho de One Piece',
+              promptEn: '[Space] One Piece Corner',
+              toastPt: 'O Chapéu de Palha e uma mini bandeira pirata inspirando a Roberta!',
+              toastEn: 'The Straw Hat and a mini pirate flag inspiring Roberta!',
+            },
+          ];
+          for (const ap of atelierProps) {
+            const pSpr = this.add.image(ap.x * TILE, ap.y * TILE, ap.tex).setOrigin(0.5, 0.75).setDepth((ap.y + 0.6) * TILE);
+            this.entityLayer.add(pSpr);
+            this.solidBoxes.push({ minX: ap.x - 0.45, maxX: ap.x + 0.45, minY: ap.y - 0.35, maxY: ap.y + 0.35 });
+            if (ap.promptPt && ap.toastPt) {
+              this.interactables.push({
+                x: ap.x,
+                y: ap.y + 0.85,
+                radius: 1.3,
+                prompt: currentLang === 'pt-BR' ? ap.promptPt : ap.promptEn ?? ap.promptPt,
+                onInteract: () => {
+                  EventBus.emit(
+                    GameEvents.SHOW_TOAST,
+                    currentLang === 'pt-BR' ? ap.toastPt! : ap.toastEn ?? ap.toastPt!
+                  );
+                },
+              });
+            }
+          }
+
+          if (timeMinutes < 1140) {
+            this.spawnNpc('roberta', 6.0, 3.5);
+          }
+          this.playerX = 6.0;
+          this.playerY = this.mapRows - 1.5;
         } else if (loc === 'town_hall_1') {
           this.mapCols = 18;
           this.mapRows = 12;
@@ -2967,8 +3489,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           ];
           decor.forEach((d) => this.placeFurnitureItem(d));
 
-          // Jean, the strict City Accountant, in the Treasury!
-          this.spawnNpc('jean', 3.5, 4.4);
+          // Jean, the strict City Accountant, in the Treasury until 18:00!
+          if (timeMinutes < 1080) {
+            this.spawnNpc('jean', 3.5, 4.4, 1080);
+          }
           this.playerX = spawnFrom === 'town_hall_2' ? 15.5 : 9.5;
           this.playerY = spawnFrom === 'town_hall_2' ? 3.2 : this.mapRows - 1.5;
         } else if (loc === 'town_hall_2') {
@@ -3084,7 +3608,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.updateCameraFit();
       }
 
-      private isWalkable(wx: number, wy: number): boolean {
+      private isWalkable(wx: number, wy: number, ignoreAnimal?: FarmAnimal): boolean {
         const margin = 0.42;
         if (wx < margin || wx > this.mapCols - margin || wy < margin || wy > this.mapRows - margin) {
           return false;
@@ -3093,6 +3617,17 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         for (const box of this.solidBoxes) {
           if (wx + r > box.minX && wx - r < box.maxX && wy + r > box.minY && wy - r < box.maxY) {
             return false;
+          }
+        }
+        // Make all visible animals (Serrano, Capitu, Megan, Illa Maria, cows, chickens, pigs) solid bodies
+        if (!ignoreAnimal) {
+          for (const a of this.farmAnimals) {
+            if (!a.sprite.visible) continue;
+            const ar =
+              a.kind === 'serrano' || a.kind === 'cow' ? 0.55 : a.kind === 'pig' ? 0.42 : 0.32;
+            if (Math.hypot(wx - a.x, wy - a.y) < ar + 0.12) {
+              return false;
+            }
           }
         }
         return true;
@@ -3321,6 +3856,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 }
                 break;
               }
+              if (door.target === 'art_atelier' && timeMinutes >= 1140) {
+                if (closedToastCooldown <= 0) {
+                  closedToastCooldown = 2.5;
+                  EventBus.emit(
+                    GameEvents.SHOW_TOAST,
+                    currentLang === 'pt-BR'
+                      ? 'O ateliê da Roberta fechou por hoje! (Abre amanhã)'
+                      : "Roberta's atelier is closed for today!"
+                  );
+                }
+                break;
+              }
               if (door.target.startsWith('npc_house_') && timeMinutes >= 1080) {
                 if (closedToastCooldown <= 0) {
                   closedToastCooldown = 2.5;
@@ -3386,6 +3933,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             if (d <= 0.35) {
               npc.isAtHome = true;
               npc.sprite.setVisible(false);
+              npc.umbrellaSprite.setVisible(false);
               npc.label.setVisible(false);
               continue;
             }
@@ -3405,6 +3953,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             if (timeMinutes >= 1290) {
               npc.isAtHome = true;
               npc.sprite.setVisible(false);
+              npc.umbrellaSprite.setVisible(false);
               npc.label.setVisible(false);
               npc.bubbleBg.setVisible(false);
               npc.bubbleTxt.setVisible(false);
@@ -3420,6 +3969,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               if (distHome <= 0.45) {
                 npc.isAtHome = true;
                 npc.sprite.setVisible(false);
+                npc.umbrellaSprite.setVisible(false);
                 npc.label.setVisible(false);
                 continue;
               }
@@ -3432,6 +3982,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 npc.targetVenue = undefined;
                 npc.isAtHome = true;
                 npc.sprite.setVisible(false);
+                npc.umbrellaSprite.setVisible(false);
                 npc.label.setVisible(false);
                 continue;
               }
@@ -3648,11 +4199,114 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               }
             }
           } else if (
+            currentLocation === 'town' &&
+            (a.kind === 'capitu' || a.kind === 'megan') &&
+            (timeMinutes < 540 || timeMinutes >= 1110)
+          ) {
+            // Capitu & Megan head back inside Matt & Well's house at 18:30+
+            if (a.sprite.visible) {
+              const dDoor = Math.hypot(9.0 - a.x, 5.1 - a.y);
+              if (dDoor < 0.35) {
+                a.sprite.setVisible(false);
+              } else {
+                const dx = (9.0 - a.x) / dDoor;
+                const dy = (5.1 - a.y) / dDoor;
+                a.x += dx * dt * 1.5;
+                a.y += dy * dt * 1.5;
+                a.dir = dx < 0 ? 'left' : 'right';
+                hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * 1.1;
+              }
+            }
+          } else if (
+            currentLocation === 'farmhouse' &&
+            (a.kind === 'capitu' || a.kind === 'megan') &&
+            timeMinutes >= 540 &&
+            timeMinutes < 1110
+          ) {
+            // Capitu & Megan head outside to the yard at 09:00
+            if (a.sprite.visible) {
+              const exitY = this.mapRows - 0.8;
+              const dDoor = Math.hypot(8.5 - a.x, exitY - a.y);
+              if (dDoor < 0.35) {
+                a.sprite.setVisible(false);
+              } else {
+                const dx = (8.5 - a.x) / dDoor;
+                const dy = (exitY - a.y) / dDoor;
+                a.x += dx * dt * 1.5;
+                a.y += dy * dt * 1.5;
+                a.dir = dx < 0 ? 'left' : 'right';
+                hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * 1.1;
+              }
+            }
+          } else if (
+            currentLocation === 'town' &&
+            a.kind === 'illa_maria' &&
+            (timeMinutes < 540 || timeMinutes >= 1110)
+          ) {
+            // Illa Maria heads back inside the family house at 18:30+
+            if (a.sprite.visible) {
+              const dDoor = Math.hypot(75.0 - a.x, 54.2 - a.y);
+              if (dDoor < 0.35) {
+                a.sprite.setVisible(false);
+              } else {
+                const dx = (75.0 - a.x) / dDoor;
+                const dy = (54.2 - a.y) / dDoor;
+                a.x += dx * dt * 1.6;
+                a.y += dy * dt * 1.6;
+                a.dir = dx < 0 ? 'left' : 'right';
+                hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * 1.1;
+              }
+            }
+          } else if (
+            currentLocation === 'family_house' &&
+            a.kind === 'illa_maria' &&
+            timeMinutes >= 540 &&
+            timeMinutes < 1110
+          ) {
+            // Illa Maria heads outside to play with Serrano at 09:00
+            if (a.sprite.visible) {
+              const exitY = this.mapRows - 0.8;
+              const dDoor = Math.hypot(8.5 - a.x, exitY - a.y);
+              if (dDoor < 0.35) {
+                a.sprite.setVisible(false);
+              } else {
+                const dx = (8.5 - a.x) / dDoor;
+                const dy = (exitY - a.y) / dDoor;
+                a.x += dx * dt * 1.6;
+                a.y += dy * dt * 1.6;
+                a.dir = dx < 0 ? 'left' : 'right';
+                hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * 1.1;
+              }
+            }
+          } else if (
+            currentLocation === 'farmhouse' &&
+            (a.kind === 'capitu' || a.kind === 'megan') &&
+            timeMinutes >= 1140
+          ) {
+            // At night (19:00+), Capitu & Megan curl up on their dog beds inside the house
+            const bedX = 2.1;
+            const bedY = a.kind === 'capitu' ? 5.2 : 6.8;
+            const dBed = Math.hypot(bedX - a.x, bedY - a.y);
+            if (dBed > 0.15) {
+              const dx = (bedX - a.x) / dBed;
+              const dy = (bedY - a.y) / dBed;
+              a.x += dx * dt * 1.2;
+              a.y += dy * dt * 1.2;
+              a.dir = dx < 0 ? 'left' : 'right';
+              hopY = Math.abs(Math.sin(time * 0.015 + a.x)) * 0.9;
+            } else {
+              a.dir = 'right';
+            }
+          } else if (
             (currentLocation === 'chicken_coop' || currentLocation === 'cow_barn') &&
             timeMinutes >= 1080
           ) {
             // Sleeping inside their respective houses at night
             a.dir = 'right';
+          } else if (a.kind === 'emma') {
+            // Emma sleeps peacefully on Arthur's bed
+            a.sprite.setPosition(a.x * TILE, a.y * TILE).setDepth(2.6 * TILE);
+            continue;
           } else if (a.kind === 'cow' && a.inStall) {
             // Resting in stall waiting to be milked
             a.dir = 'right';
@@ -3661,10 +4315,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             if (d > 0.1) {
               const dx = (a.targetX - a.x) / d;
               const dy = (a.targetY - a.y) / d;
-              const spd = a.returningToStall ? 1.8 : a.kind === 'chicken' ? 1.25 : 0.75;
+              const spd = a.returningToStall
+                ? 1.8
+                : a.kind === 'illa_maria' && currentLocation === 'town'
+                ? 1.8
+                : a.kind === 'serrano'
+                ? 1.65
+                : a.kind === 'chicken'
+                ? 1.25
+                : 0.75;
               const nx = a.x + dx * dt * spd;
               const ny = a.y + dy * dt * spd;
-              if (a.returningToStall || this.isWalkable(nx, ny)) {
+              if (a.returningToStall || this.isWalkable(nx, ny, a)) {
                 a.x = nx;
                 a.y = ny;
                 a.dir = dx < 0 ? 'left' : 'right';
@@ -3702,6 +4364,55 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                   maxX = 51.3;
                   minY = 2.0;
                   maxY = 4.3;
+                } else if (a.kind === 'illa_maria') {
+                  if (currentLocation === 'family_house') {
+                    minX = 2.0;
+                    maxX = 11.8;
+                    minY = 4.6;
+                    maxY = 8.4;
+                    a.targetX = Math.max(minX, Math.min(maxX, a.x + (Math.random() - 0.5) * 3.2));
+                    a.targetY = Math.max(minY, Math.min(maxY, a.y + (Math.random() - 0.5) * 2.2));
+                  } else {
+                    // Outside in the farmyard: Illa Maria playfully chases Serrano around!
+                    minX = 73.2;
+                    maxX = 82.0;
+                    minY = 55.6;
+                    maxY = 60.8;
+                    const serrano = this.farmAnimals.find((other) => other.kind === 'serrano');
+                    if (serrano) {
+                      a.waitTimer = 0.45 + Math.random() * 0.55;
+                      a.targetX = Math.max(minX, Math.min(maxX, serrano.x + (Math.random() - 0.5) * 1.8));
+                      a.targetY = Math.max(minY, Math.min(maxY, serrano.y + (Math.random() - 0.5) * 1.4));
+                    } else {
+                      a.targetX = Math.max(minX, Math.min(maxX, a.x + (Math.random() - 0.5) * 3.2));
+                      a.targetY = Math.max(minY, Math.min(maxY, a.y + (Math.random() - 0.5) * 2.2));
+                    }
+                    continue;
+                  }
+                } else if (a.kind === 'serrano') {
+                  minX = 73.2;
+                  maxX = 82.0;
+                  minY = 55.6;
+                  maxY = 60.8;
+                  const illa = this.farmAnimals.find((other) => other.kind === 'illa_maria' && other.sprite.visible);
+                  if (illa && Math.random() < 0.55) {
+                    a.waitTimer = 0.6 + Math.random() * 0.8;
+                    a.targetX = Math.max(minX, Math.min(maxX, illa.x + (Math.random() - 0.5) * 2.6));
+                    a.targetY = Math.max(minY, Math.min(maxY, illa.y + (Math.random() - 0.5) * 2.0));
+                    continue;
+                  }
+                } else if (a.kind === 'capitu' || a.kind === 'megan') {
+                  if (currentLocation === 'farmhouse') {
+                    minX = 2.2;
+                    maxX = 13.8;
+                    minY = 4.6;
+                    maxY = 9.2;
+                  } else {
+                    minX = 5.8;
+                    maxX = 12.6;
+                    minY = 5.4;
+                    maxY = 8.0;
+                  }
                 }
                 a.targetX = Math.max(minX, Math.min(maxX, a.x + (Math.random() - 0.5) * 3.2));
                 a.targetY = Math.max(minY, Math.min(maxY, a.y + (Math.random() - 0.5) * 2.2));
@@ -3745,6 +4456,24 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (d <= item.radius && d < bestDist) {
             bestDist = d;
             nextPrompt = item.prompt;
+          }
+        }
+        if (!nextPrompt) {
+          for (const a of this.farmAnimals) {
+            if ((a.kind !== 'capitu' && a.kind !== 'megan' && a.kind !== 'serrano' && a.kind !== 'illa_maria') || !a.sprite.visible) continue;
+            const d = Math.hypot(this.playerX - a.x, this.playerY - a.y);
+            if (d <= 2.0 && d < bestDist) {
+              bestDist = d;
+              const dogName =
+                a.kind === 'capitu'
+                  ? 'Capitu'
+                  : a.kind === 'megan'
+                  ? 'Megan'
+                  : a.kind === 'serrano'
+                  ? 'Serrano'
+                  : 'Illa Maria';
+              nextPrompt = currentLang === 'pt-BR' ? `[Espaço] ${dogName}` : `[Space] ${dogName}`;
+            }
           }
         }
         if (!nextPrompt) {

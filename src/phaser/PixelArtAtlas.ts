@@ -681,7 +681,7 @@ export function createItemSprite(itemId: HotbarItemId): HTMLCanvasElement {
 
 /** 16x24 Pixel-Art Storefront Signpost for Commercial Buildings */
 export function createSignSprite(
-  kind: 'cafe' | 'market' | 'office' | 'post' | 'library' | 'tailor' | 'construction' | 'townhall'
+  kind: 'cafe' | 'market' | 'office' | 'post' | 'library' | 'tailor' | 'construction' | 'townhall' | 'atelier'
 ): HTMLCanvasElement {
   const [c, ctx] = createPixelCanvas(16, 24);
   const [w0, w1, w2, w3] = RAMP.wood;
@@ -738,6 +738,13 @@ export function createSignSprite(
     p(ctx, 7, 6, RAMP.gold[2], 2, 4);
     p(ctx, 10, 6, RAMP.gold[2], 1, 4);
     p(ctx, 4, 10, RAMP.gold[0], 8, 2);
+  } else if (kind === 'atelier') {
+    // Painter's palette & brush icon for Roberta's Art Atelier
+    p(ctx, 4, 5, '#d9a066', 8, 6);
+    p(ctx, 5, 6, '#ec4899', 2, 2);
+    p(ctx, 8, 5, '#3b82f6', 2, 2);
+    p(ctx, 9, 8, '#eab308', 2, 2);
+    p(ctx, 10, 4, '#5c3324', 2, 5);
   } else {
     // Construction hammer / axe icon
     p(ctx, 5, 5, RAMP.steel[0], 6, 3);
@@ -2386,6 +2393,701 @@ export function createUmbrellaSprite(): HTMLCanvasElement {
   p(ctx, 8, 21, out, 4, 3);
   p(ctx, 8, 20, out, 2, 2);
   p(ctx, 9, 21, wood, 2, 2);
+
+  return c;
+}
+
+/** 18x16 16-bit Pixel-Art Dog Sprite (Capitu, Megan & Illa Maria) */
+export function createDogSprite(dogId: 'capitu' | 'megan' | 'illa_maria', dir: 'left' | 'right'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(18, 16);
+  const out = '#251a1d';
+  const isLeft = dir === 'left';
+  const fx = (x: number, w = 1) => (isLeft ? 18 - x - w : x);
+
+  if (dogId === 'capitu') {
+    const greyDark = '#3f4550';
+    const greyMid = '#6b7280';
+    const greyLight = '#9ca3af';
+    const white = '#f3f4f6';
+    const cream = '#d8dce2';
+    const ear = '#2b2f38';
+
+    p(ctx, fx(2, 2), 6, out, 2, 3);
+    p(ctx, fx(2, 1), 6, greyMid, 1, 2);
+
+    p(ctx, fx(3, 9), 7, out, 9, 6);
+    p(ctx, fx(4, 7), 8, greyMid, 7, 4);
+    p(ctx, fx(5, 5), 8, greyLight, 5, 1);
+    p(ctx, fx(4, 2), 9, greyDark, 2, 3);
+    p(ctx, fx(9, 2), 9, white, 2, 3);
+
+    p(ctx, fx(4, 2), 12, out, 2, 3);
+    p(ctx, fx(4, 2), 12, cream, 2, 2);
+    p(ctx, fx(5, 1), 13, white, 1, 1);
+    p(ctx, fx(9, 2), 12, out, 2, 3);
+    p(ctx, fx(9, 2), 12, cream, 2, 2);
+    p(ctx, fx(10, 1), 13, white, 1, 1);
+
+    p(ctx, fx(9, 6), 2, out, 6, 6);
+    p(ctx, fx(10, 4), 3, greyMid, 4, 4);
+    p(ctx, fx(9, 2), 2, ear, 2, 4);
+    p(ctx, fx(10, 1), 3, greyDark, 1, 2);
+    p(ctx, fx(12, 2), 3, white, 2, 1);
+    p(ctx, fx(13, 1), 4, '#111827', 1, 1);
+    p(ctx, fx(14, 3), 5, out, 3, 4);
+    p(ctx, fx(14, 2), 5, white, 2, 3);
+    p(ctx, fx(13, 2), 7, cream, 2, 2);
+    p(ctx, fx(16, 1), 5, '#111827', 1, 1);
+  } else if (dogId === 'megan') {
+    const tanDark = '#9a602c';
+    const tanMid = '#c88a4b';
+    const tanLight = '#e4b278';
+    const black = '#23262f';
+    const charcoal = '#373c48';
+    const redBow = '#dc2626';
+    const redBright = '#f87171';
+
+    p(ctx, fx(1, 3), 7, out, 3, 3);
+    p(ctx, fx(2, 2), 7, charcoal, 2, 2);
+
+    p(ctx, fx(3, 9), 8, out, 9, 5);
+    p(ctx, fx(4, 7), 8, black, 7, 3);
+    p(ctx, fx(5, 5), 8, charcoal, 5, 1);
+    p(ctx, fx(5, 5), 11, tanMid, 5, 1);
+    p(ctx, fx(9, 2), 9, tanLight, 2, 3);
+
+    p(ctx, fx(4, 2), 12, out, 2, 3);
+    p(ctx, fx(4, 2), 12, tanMid, 2, 2);
+    p(ctx, fx(5, 1), 13, tanLight, 1, 1);
+    p(ctx, fx(9, 2), 12, out, 2, 3);
+    p(ctx, fx(9, 2), 12, tanMid, 2, 2);
+    p(ctx, fx(10, 1), 13, tanLight, 1, 1);
+
+    p(ctx, fx(9, 7), 3, out, 7, 6);
+    p(ctx, fx(10, 5), 4, tanMid, 5, 4);
+    p(ctx, fx(11, 3), 4, tanLight, 3, 2);
+    p(ctx, fx(10, 2), 6, tanDark, 2, 2);
+    p(ctx, fx(13, 1), 5, '#111827', 1, 1);
+    p(ctx, fx(15, 1), 6, '#111827', 1, 1);
+    p(ctx, fx(12, 3), 7, tanLight, 3, 2);
+    p(ctx, fx(11, 3), 2, redBow, 3, 2);
+    p(ctx, fx(12, 1), 2, redBright, 1, 1);
+  } else {
+    // Illa Maria: Super fluffy cream-champagne & soft apricot Pomeranian (cloud-like chest & curled tail)
+    const coatApricot = '#e8c282';
+    const coatCream = '#f5dfb2';
+    const fluffWhite = '#fffdf7';
+    const fluffWarm = '#f8f0dc';
+
+    // Big fluffy white-cream curled tail over the back
+    p(ctx, fx(1, 5), 3, out, 5, 5);
+    p(ctx, fx(2, 4), 4, fluffWarm, 4, 4);
+    p(ctx, fx(2, 3), 4, fluffWhite, 3, 3);
+
+    // Extra-fluffy round cloud body (apricot saddle + huge cream-white chest ruff)
+    p(ctx, fx(3, 10), 6, out, 10, 7);
+    p(ctx, fx(4, 8), 7, coatCream, 8, 5);
+    p(ctx, fx(5, 5), 7, coatApricot, 5, 2);
+    p(ctx, fx(8, 5), 7, fluffWhite, 5, 5);
+    p(ctx, fx(9, 4), 8, fluffWarm, 4, 4);
+
+    // Cute cream-white paws
+    p(ctx, fx(5, 2), 12, out, 2, 3);
+    p(ctx, fx(5, 2), 12, fluffWarm, 2, 2);
+    p(ctx, fx(10, 2), 12, out, 2, 3);
+    p(ctx, fx(10, 2), 12, fluffWarm, 2, 2);
+
+    // Fluffy round head + tiny rounded cream ears + happy pink tongue
+    p(ctx, fx(9, 7), 2, out, 7, 6);
+    p(ctx, fx(10, 2), 1, fluffWhite, 2, 2);
+    p(ctx, fx(13, 2), 1, fluffWhite, 2, 2);
+    p(ctx, fx(10, 5), 3, coatCream, 5, 4);
+    p(ctx, fx(11, 4), 3, coatApricot, 4, 2);
+    p(ctx, fx(13, 3), 5, fluffWhite, 3, 3);
+    // Bright dark eyes, black nose & happy pink tongue!
+    p(ctx, fx(13, 1), 4, '#111827', 1, 1);
+    p(ctx, fx(15, 1), 5, '#111827', 1, 1);
+    p(ctx, fx(14, 1), 7, '#f472b6', 1, 1);
+  }
+
+  return c;
+}
+
+/** 32x32 RPG Portrait for Capitu, Megan, Serrano, Illa Maria & Emma */
+export function createDogPortraitSprite(
+  dogId: 'capitu' | 'megan' | 'serrano' | 'illa_maria' | 'emma'
+): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 32);
+
+  p(ctx, 0, 0, RAMP.wood[1], 32, 32);
+  p(ctx, 1, 1, RAMP.plaster[2], 30, 30);
+  p(ctx, 2, 2, RAMP.plaster[3], 28, 28);
+
+  if (dogId === 'capitu') {
+    const greyDark = '#3f4550';
+    const greyMid = '#6b7280';
+    const greyLight = '#9ca3af';
+    const white = '#f3f4f6';
+    const cream = '#d8dce2';
+    const ear = '#232730';
+
+    p(ctx, 7, 22, greyDark, 18, 8);
+    p(ctx, 8, 23, greyMid, 16, 7);
+    p(ctx, 11, 22, cream, 10, 8);
+    p(ctx, 12, 23, white, 8, 7);
+
+    p(ctx, 5, 7, ear, 5, 8);
+    p(ctx, 6, 8, greyDark, 3, 5);
+    p(ctx, 22, 7, ear, 5, 8);
+    p(ctx, 23, 8, greyDark, 3, 5);
+
+    p(ctx, 9, 6, greyDark, 14, 15);
+    p(ctx, 10, 7, greyMid, 12, 12);
+    p(ctx, 12, 8, greyLight, 8, 4);
+
+    p(ctx, 9, 10, white, 5, 2);
+    p(ctx, 18, 10, white, 5, 2);
+    p(ctx, 10, 11, cream, 4, 1);
+    p(ctx, 18, 11, cream, 4, 1);
+
+    p(ctx, 11, 12, '#111827', 2, 2);
+    p(ctx, 19, 12, '#111827', 2, 2);
+    p(ctx, 11, 12, '#ffffff', 1, 1);
+    p(ctx, 19, 12, '#ffffff', 1, 1);
+
+    p(ctx, 9, 15, cream, 14, 7);
+    p(ctx, 10, 15, white, 12, 6);
+    p(ctx, 11, 21, white, 10, 2);
+    p(ctx, 14, 15, '#111827', 4, 2);
+    p(ctx, 15, 15, '#4b5563', 1, 1);
+    p(ctx, 15, 18, '#6b3e2e', 2, 1);
+  } else if (dogId === 'megan') {
+    const tanDark = '#8d5524';
+    const tanMid = '#c88a4b';
+    const tanLight = '#e4b278';
+    const black = '#23262f';
+    const charcoal = '#373c48';
+    const redBow = '#dc2626';
+    const redBright = '#f87171';
+
+    p(ctx, 7, 23, black, 18, 7);
+    p(ctx, 8, 24, charcoal, 16, 6);
+    p(ctx, 11, 22, tanMid, 10, 8);
+    p(ctx, 12, 23, tanLight, 8, 7);
+
+    p(ctx, 6, 9, tanDark, 4, 11);
+    p(ctx, 7, 10, tanMid, 3, 9);
+    p(ctx, 22, 9, tanDark, 4, 11);
+    p(ctx, 22, 10, tanMid, 3, 9);
+
+    p(ctx, 9, 7, tanDark, 14, 14);
+    p(ctx, 10, 8, tanMid, 12, 12);
+    p(ctx, 12, 9, tanLight, 8, 5);
+
+    p(ctx, 13, 6, tanLight, 6, 3);
+    p(ctx, 11, 4, redBow, 4, 3);
+    p(ctx, 17, 4, redBow, 4, 3);
+    p(ctx, 15, 5, '#991b1b', 2, 2);
+    p(ctx, 12, 5, redBright, 2, 1);
+    p(ctx, 18, 5, redBright, 2, 1);
+
+    p(ctx, 12, 12, '#111827', 2, 2);
+    p(ctx, 18, 12, '#111827', 2, 2);
+    p(ctx, 12, 12, '#ffffff', 1, 1);
+    p(ctx, 18, 12, '#ffffff', 1, 1);
+
+    p(ctx, 12, 15, tanLight, 8, 5);
+    p(ctx, 14, 15, '#111827', 4, 2);
+    p(ctx, 15, 17, '#3e2226', 2, 1);
+  } else if (dogId === 'serrano') {
+    // Serrano: Noble chestnut horse with dark mane & white blaze on forehead
+    const coatDark = '#5c2c16';
+    const coatMid = '#8b4513';
+    const coatLight = '#b5652c';
+    const mane = '#231510';
+    const blaze = '#f5ebe0';
+
+    // Neck & chest
+    p(ctx, 8, 19, coatDark, 15, 11);
+    p(ctx, 9, 20, coatMid, 13, 10);
+    p(ctx, 13, 21, coatLight, 5, 8);
+    // Dark flowing mane along left side of neck
+    p(ctx, 6, 9, mane, 4, 15);
+
+    // Horse ears
+    p(ctx, 9, 4, coatDark, 3, 4);
+    p(ctx, 19, 4, coatDark, 3, 4);
+    p(ctx, 10, 5, coatLight, 1, 2);
+    p(ctx, 20, 5, coatLight, 1, 2);
+
+    // Horse head & long muzzle
+    p(ctx, 10, 7, coatDark, 12, 12);
+    p(ctx, 11, 8, coatMid, 10, 10);
+    p(ctx, 12, 17, coatDark, 8, 7);
+    p(ctx, 13, 18, coatMid, 6, 5);
+
+    // White blaze down the forehead
+    p(ctx, 15, 8, blaze, 2, 9);
+
+    // Expressive dark eyes & nostrils
+    p(ctx, 12, 11, '#111827', 2, 2);
+    p(ctx, 18, 11, '#111827', 2, 2);
+    p(ctx, 12, 11, '#ffffff', 1, 1);
+    p(ctx, 18, 11, '#ffffff', 1, 1);
+    p(ctx, 13, 20, '#1f1410', 2, 2);
+    p(ctx, 17, 20, '#1f1410', 2, 2);
+  } else if (dogId === 'illa_maria') {
+    // Illa Maria: Super fluffy cream-champagne & soft apricot Pomeranian portrait
+    const coatApricot = '#e5bc78';
+    const coatCream = '#f4dfb4';
+    const fluffWarm = '#f8f0dc';
+    const fluffWhite = '#fffdf7';
+
+    // Huge fluffy cream-white chest ruff
+    p(ctx, 5, 20, coatCream, 22, 10);
+    p(ctx, 6, 21, fluffWarm, 20, 9);
+    p(ctx, 8, 20, fluffWhite, 16, 10);
+
+    // Small rounded cream Pomeranian ears peeking out of the fluff
+    p(ctx, 8, 5, coatCream, 4, 4);
+    p(ctx, 9, 6, fluffWhite, 2, 2);
+    p(ctx, 20, 5, coatCream, 4, 4);
+    p(ctx, 21, 6, fluffWhite, 2, 2);
+
+    // Big cloud-like round head with soft apricot crown & cream cheeks
+    p(ctx, 6, 8, coatCream, 20, 14);
+    p(ctx, 7, 9, fluffWarm, 18, 12);
+    p(ctx, 9, 8, coatApricot, 14, 5);
+    p(ctx, 8, 12, fluffWhite, 16, 8);
+
+    // Bright round dark eyes with sparkle
+    p(ctx, 11, 13, '#111827', 2, 2);
+    p(ctx, 19, 13, '#111827', 2, 2);
+    p(ctx, 11, 13, '#ffffff', 1, 1);
+    p(ctx, 19, 13, '#ffffff', 1, 1);
+
+    // Short white muzzle, cute black nose & happy little pink tongue!
+    p(ctx, 13, 15, fluffWhite, 6, 5);
+    p(ctx, 15, 15, '#111827', 2, 2);
+    p(ctx, 14, 18, '#3e2226', 4, 1);
+    p(ctx, 15, 19, '#f472b6', 2, 2);
+  } else if (dogId === 'emma') {
+    // Emma: Sleek black cat with bright yellow eyes!
+    const black = '#141419';
+    const charcoal = '#252630';
+    const highlight = '#3b3d4a';
+    const eyeYellow = '#facc15';
+    const eyeGlow = '#fef08a';
+
+    // Shoulders & chest
+    p(ctx, 8, 21, black, 16, 9);
+    p(ctx, 9, 22, charcoal, 14, 8);
+    p(ctx, 13, 22, highlight, 6, 6);
+
+    // Pointed triangular cat ears
+    p(ctx, 8, 4, black, 4, 6);
+    p(ctx, 9, 6, '#be185d', 2, 2);
+    p(ctx, 20, 4, black, 4, 6);
+    p(ctx, 21, 6, '#be185d', 2, 2);
+
+    // Round cat head
+    p(ctx, 8, 8, black, 16, 13);
+    p(ctx, 9, 9, charcoal, 14, 11);
+    p(ctx, 11, 9, highlight, 8, 3);
+
+    // Striking bright yellow cat eyes with vertical dark pupils
+    p(ctx, 10, 13, eyeYellow, 4, 3);
+    p(ctx, 18, 13, eyeYellow, 4, 3);
+    p(ctx, 11, 13, eyeGlow, 1, 1);
+    p(ctx, 19, 13, eyeGlow, 1, 1);
+    p(ctx, 12, 13, '#09090b', 1, 3);
+    p(ctx, 20, 13, '#09090b', 1, 3);
+
+    // Cute tiny pink nose & cat whiskers
+    p(ctx, 15, 16, '#f472b6', 2, 1);
+    p(ctx, 14, 18, '#52525b', 4, 1);
+  }
+
+  return c;
+}
+
+/** 16x14 Curled-up Sleeping Black Cat Sprite with Yellow Eyes (Emma) */
+export function createCatSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 14);
+  const black = '#111116';
+  const charcoal = '#23242e';
+  const highlight = '#383a47';
+
+  // Curled-up sleeping body & tail wrapped around
+  p(ctx, 2, 6, black, 12, 7);
+  p(ctx, 3, 7, charcoal, 10, 5);
+  p(ctx, 4, 7, highlight, 6, 2);
+  p(ctx, 1, 9, black, 3, 3); // curled tail tip
+
+  // Cat head resting in front + pointed ears + bright yellow eyes
+  p(ctx, 7, 3, black, 7, 6);
+  p(ctx, 7, 1, black, 2, 3);
+  p(ctx, 12, 1, black, 2, 3);
+  p(ctx, 8, 4, charcoal, 5, 4);
+  // Yellow eyes peeking
+  p(ctx, 9, 5, '#facc15', 1, 1);
+  p(ctx, 12, 5, '#facc15', 1, 1);
+  // Tiny pink nose
+  p(ctx, 10, 7, '#f472b6', 2, 1);
+
+  return c;
+}
+
+/** 26x20 16-bit Pixel-Art Horse Sprite (Serrano) */
+export function createHorseSprite(dir: 'left' | 'right'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(26, 20);
+  const out = '#251a1d';
+  const coatDark = '#5c2c16';
+  const coatMid = '#8b4513';
+  const coatLight = '#b5652c';
+  const mane = '#1f1410';
+  const hoof = '#18181b';
+  const isLeft = dir === 'left';
+  const fx = (x: number, w = 1) => (isLeft ? 26 - x - w : x);
+
+  // Flowing dark tail
+  p(ctx, fx(2, 3), 8, out, 3, 6);
+  p(ctx, fx(2, 2), 9, mane, 2, 5);
+
+  // Sturdy horse body
+  p(ctx, fx(5, 13), 7, out, 13, 8);
+  p(ctx, fx(6, 11), 8, coatMid, 11, 6);
+  p(ctx, fx(7, 9), 8, coatLight, 9, 2);
+  p(ctx, fx(6, 3), 10, coatDark, 3, 4);
+
+  // Four legs & hooves
+  p(ctx, fx(6, 2), 14, out, 2, 6);
+  p(ctx, fx(6, 2), 14, coatDark, 2, 4);
+  p(ctx, fx(6, 2), 18, hoof, 2, 2);
+
+  p(ctx, fx(9, 2), 14, out, 2, 6);
+  p(ctx, fx(9, 2), 14, coatMid, 2, 4);
+  p(ctx, fx(9, 2), 18, hoof, 2, 2);
+
+  p(ctx, fx(14, 2), 14, out, 2, 6);
+  p(ctx, fx(14, 2), 14, coatDark, 2, 4);
+  p(ctx, fx(14, 2), 18, hoof, 2, 2);
+
+  p(ctx, fx(16, 2), 14, out, 2, 6);
+  p(ctx, fx(16, 2), 14, coatMid, 2, 4);
+  p(ctx, fx(16, 2), 18, hoof, 2, 2);
+
+  // Neck & mane
+  p(ctx, fx(15, 5), 3, out, 5, 6);
+  p(ctx, fx(16, 4), 4, coatMid, 4, 5);
+  p(ctx, fx(15, 2), 3, mane, 2, 5);
+
+  // Head, ears, white blaze & muzzle
+  p(ctx, fx(18, 7), 1, out, 7, 6);
+  p(ctx, fx(18, 2), 0, coatDark, 2, 2);
+  p(ctx, fx(19, 5), 2, coatMid, 5, 4);
+  p(ctx, fx(22, 3), 4, coatDark, 3, 3);
+  p(ctx, fx(21, 1), 2, '#f5ebe0', 1, 2);
+  p(ctx, fx(20, 1), 3, '#111827', 1, 1);
+
+  return c;
+}
+
+/** 44x22 Silver Pickup Truck Sprite (Ford Ranger Prata) */
+export function createPickupTruckSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(44, 22);
+  const out = '#1e293b';
+  const silverDark = '#64748b';
+  const silverMid = '#94a3b8';
+  const silverLight = '#cbd5e1';
+  const silverShine = '#f1f5f9';
+  const glass = '#38bdf8';
+  const glassDark = '#0284c7';
+
+  // Ground shadow
+  p(ctx, 2, 18, 'rgba(0,0,0,0.28)', 40, 3);
+
+  // Cab roof & windshield
+  p(ctx, 15, 2, out, 15, 7);
+  p(ctx, 16, 3, silverLight, 13, 2);
+  p(ctx, 17, 3, silverShine, 8, 1);
+  // Side & front windows
+  p(ctx, 17, 5, glassDark, 5, 4);
+  p(ctx, 23, 5, glass, 6, 4);
+  p(ctx, 24, 5, '#bae6fd', 2, 2);
+
+  // Truck bed (left) + cab + hood (right)
+  p(ctx, 2, 8, out, 40, 10);
+  p(ctx, 3, 9, silverDark, 12, 8); // pickup bed side
+  p(ctx, 3, 9, silverLight, 12, 2); // bed top rail
+  p(ctx, 4, 10, '#334155', 10, 1); // bed liner rim
+  p(ctx, 15, 9, silverMid, 26, 8); // cab & hood
+  p(ctx, 16, 9, silverLight, 24, 3);
+  p(ctx, 31, 9, silverShine, 8, 2); // hood highlight
+
+  // Chrome front grille & headlight + taillight
+  p(ctx, 40, 11, '#e2e8f0', 2, 4);
+  p(ctx, 40, 10, '#fef08a', 2, 2);
+  p(ctx, 2, 10, '#ef4444', 1, 3);
+
+  // Bumpers
+  p(ctx, 1, 15, '#334155', 3, 2);
+  p(ctx, 40, 15, '#334155', 3, 2);
+
+  // Rugged pickup wheels & silver alloy rims
+  for (const wx of [7, 31]) {
+    p(ctx, wx, 15, '#111827', 6, 6);
+    p(ctx, wx + 1, 16, '#1f2937', 4, 4);
+    p(ctx, wx + 2, 17, silverLight, 2, 2);
+  }
+
+  return c;
+}
+
+/** 16x16 Mechanic Workshop Props: electric motor with copper coils, red toolbox, stacked tires */
+export function createWorkshopPropSprite(kind: 'motor' | 'toolbox' | 'tires'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const out = '#1e293b';
+
+  if (kind === 'motor') {
+    // Electric motor being rewound (steel housing + copper winding coils + shaft)
+    p(ctx, 2, 4, out, 11, 9);
+    p(ctx, 3, 5, '#64748b', 9, 7);
+    p(ctx, 4, 5, '#94a3b8', 7, 2);
+    // Cooling fins & exposed copper windings
+    p(ctx, 5, 6, '#b45309', 5, 5);
+    p(ctx, 6, 7, '#d97706', 3, 3);
+    p(ctx, 6, 7, '#fbbf24', 2, 1);
+    // Steel drive shaft & mounting feet
+    p(ctx, 13, 7, '#cbd5e1', 2, 2);
+    p(ctx, 3, 12, '#334155', 2, 2);
+    p(ctx, 10, 12, '#334155', 2, 2);
+  } else if (kind === 'toolbox') {
+    // Classic red mechanic toolbox
+    p(ctx, 6, 2, out, 4, 2);
+    p(ctx, 2, 4, out, 12, 9);
+    p(ctx, 3, 5, '#dc2626', 10, 7);
+    p(ctx, 3, 5, '#f87171', 10, 2);
+    p(ctx, 3, 8, '#991b1b', 10, 1);
+    p(ctx, 7, 7, '#e2e8f0', 2, 2);
+  } else {
+    // Stacked rubber tires
+    p(ctx, 2, 8, out, 12, 6);
+    p(ctx, 3, 9, '#1f2937', 10, 4);
+    p(ctx, 5, 10, '#4b5563', 6, 1);
+    p(ctx, 2, 3, out, 12, 6);
+    p(ctx, 3, 4, '#27272a', 10, 4);
+    p(ctx, 5, 5, '#52525b', 6, 1);
+  }
+
+  return c;
+}
+
+/** 32x24 Modern Flatscreen TV with GTA 6 Vice City Sunset Scene */
+export function createGta6TvSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 24);
+  const out = '#0f172a';
+
+  // Wooden TV stand / console table below
+  p(ctx, 2, 18, '#3e2226', 28, 6);
+  p(ctx, 3, 19, '#7c4d34', 26, 4);
+  p(ctx, 3, 19, '#9c6344', 26, 1);
+
+  // Sleek black flatscreen TV bezel & stand neck
+  p(ctx, 13, 16, out, 6, 3);
+  p(ctx, 2, 1, out, 28, 16);
+  p(ctx, 3, 2, '#1e293b', 26, 14);
+
+  // GTA 6 Vice City Neon Sunset Screen (24x12)
+  p(ctx, 4, 3, '#7e22ce', 24, 3); // purple dusk sky
+  p(ctx, 4, 6, '#ec4899', 24, 3); // hot pink Vice City sunset
+  p(ctx, 4, 9, '#fb923c', 24, 2); // warm orange horizon
+  // Neon sun
+  p(ctx, 13, 7, '#fde047', 5, 3);
+  // Ocean & beach strip
+  p(ctx, 4, 11, '#1d4ed8', 24, 2);
+  p(ctx, 4, 13, '#334155', 24, 2); // coastal boulevard road
+  p(ctx, 5, 14, '#fef08a', 2, 1); // road stripe
+  p(ctx, 11, 14, '#fef08a', 2, 1);
+  p(ctx, 18, 14, '#fef08a', 2, 1);
+
+  // Palm tree silhouettes on left & right
+  p(ctx, 6, 6, '#1e1b4b', 1, 6);
+  p(ctx, 4, 5, '#1e1b4b', 5, 1);
+  p(ctx, 5, 4, '#1e1b4b', 3, 1);
+  p(ctx, 24, 5, '#1e1b4b', 1, 7);
+  p(ctx, 22, 4, '#1e1b4b', 5, 1);
+
+  // Sports car on the boulevard (hot magenta/cyan Vice City vibe)
+  p(ctx, 13, 12, '#f43f5e', 6, 2);
+  p(ctx, 14, 11, '#fda4af', 3, 1);
+  p(ctx, 14, 14, '#0f172a', 1, 1);
+  p(ctx, 17, 14, '#0f172a', 1, 1);
+
+  // Tiny glowing "VI" badge in top-right of screen
+  p(ctx, 22, 4, '#f9a8d4', 1, 3);
+  p(ctx, 23, 6, '#f9a8d4', 1, 1);
+  p(ctx, 24, 4, '#f9a8d4', 1, 3);
+  p(ctx, 26, 4, '#67e8f9', 1, 3);
+
+  return c;
+}
+
+/** 16x16 PlayStation 5 Vertical Console + DualSense Controller */
+export function createPs5Sprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(16, 16);
+  const out = '#1e293b';
+
+  // Base stand
+  p(ctx, 4, 13, out, 8, 2);
+
+  // Iconic PS5 curved white faceplates + black glossy core + blue LED strip
+  p(ctx, 5, 2, out, 6, 12);
+  p(ctx, 5, 2, '#f8fafc', 2, 11); // left white wing
+  p(ctx, 9, 2, '#e2e8f0', 2, 11); // right white wing
+  p(ctx, 7, 3, '#0f172a', 2, 10); // glossy black center
+  p(ctx, 7, 3, '#38bdf8', 1, 5); // glowing blue LED strip!
+  p(ctx, 9, 3, '#38bdf8', 1, 5);
+
+  // Mini DualSense controller sitting next to the console
+  p(ctx, 11, 11, out, 5, 4);
+  p(ctx, 12, 11, '#f8fafc', 3, 2);
+  p(ctx, 12, 13, '#0f172a', 1, 2);
+  p(ctx, 14, 13, '#0f172a', 1, 2);
+  p(ctx, 13, 12, '#38bdf8', 1, 1);
+
+  return c;
+}
+
+/** 18x20 Art Atelier Props: Ceramic Pottery, Painting Easel, Harry Potter & One Piece Decor */
+export function createAtelierPropSprite(
+  kind: 'pottery' | 'easel' | 'harry_potter' | 'one_piece'
+): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(18, 20);
+  const out = '#3e2226';
+
+  if (kind === 'pottery') {
+    // Wooden display pedestal + handmade terracotta & turquoise ceramic vases
+    p(ctx, 2, 12, out, 14, 7);
+    p(ctx, 3, 13, '#8b5a3c', 12, 5);
+    p(ctx, 3, 13, '#ab6527', 12, 1);
+    // Tall terracotta amphora vase
+    p(ctx, 4, 5, out, 5, 8);
+    p(ctx, 5, 6, '#c2410c', 3, 6);
+    p(ctx, 5, 6, '#fb923c', 1, 4);
+    p(ctx, 5, 4, '#9a3412', 3, 2);
+    // Glazed turquoise ceramic bowl/sculpture
+    p(ctx, 10, 7, out, 5, 6);
+    p(ctx, 11, 8, '#0d9488', 3, 4);
+    p(ctx, 11, 8, '#5eead4', 1, 2);
+  } else if (kind === 'easel') {
+    // Wooden painting easel with colorful sunset canvas
+    p(ctx, 8, 1, '#7c4d34', 2, 18);
+    p(ctx, 4, 11, '#7c4d34', 2, 8);
+    p(ctx, 12, 11, '#7c4d34', 2, 8);
+    p(ctx, 3, 3, out, 12, 10);
+    p(ctx, 4, 4, '#fef3c7', 10, 8);
+    // Painted artwork on canvas (sky, sun, hills, flowers)
+    p(ctx, 4, 4, '#38bdf8', 10, 4);
+    p(ctx, 10, 5, '#fde047', 2, 2);
+    p(ctx, 4, 8, '#4ade80', 10, 4);
+    p(ctx, 6, 9, '#ec4899', 2, 2);
+    p(ctx, 10, 10, '#f43f5e', 2, 1);
+    // Paint tray ledge
+    p(ctx, 3, 13, '#5c3324', 12, 2);
+  } else if (kind === 'harry_potter') {
+    // Display table with Gryffindor red/gold scarf, wand, round glasses & golden lightning
+    p(ctx, 2, 11, out, 14, 8);
+    p(ctx, 3, 12, '#7c4d34', 12, 6);
+    p(ctx, 3, 12, '#9c6344', 12, 1);
+    // Striped Gryffindor scarf
+    p(ctx, 4, 8, '#b91c1c', 10, 3);
+    p(ctx, 6, 8, '#eab308', 2, 3);
+    p(ctx, 10, 8, '#eab308', 2, 3);
+    // Magic wand & round glasses + lightning bolt charm
+    p(ctx, 4, 5, '#451a03', 6, 1);
+    p(ctx, 10, 4, '#fde047', 2, 2); // spark!
+    p(ctx, 11, 6, '#1e293b', 2, 2);
+    p(ctx, 14, 6, '#1e293b', 2, 2);
+    p(ctx, 13, 6, '#1e293b', 1, 1);
+  } else {
+    // One Piece Straw Hat (Mugiwara) + Mini Pirate Flag on wooden stand
+    p(ctx, 2, 11, out, 14, 8);
+    p(ctx, 3, 12, '#7c4d34', 12, 6);
+    p(ctx, 3, 12, '#9c6344', 12, 1);
+    // Iconic Straw Hat with red ribbon
+    p(ctx, 4, 9, out, 10, 2);
+    p(ctx, 5, 9, '#facc15', 8, 1);
+    p(ctx, 6, 5, out, 6, 4);
+    p(ctx, 7, 6, '#fde047', 4, 2);
+    p(ctx, 6, 8, '#dc2626', 6, 1);
+    // Mini Jolly Roger flag beside the hat
+    p(ctx, 14, 3, '#3e2226', 1, 9);
+    p(ctx, 11, 3, '#0f172a', 4, 4);
+    p(ctx, 12, 4, '#f8fafc', 2, 2);
+  }
+
+  return c;
+}
+
+/** 32x18 Detailed Pixel-Art Sedan/Hatchback Car (matching Ranger pickup style) */
+export function createParkedCarSprite(bodyDark: string, bodyMid: string, bodyLight: string): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(32, 18);
+  const out = '#1e293b';
+  const glass = '#38bdf8';
+  const glassDark = '#0284c7';
+
+  // Ground shadow
+  p(ctx, 2, 15, 'rgba(0,0,0,0.28)', 28, 3);
+
+  // Cabin roof & angled windows
+  p(ctx, 8, 2, out, 15, 6);
+  p(ctx, 9, 3, bodyLight, 13, 2);
+  p(ctx, 9, 5, glassDark, 6, 3);
+  p(ctx, 16, 5, glass, 6, 3);
+  p(ctx, 17, 5, '#bae6fd', 2, 2);
+
+  // Main car body (trunk, doors & hood)
+  p(ctx, 2, 7, out, 28, 8);
+  p(ctx, 3, 8, bodyMid, 26, 6);
+  p(ctx, 3, 8, bodyLight, 26, 2);
+  p(ctx, 3, 12, bodyDark, 26, 2);
+
+  // Headlights, taillights & chrome bumpers
+  p(ctx, 28, 9, '#fef08a', 2, 2);
+  p(ctx, 2, 9, '#ef4444', 1, 3);
+  p(ctx, 1, 13, '#334155', 3, 2);
+  p(ctx, 28, 13, '#334155', 3, 2);
+
+  // Wheels & alloy rims
+  for (const wx of [6, 21]) {
+    p(ctx, wx, 12, '#111827', 5, 5);
+    p(ctx, wx + 1, 13, '#1f2937', 3, 3);
+    p(ctx, wx + 2, 14, '#cbd5e1', 1, 1);
+  }
+
+  return c;
+}
+
+/** 20x14 Cozy Pixel-Art Dog Bed Sprite */
+export function createDogBedSprite(variant: 'blue' | 'rose'): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(20, 14);
+  const out = '#3e2226';
+  const rimDark = variant === 'blue' ? '#334155' : '#9f1239';
+  const rimMid = variant === 'blue' ? '#475569' : '#e11d48';
+  const rimLight = variant === 'blue' ? '#64748b' : '#fb7185';
+  const cushion = variant === 'blue' ? '#e2e8f0' : '#ffe4e6';
+  const cushionShade = variant === 'blue' ? '#cbd5e1' : '#fecdd3';
+
+  p(ctx, 1, 2, out, 18, 11);
+  p(ctx, 2, 3, rimDark, 16, 9);
+  p(ctx, 2, 3, rimMid, 16, 7);
+  p(ctx, 3, 3, rimLight, 14, 2);
+  p(ctx, 6, 10, rimMid, 8, 2);
+
+  p(ctx, 4, 5, cushionShade, 12, 6);
+  p(ctx, 5, 5, cushion, 10, 5);
+  p(ctx, 6, 6, '#ffffff', 4, 2);
 
   return c;
 }

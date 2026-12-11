@@ -128,6 +128,9 @@ export type GameLocation =
   | 'farmhouse'
   | 'chicken_coop'
   | 'cow_barn'
+  | 'family_house'
+  | 'mechanic_shop'
+  | 'art_atelier'
   | 'town_hall_1'
   | 'town_hall_2'
   | 'npc_house_bento'
@@ -154,7 +157,11 @@ export type NpcId =
   | 'jean'
   | 'rufus'
   | 'matt'
-  | 'well';
+  | 'well'
+  | 'claudir'
+  | 'cleci'
+  | 'arthur'
+  | 'roberta';
 
 export interface NpcDefinition {
   id: NpcId;
@@ -196,6 +203,7 @@ export interface NpcContextMenuState {
 
 export interface DialogueState {
   npcId: NpcId;
+  petId?: 'capitu' | 'megan' | 'serrano' | 'illa_maria' | 'emma';
   npcName: string;
   npcRole: string;
   text: string;

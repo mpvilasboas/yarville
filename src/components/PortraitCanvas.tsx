@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { NPCS } from '../data/quests';
-import { createPortraitSprite } from '../phaser/PixelArtAtlas';
+import { createDogPortraitSprite, createPortraitSprite } from '../phaser/PixelArtAtlas';
 import type { NpcId } from '../types/game';
 
 interface PortraitCanvasProps {
   npcId: NpcId;
+  petId?: 'capitu' | 'megan' | 'serrano' | 'illa_maria' | 'emma';
   size?: number;
 }
 
-export function PortraitCanvas({ npcId, size = 76 }: PortraitCanvasProps) {
+export function PortraitCanvas({ npcId, petId, size = 76 }: PortraitCanvasProps) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -18,9 +19,11 @@ export function PortraitCanvas({ npcId, size = 76 }: PortraitCanvasProps) {
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, c.width, c.height);
-    const portrait = createPortraitSprite(npcId, NPCS[npcId].avatar);
+    const portrait = petId
+      ? createDogPortraitSprite(petId)
+      : createPortraitSprite(npcId, NPCS[npcId].avatar);
     ctx.drawImage(portrait, 0, 0, c.width, c.height);
-  }, [npcId]);
+  }, [npcId, petId]);
 
   return (
     <div className="pixel-slot p-1 shrink-0 bg-[#cf9359]">

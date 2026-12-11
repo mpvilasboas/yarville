@@ -17,6 +17,7 @@ interface NpcDialogueModalProps {
   onAcceptMayorChallenge?: () => void;
   onSellWood?: () => void;
   onDeliverEggs?: () => void;
+  onPet?: () => void;
   onTalk?: () => void;
   onFlirt?: () => void;
   onGiveGift: (giftId: string) => void;
@@ -35,6 +36,7 @@ export function NpcDialogueModal({
   onAcceptMayorChallenge,
   onSellWood,
   onDeliverEggs,
+  onPet,
   onTalk,
   onFlirt,
   onGiveGift,
@@ -70,6 +72,7 @@ export function NpcDialogueModal({
           </div>
 
           <div className="flex items-center gap-3">
+            {!dialogue.petId && (
             <div className="flex flex-col gap-1 min-w-[150px] bg-[#cf9359]/30 px-2.5 py-1.5 border-2 border-[#6b3e2e]">
               <div className="flex flex-col gap-0.5">
                 <div className="flex justify-between items-center text-[10px] font-bold text-[#295e3a]">
@@ -104,6 +107,7 @@ export function NpcDialogueModal({
                 </div>
               )}
             </div>
+            )}
             <button onClick={onClose} className="pixel-btn p-1.5 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
@@ -111,7 +115,7 @@ export function NpcDialogueModal({
         </div>
 
         <div className="flex items-center gap-3">
-          <PortraitCanvas npcId={dialogue.npcId} size={72} />
+          <PortraitCanvas npcId={dialogue.npcId} petId={dialogue.petId} size={72} />
           <p className="font-pixel-body text-xl leading-snug text-[#3e2226] flex-1">
             &ldquo;{dialogue.text}&rdquo;
           </p>
@@ -257,7 +261,17 @@ export function NpcDialogueModal({
             </button>
           )}
 
-          {onTalk && (
+          {dialogue.petId && onPet && (
+            <button
+              onClick={onPet}
+              className="pixel-btn px-4 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer text-[#852844]"
+            >
+              <Heart className="w-3.5 h-3.5 fill-current" />
+              <span>{lang === 'pt-BR' ? 'Fazer carinho' : 'Pet'}</span>
+            </button>
+          )}
+
+          {!dialogue.petId && onTalk && (
             <button
               onClick={onTalk}
               disabled={Boolean(dialogue.relation.talkedToday)}
@@ -296,7 +310,7 @@ export function NpcDialogueModal({
             </button>
           )}
 
-          {dialogue.romanceable && onFlirt && (
+          {!dialogue.petId && dialogue.romanceable && onFlirt && (
             <button
               onClick={onFlirt}
               disabled={dialogue.relation.friendship < 50}
@@ -337,7 +351,7 @@ export function NpcDialogueModal({
             </button>
           )}
 
-          {!dialogue.relation.giftedToday && ownedGifts.length === 0 && (
+          {!dialogue.petId && !dialogue.relation.giftedToday && ownedGifts.length === 0 && (
             <button
               disabled
               className="px-3 py-1.5 text-xs font-bold border-2 border-[#3e2226] bg-[#e6dcc8] text-[#8c7a6b] flex items-center gap-1.5 cursor-not-allowed"
@@ -347,7 +361,7 @@ export function NpcDialogueModal({
             </button>
           )}
 
-          {!dialogue.relation.giftedToday &&
+          {!dialogue.petId && !dialogue.relation.giftedToday &&
             ownedGifts.map((gift) => (
               <button
                 key={gift.id}

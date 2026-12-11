@@ -9,6 +9,9 @@ import {
   createFenceSprite,
   createGrassTile,
   createHospitalSprite,
+  createHorseSprite,
+  createParkedCarSprite,
+  createPickupTruckSprite,
   createPigSprite,
   createRadioStationSprite,
   createRoadTile,
@@ -147,9 +150,25 @@ const MAP_LABELS: MapLabel[] = [
   },
   { id: 'mirror_lake', x: 77.5, y: 47.0, labelPt: 'Lago Espelho', labelEn: 'Mirror Lake' },
 
-  { id: 'sadia', x: 10.5, y: 49.3, labelPt: 'Fábrica Sadia', labelEn: 'Sadia Factory' },
+  { id: 'sadia', x: 10.5, y: 49.3, labelPt: 'Fábrica Sanduba', labelEn: 'Sanduba Factory' },
   { id: 'hospital', x: 38.0, y: 49.3, labelPt: 'Hospital', labelEn: 'Hospital' },
   { id: 'school', x: 55.0, y: 49.3, labelPt: 'Escola', labelEn: 'School' },
+  {
+    id: 'art_atelier',
+    x: 65.5,
+    y: 53.5,
+    labelPt: 'Atelier',
+    labelEn: 'Art Atelier',
+    locations: ['art_atelier'],
+  },
+  {
+    id: 'family_farm',
+    x: 78.0,
+    y: 55.5,
+    labelPt: 'Fazenda & Oficina',
+    labelEn: 'Farm & Workshop',
+    locations: ['family_house', 'mechanic_shop'],
+  },
 ];
 
 const MAP_STAGE_W = 960;
@@ -168,14 +187,20 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
   useEffect(() => {
     const updateScale = () => {
-      const isLandscapeMobile = window.innerHeight < 520;
-      const availW = Math.max(240, Math.min(960, window.innerWidth - 56));
-      const availH = Math.max(160, window.innerHeight - (isLandscapeMobile ? 84 : 135));
+      const vw = window.visualViewport?.width ?? window.innerWidth;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const isLandscapeMobile = vh < 520;
+      const availW = Math.max(220, Math.min(960, vw - 44));
+      const availH = Math.max(120, vh - (isLandscapeMobile ? 96 : 150));
       setStageScale(Math.min(1, availW / MAP_STAGE_W, availH / MAP_STAGE_H));
     };
     updateScale();
     window.addEventListener('resize', updateScale);
-    return () => window.removeEventListener('resize', updateScale);
+    window.visualViewport?.addEventListener('resize', updateScale);
+    return () => {
+      window.removeEventListener('resize', updateScale);
+      window.visualViewport?.removeEventListener('resize', updateScale);
+    };
   }, []);
   const activeLabel = MAP_LABELS.find((l) => l.locations?.includes(currentLocation));
   const seasonMeta = SEASON_META[season] ?? SEASON_META.Primavera;
@@ -243,7 +268,10 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           (gx >= 10 && gx <= 11 && gy >= 12 && gy <= 14) ||
           (gx >= 18 && gx <= 19 && gy >= 6 && gy <= 14) ||
           (gy >= 38 && gy <= 39 && gx >= 69 && gx <= 76) ||
-          (gx >= 75 && gx <= 76 && gy >= 39 && gy <= 44)
+          (gx >= 75 && gx <= 76 && gy >= 39 && gy <= 44) ||
+          (gy >= 55 && gy <= 56 && gx >= 71 && gx <= 80) ||
+          (gx >= 74 && gx <= 75 && gy >= 54 && gy <= 56) ||
+          (gx >= 79 && gx <= 80 && gy >= 54 && gy <= 56)
         ) {
           tile = countryRoad;
         } else {
@@ -340,29 +368,27 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
     ctx.lineWidth = 3;
     ctx.strokeRect(65.2 * TILE, 20.1 * TILE, 9.6 * TILE, 4.8 * TILE);
 
-    // Sadia Parking Lot (gx: 17..24, gy: 52..57)
+    // Sanduba Parking Lot (gx: 17..24, gy: 51..56)
     ctx.fillStyle = '#373e47';
-    ctx.fillRect(17 * TILE, 52 * TILE, 7 * TILE, 5 * TILE);
+    ctx.fillRect(17 * TILE, 51 * TILE, 7 * TILE, 5 * TILE);
     ctx.strokeStyle = '#f1f5f9';
     ctx.lineWidth = 1.5;
     for (const sx of [17.6, 19.6, 21.6, 23.6]) {
       ctx.beginPath();
-      ctx.moveTo(sx * TILE, 52.2 * TILE);
-      ctx.lineTo(sx * TILE, 54.0 * TILE);
-      ctx.moveTo(sx * TILE, 54.9 * TILE);
-      ctx.lineTo(sx * TILE, 56.7 * TILE);
+      ctx.moveTo(sx * TILE, 51.2 * TILE);
+      ctx.lineTo(sx * TILE, 53.0 * TILE);
+      ctx.moveTo(sx * TILE, 53.9 * TILE);
+      ctx.lineTo(sx * TILE, 55.7 * TILE);
       ctx.stroke();
     }
-    for (const car of [
-      { cx: 18.6, cy: 53.1, color: '#dc2626' },
-      { cx: 20.6, cy: 53.1, color: '#2563eb' },
-      { cx: 22.6, cy: 53.1, color: '#cbd5e1' },
-      { cx: 18.6, cy: 55.8, color: '#eab308' },
-    ]) {
-      ctx.fillStyle = car.color;
-      ctx.fillRect(car.cx * TILE - 10, car.cy * TILE - 12, 20, 24);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(car.cx * TILE - 7, car.cy * TILE - 7, 14, 12);
+    const mapCars = [
+      { cx: 18.6, cy: 52.2, img: createParkedCarSprite('#991b1b', '#dc2626', '#f87171') },
+      { cx: 20.6, cy: 52.2, img: createParkedCarSprite('#1e3a8a', '#2563eb', '#60a5fa') },
+      { cx: 22.6, cy: 52.2, img: createParkedCarSprite('#64748b', '#94a3b8', '#e2e8f0') },
+      { cx: 18.6, cy: 54.9, img: createParkedCarSprite('#a16207', '#eab308', '#fde047') },
+    ];
+    for (const mc of mapCars) {
+      ctx.drawImage(mc.img, mc.cx * TILE - mc.img.width / 2, mc.cy * TILE - mc.img.height * 0.75);
     }
 
     // NW Farm Fence & Animals
@@ -395,6 +421,24 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
     ctx.drawImage(pig, 46 * TILE, 2.5 * TILE);
     ctx.drawImage(pig, 49 * TILE, 2.8 * TILE);
 
+    // Family Farm & Mechanic Shop Perimeter Fence (gx: 72..83, gy: 50..62)
+    ctx.drawImage(fenceTL, 72 * TILE, 50 * TILE);
+    ctx.drawImage(fenceTR, 83 * TILE, 50 * TILE);
+    ctx.drawImage(fenceBL, 72 * TILE, 62 * TILE);
+    ctx.drawImage(fenceBR, 83 * TILE, 62 * TILE);
+    for (let fx = 73; fx <= 82; fx++) {
+      ctx.drawImage(fenceH, fx * TILE, 50 * TILE);
+      ctx.drawImage(fenceH, fx * TILE, 62 * TILE);
+    }
+    for (let fy = 51; fy <= 61; fy++) {
+      ctx.drawImage(fenceV, 83 * TILE, fy * TILE);
+      if (fy !== 55 && fy !== 56) ctx.drawImage(fenceV, 72 * TILE, fy * TILE);
+    }
+    const rangerImg = createPickupTruckSprite();
+    ctx.drawImage(rangerImg, 80.3 * TILE - rangerImg.width / 2, 56.6 * TILE - rangerImg.height * 0.8);
+    const serranoImg = createHorseSprite('right');
+    ctx.drawImage(serranoImg, 77.5 * TILE - serranoImg.width / 2, 59.0 * TILE - serranoImg.height * 0.85);
+
     // 3. Draw All Actual City Buildings & Houses
     const buildings: Array<{ gx: number; gy: number; img: HTMLCanvasElement }> = [
       // Farmstead
@@ -414,7 +458,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       { gx: 60, gy: 10 + CY, img: createCityBuildingSprite(4, 3, RAMP.plaster, RAMP.crimson, RAMP.crimson) },
       { gx: 66, gy: 10 + CY, img: createCityBuildingSprite(4, 3, RAMP.wood, RAMP.gold) },
       { gx: 73, gy: 9 + CY, img: createCityBuildingSprite(6, 4, RAMP.plaster, RAMP.crimson, RAMP.gold) },
-      // NPC Houses
+      // NPC Houses (matching exact building widths & residential sidewalks)
       { gx: 10, gy: 23 + CY, img: createCityBuildingSprite(3, 3, RAMP.terracotta, RAMP.wood) },
       { gx: 18, gy: 23 + CY, img: createCityBuildingSprite(4, 3, RAMP.brick, RAMP.crimson) },
       { gx: 31, gy: 23 + CY, img: createCityBuildingSprite(5, 3, RAMP.plaster, RAMP.denim) },
@@ -423,11 +467,49 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       { gx: 53, gy: 23 + CY, img: createCityBuildingSprite(5, 3, RAMP.plaster, RAMP.denim) },
       { gx: 59, gy: 23 + CY, img: createCityBuildingSprite(4, 3, RAMP.wood, RAMP.mint) },
       { gx: 64, gy: 23 + CY, img: createCityBuildingSprite(3, 3, RAMP.terracotta, RAMP.wood) },
-      // Bottom Avenue
-      { gx: 5, gy: 50, img: createSadiaFactorySprite() },
-      { gx: 33, gy: 50, img: createHospitalSprite() },
-      { gx: 50, gy: 50, img: createSchoolSprite(currentChapter < 2) },
+      // Bottom Avenue + Art Atelier + Family Farm & Mechanic Shop
+      { gx: 5, gy: 49, img: createSadiaFactorySprite() },
+      { gx: 33, gy: 49, img: createHospitalSprite() },
+      { gx: 50, gy: 49, img: createSchoolSprite(currentChapter < 2) },
+      { gx: 64, gy: 52, img: createCityBuildingSprite(3, 3, RAMP.plaster, RAMP.mint) },
+      { gx: 73, gy: 51, img: createCityBuildingSprite(4, 3, RAMP.plaster, RAMP.wood) },
+      { gx: 78, gy: 51, img: createCityBuildingSprite(4, 3, RAMP.asphalt, RAMP.gold) },
     ];
+    // Sidewalk paths connecting every shop & residential house door to the main sidewalks
+    const walkwayTargets: Array<{ gx: number; gy: number; w: number; h: number }> = [
+      { gx: 10, gy: 10 + CY, w: 4, h: 3 },
+      { gx: 18, gy: 10 + CY, w: 6, h: 3 },
+      { gx: 31, gy: 10 + CY, w: 5, h: 3 },
+      { gx: 39, gy: 9 + CY, w: 5, h: 4 },
+      { gx: 47, gy: 10 + CY, w: 4, h: 3 },
+      { gx: 53, gy: 10 + CY, w: 5, h: 3 },
+      { gx: 60, gy: 10 + CY, w: 4, h: 3 },
+      { gx: 66, gy: 10 + CY, w: 4, h: 3 },
+      { gx: 73, gy: 9 + CY, w: 6, h: 4 },
+      { gx: 10, gy: 23 + CY, w: 3, h: 3 },
+      { gx: 18, gy: 23 + CY, w: 4, h: 3 },
+      { gx: 31, gy: 23 + CY, w: 5, h: 3 },
+      { gx: 39, gy: 23 + CY, w: 4, h: 3 },
+      { gx: 47, gy: 23 + CY, w: 4, h: 3 },
+      { gx: 53, gy: 23 + CY, w: 5, h: 3 },
+      { gx: 59, gy: 23 + CY, w: 4, h: 3 },
+      { gx: 64, gy: 23 + CY, w: 3, h: 3 },
+    ];
+    for (const wt of walkwayTargets) {
+      const doorCx = Math.floor(wt.gx + wt.w / 2);
+      const doorFrontY = wt.gy + wt.h;
+      if (wt.gy < 16 + CY) {
+        for (let sy = doorFrontY; sy <= 14 + CY; sy++) {
+          ctx.drawImage(sidewalk, (doorCx - 1) * TILE, sy * TILE);
+          ctx.drawImage(sidewalk, doorCx * TILE, sy * TILE);
+        }
+      } else {
+        for (let sy = 21 + CY; sy < doorFrontY; sy++) {
+          ctx.drawImage(sidewalk, (doorCx - 1) * TILE, sy * TILE);
+          ctx.drawImage(sidewalk, doorCx * TILE, sy * TILE);
+        }
+      }
+    }
     for (const b of buildings) {
       ctx.drawImage(b.img, b.gx * TILE, b.gy * TILE);
     }

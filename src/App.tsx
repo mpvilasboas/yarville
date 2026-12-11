@@ -69,7 +69,7 @@ import type {
 export function App() {
   const [saveState, setSaveState] = useState<PlayerSaveState | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
-  const [isLaunched, setIsLaunched] = useState(false);
+  const [isLaunched, setIsLaunched] = useState(true);
   const [lang, setLang] = useState<Language>(() => getStoredLanguage());
   const [screen, setScreen] = useState<'home' | 'character_create' | 'loading' | 'playing'>('home');
   const [loadingMessage, setLoadingMessage] = useState('Loading Yarville...');
@@ -175,6 +175,21 @@ export function App() {
     storageService.loadState().then((loaded) => {
       setSaveState(loaded);
     });
+  }, []);
+
+  // Unlock Web Audio on the very first tap/click/key anywhere so ambient music starts right away
+  useEffect(() => {
+    const unlockAudio = () => {
+      audioService.unlock();
+    };
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('touchstart', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio);
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('touchstart', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
   }, []);
 
   useEffect(() => {
@@ -691,6 +706,68 @@ export function App() {
       });
     };
 
+    const onOpenPetDialogue = ({ petId }: { petId: 'capitu' | 'megan' | 'serrano' | 'illa_maria' | 'emma' }) => {
+      const isPt = lang === 'pt-BR';
+      const name =
+        petId === 'capitu'
+          ? 'Capitu'
+          : petId === 'megan'
+          ? 'Megan'
+          : petId === 'serrano'
+          ? 'Serrano'
+          : petId === 'illa_maria'
+          ? 'Illa Maria'
+          : 'Emma';
+      const role = isPt
+        ? petId === 'capitu'
+          ? 'Schnauzer da Família'
+          : petId === 'megan'
+          ? 'Shih Tzu da Família'
+          : petId === 'serrano'
+          ? 'Cavalo da Fazenda'
+          : petId === 'illa_maria'
+          ? 'Lulu da Pomerânia'
+          : 'Gatinha Preta da Família'
+        : petId === 'capitu'
+        ? 'Family Schnauzer'
+        : petId === 'megan'
+        ? 'Family Shih Tzu'
+        : petId === 'serrano'
+        ? 'Farm Horse'
+        : petId === 'illa_maria'
+        ? 'Pomeranian'
+        : 'Family Black Cat';
+      const text =
+        petId === 'capitu'
+          ? isPt
+            ? 'Au au! Capitu abana o rabinho feliz e olha para você com seus olhinhos brilhantes e bigodinho branco!'
+            : 'Woof woof! Capitu wags her tail happily and looks at you with her bright eyes and fluffy white beard!'
+          : petId === 'megan'
+          ? isPt
+            ? 'Au au! Megan balança o lacinho vermelho, dá um pulinho animado e pede um cafuné!'
+            : 'Woof woof! Megan shakes her little red bow, gives an excited hop, and asks for pets!'
+          : petId === 'serrano'
+          ? isPt
+            ? 'Iiihaaa! Serrano bate o casco suavemente no chão e encosta o focinho pedindo um carinho!'
+            : 'Neigh! Serrano taps his hoof gently and nudges you affectionately for some pets!'
+          : petId === 'illa_maria'
+          ? isPt
+            ? 'Au au! Illa Maria balança a jubinha dourada fofinha e dá voltinhas animadas pela sala!'
+            : 'Woof woof! Illa Maria shakes her fluffy golden coat and spins happily around the living room!'
+          : isPt
+          ? 'Miau... Emma abre os olhinhos amarelos brilhantes na cama do Arthur e se espreguiça devagar!'
+          : 'Meow... Emma opens her bright yellow eyes on Arthur’s bed and stretches lazily!';
+      setDialogue({
+        npcId: 'matt',
+        petId,
+        npcName: name,
+        npcRole: role,
+        text,
+        relation: { friendship: 100, romance: 0, talkedToday: false, giftedToday: false },
+        romanceable: false,
+      });
+    };
+
     const onSleepInBed = () => {
       setSaveState((prev) => {
         if (!prev) return prev;
@@ -901,8 +978,8 @@ export function App() {
           if (!prev.isOfficeEmployee) {
             showToast(
               lang === 'pt-BR'
-                ? 'Fale com o Kai no escritório primeiro para aceitar o trabalho de programação!'
-                : 'Talk to Kai in the office first to accept the programming job!'
+                ? 'Fale com o Lucas no escritório primeiro para aceitar o trabalho de programação!'
+                : 'Talk to Lucas in the office first to accept the programming job!'
             );
             return prev;
           }
@@ -1163,6 +1240,7 @@ export function App() {
     EventBus.on(GameEvents.SHOW_TOAST, onToast);
     EventBus.on(GameEvents.OPEN_NPC_MENU, onOpenNpcMenu);
     EventBus.on(GameEvents.OPEN_NPC_DIALOGUE, onOpenNpcDialogue);
+    EventBus.on(GameEvents.OPEN_PET_DIALOGUE, onOpenPetDialogue);
     EventBus.on(GameEvents.SLEEP_IN_BED, onSleepInBed);
     EventBus.on(GameEvents.OPEN_SUPERMARKET, onOpenSupermarket);
     EventBus.on(GameEvents.INTERACTION_PROMPT, onInteractionPrompt);
@@ -1190,6 +1268,7 @@ export function App() {
       EventBus.off(GameEvents.SHOW_TOAST, onToast);
       EventBus.off(GameEvents.OPEN_NPC_MENU, onOpenNpcMenu);
       EventBus.off(GameEvents.OPEN_NPC_DIALOGUE, onOpenNpcDialogue);
+      EventBus.off(GameEvents.OPEN_PET_DIALOGUE, onOpenPetDialogue);
       EventBus.off(GameEvents.SLEEP_IN_BED, onSleepInBed);
       EventBus.off(GameEvents.OPEN_SUPERMARKET, onOpenSupermarket);
       EventBus.off(GameEvents.INTERACTION_PROMPT, onInteractionPrompt);
@@ -2090,6 +2169,52 @@ export function App() {
           onDeliverMail={handleDeliverMail}
           onAcceptMayorChallenge={handleAcceptMayorChallenge}
           onDeliverEggs={handleDeliverEggs}
+          onPet={() => {
+            if (!dialogue?.petId) return;
+            const petId = dialogue.petId;
+            const petName =
+              petId === 'capitu'
+                ? 'Capitu'
+                : petId === 'megan'
+                ? 'Megan'
+                : petId === 'serrano'
+                ? 'Serrano'
+                : petId === 'illa_maria'
+                ? 'Illa Maria'
+                : 'Emma';
+            const isHorse = petId === 'serrano';
+            const isCat = petId === 'emma';
+            if (isCat) {
+              audioService.playCatMeowSound();
+            } else {
+              audioService.playDogBarkSound();
+            }
+            EventBus.emit(GameEvents.TRIGGER_EMOTE, { emote: 'heart' });
+            showToast(
+              lang === 'pt-BR'
+                ? `Você fez carinho ${isHorse ? 'no' : 'na'} ${petName}! ${isHorse ? 'Ele' : 'Ela'} ficou super feliz ♥`
+                : `You petted ${petName}! ${isHorse ? 'He' : 'She'} looks so happy ♥`
+            );
+            setDialogue((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    text:
+                      lang === 'pt-BR'
+                        ? isHorse
+                          ? `*${petName} relincha baixinho e encosta a crina na sua mão!* Iiihaaa! ♥`
+                          : isCat
+                          ? `*${petName} ronrona bem baixinho e volta a cochilar na cama do Arthur!* Miau... ♥`
+                          : `*${petName} abana o rabinho muito feliz com o seu carinho!* Au au! ♥`
+                        : isHorse
+                        ? `*${petName} whinnies softly and leans into your hand!* Neigh! ♥`
+                        : isCat
+                        ? `*${petName} purrs softly and curls back up on Arthur's bed!* Meow... ♥`
+                        : `*${petName} wags her tail happily at your pets!* Woof woof! ♥`,
+                  }
+                : null
+            );
+          }}
           onSellWood={() => {
             EventBus.emit(GameEvents.OPEN_CONSTRUCTION_SHOP);
             setDialogue(null);

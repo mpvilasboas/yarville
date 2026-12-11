@@ -30,6 +30,13 @@ export function getNpcLocationHint(npcId: NpcId, lang: 'en' | 'pt-BR'): string {
     case 'matt':
     case 'well':
       return isPt ? 'Fazenda do Prefeito' : "Mayor's Farm";
+    case 'claudir':
+    case 'cleci':
+      return isPt ? 'Oficina Mecânica' : 'Mechanic Shop';
+    case 'arthur':
+      return isPt ? 'Fazenda da Família' : 'Family Farm';
+    case 'roberta':
+      return isPt ? 'Atelier de Arte' : 'Art Atelier';
     default:
       return isPt ? 'Cidade' : 'Town';
   }
@@ -188,7 +195,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     id: 'gina',
     name: 'Gina',
     role: 'Seamstress',
-    romanceable: true,
+    romanceable: false,
     homeX: 0,
     homeZ: 0,
     dayX: 0,
@@ -254,8 +261,8 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   },
   kai: {
     id: 'kai',
-    name: 'Kai',
-    role: 'Game Developer',
+    name: 'Lucas',
+    role: 'IT & Tech Lead',
     romanceable: true,
     homeX: 0,
     homeZ: 0,
@@ -263,17 +270,17 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     dayZ: 0,
     avatar: {
       ...DEFAULT_AVATAR,
-      name: 'Kai',
+      name: 'Lucas',
       skinColor: '#f4c29f',
-      hairStyle: 'franja',
-      hairColor: '#2d314d',
-      glasses: 'quadrado',
+      hairStyle: 'curto',
+      hairColor: '#eab308',
+      beardStyle: 'full',
+      glasses: 'redondo',
       hat: 'none',
-      shirtColor: '#5da0c9',
-      coat: 'jaqueta',
-      coatColor: '#272a36',
-      pantsColor: '#1e2136',
-      shoesColor: '#5ba24c',
+      shirtColor: '#18181b',
+      coat: 'none',
+      pantsColor: '#1d4ed8',
+      shoesColor: '#1e2136',
     },
   },
   jean: {
@@ -365,6 +372,90 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
       coat: 'jaqueta',
       coatColor: '#7a333d',
       pantsColor: '#2d314d',
+    },
+  },
+  claudir: {
+    id: 'claudir',
+    name: 'Claudir',
+    role: 'Mechanic',
+    romanceable: false,
+    homeX: 0,
+    homeZ: 0,
+    dayX: 0,
+    dayZ: 0,
+    avatar: {
+      ...DEFAULT_AVATAR,
+      name: 'Claudir',
+      skinColor: '#f5cfa8',
+      hairStyle: 'curto',
+      hairColor: '#6b7280',
+      shirtColor: '#3b82f6',
+      coat: 'sobretudo',
+      coatColor: '#2563eb',
+      pantsColor: '#1e3a8a',
+    },
+  },
+  cleci: {
+    id: 'cleci',
+    name: 'Cleci',
+    role: 'Workshop Manager',
+    romanceable: false,
+    homeX: 0,
+    homeZ: 0,
+    dayX: 0,
+    dayZ: 0,
+    avatar: {
+      ...DEFAULT_AVATAR,
+      name: 'Cleci',
+      gender: 'female',
+      skinColor: '#e0ac82',
+      hairStyle: 'longo',
+      hairColor: '#231c18',
+      shirtColor: '#7c3aed',
+      coat: 'none',
+      pantsColor: '#334155',
+    },
+  },
+  arthur: {
+    id: 'arthur',
+    name: 'Arthur',
+    role: 'Farm Boy',
+    romanceable: false,
+    homeX: 0,
+    homeZ: 0,
+    dayX: 0,
+    dayZ: 0,
+    avatar: {
+      ...DEFAULT_AVATAR,
+      name: 'Arthur',
+      skinColor: '#f7d6b5',
+      hairStyle: 'curto',
+      hairColor: '#18181b',
+      shirtColor: '#16a34a',
+      coat: 'none',
+      pantsColor: '#1e3a8a',
+    },
+  },
+  roberta: {
+    id: 'roberta',
+    name: 'Roberta',
+    role: 'Artist & Sculptor',
+    romanceable: false,
+    homeX: 0,
+    homeZ: 0,
+    dayX: 0,
+    dayZ: 0,
+    avatar: {
+      ...DEFAULT_AVATAR,
+      name: 'Roberta',
+      gender: 'female',
+      skinColor: '#f3c6a5',
+      hairStyle: 'longo',
+      hairColor: '#5c3317',
+      shirtColor: '#be185d',
+      coat: 'none',
+      bottomStyle: 'skirt',
+      pantsColor: '#4c1d95',
     },
   },
 };
