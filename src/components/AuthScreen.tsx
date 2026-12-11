@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Globe, KeyRound, LogIn, Mail, User, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Globe, KeyRound, LogIn, Mail, User, UserPlus, Volume2, VolumeX } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import {
   type AuthSession,
@@ -13,11 +13,13 @@ import {
 
 interface AuthScreenProps {
   lang: Language;
+  muted: boolean;
+  onToggleMute: () => void;
   onToggleLanguage: () => void;
   onAuthenticated: (session: AuthSession) => void;
 }
 
-export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({ lang, muted, onToggleMute, onToggleLanguage, onAuthenticated }: AuthScreenProps) {
   const isPt = lang === 'pt-BR';
   const [mode, setMode] = useState<'login' | 'register' | 'verify' | 'forgot' | 'reset'>('login');
   const [username, setUsername] = useState('');
@@ -70,15 +72,25 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
   return (
     <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#1e2136]/45 p-3 sm:p-4 sm:backdrop-blur-[2px]">
       <div className="pixel-panel relative w-full max-w-md p-4 sm:p-6 flex flex-col gap-3 sm:gap-4 max-h-[92dvh] overflow-y-auto">
-        <button
-          type="button"
-          onClick={onToggleLanguage}
-          className="pixel-btn self-end px-2.5 py-1 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer"
-          title={isPt ? 'Mudar idioma para Inglês' : 'Switch language to Portuguese'}
-        >
-          <Globe className="w-3.5 h-3.5" />
-          <span>{isPt ? 'PT-BR' : 'EN'}</span>
-        </button>
+        <div className="self-end flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleMute}
+            className="pixel-btn px-2 py-1 flex items-center gap-1 text-[11px] font-bold cursor-pointer"
+            title={muted ? (isPt ? 'Ativar som' : 'Unmute sound') : isPt ? 'Silenciar som' : 'Mute sound'}
+          >
+            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleLanguage}
+            className="pixel-btn px-2.5 py-1 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer"
+            title={isPt ? 'Mudar idioma para Inglês' : 'Switch language to Portuguese'}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>{isPt ? 'PT-BR' : 'EN'}</span>
+          </button>
+        </div>
 
         <div className="text-center">
           <h1 className="font-pixel-title text-3xl font-bold tracking-wider text-[#3e2226] drop-shadow-[2px_2px_0_#cf9359]">

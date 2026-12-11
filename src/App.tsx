@@ -178,8 +178,10 @@ export function App() {
 
   // Unlock Web Audio on the very first tap/click/key anywhere so ambient music starts right away
   useEffect(() => {
+    audioService.updateEnvironment('town', saveState?.weather ?? 'Ensolarado', false, false);
     const unlockAudio = () => {
       audioService.unlock();
+      audioService.updateEnvironment('town', saveState?.weather ?? 'Ensolarado', false, false);
     };
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('touchstart', unlockAudio, { passive: true });
