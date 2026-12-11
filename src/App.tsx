@@ -206,9 +206,9 @@ export function App() {
   useEffect(() => {
     EventBus.emit(
       GameEvents.SET_INPUT_FOCUSED,
-      isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
+      screen !== 'playing' || isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
     );
-  }, [isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);
@@ -1536,6 +1536,7 @@ export function App() {
         {!authSession ? (
           <AuthScreen
             lang={lang}
+            onToggleLanguage={handleToggleLanguage}
             onAuthenticated={async (session) => {
               setAuthSession(session);
               const cloud = await loadCloudSave(session.token);

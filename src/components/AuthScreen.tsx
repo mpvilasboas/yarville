@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, LogIn, Mail, UserPlus } from 'lucide-react';
+import { Globe, KeyRound, LogIn, Mail, UserPlus } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import {
   type AuthSession,
@@ -11,10 +11,11 @@ import {
 
 interface AuthScreenProps {
   lang: Language;
+  onToggleLanguage: () => void;
   onAuthenticated: (session: AuthSession) => void;
 }
 
-export function AuthScreen({ lang, onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScreenProps) {
   const isPt = lang === 'pt-BR';
   const [mode, setMode] = useState<'login' | 'register' | 'verify'>('login');
   const [email, setEmail] = useState('');
@@ -58,7 +59,17 @@ export function AuthScreen({ lang, onAuthenticated }: AuthScreenProps) {
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#1e2136]/45 p-4 backdrop-blur-[2px]">
-      <div className="pixel-panel w-full max-w-md p-6 flex flex-col gap-4">
+      <div className="pixel-panel relative w-full max-w-md p-6 flex flex-col gap-4">
+        <button
+          type="button"
+          onClick={onToggleLanguage}
+          className="pixel-btn self-end px-2.5 py-1 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer"
+          title={isPt ? 'Mudar idioma para Inglês' : 'Switch language to Portuguese'}
+        >
+          <Globe className="w-3.5 h-3.5" />
+          <span>{isPt ? 'PT-BR' : 'EN'}</span>
+        </button>
+
         <div className="text-center">
           <div className="text-[11px] font-bold tracking-[0.2em] text-[#ab6527] uppercase">
             {isPt ? 'Jogo criado por Matheus Vilas Boas' : 'Game created by Matheus Vilas Boas'}

@@ -599,12 +599,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
         this.cursors = this.input.keyboard!.createCursorKeys();
         this.wasd = {
-          W: this.input.keyboard!.addKey('W'),
-          A: this.input.keyboard!.addKey('A'),
-          S: this.input.keyboard!.addKey('S'),
-          D: this.input.keyboard!.addKey('D'),
+          W: this.input.keyboard!.addKey('W', false),
+          A: this.input.keyboard!.addKey('A', false),
+          S: this.input.keyboard!.addKey('S', false),
+          D: this.input.keyboard!.addKey('D', false),
         };
-        this.spaceKey = this.input.keyboard!.addKey('SPACE');
+        this.spaceKey = this.input.keyboard!.addKey('SPACE', false);
+        this.input.keyboard!.clearCaptures();
+        if (previewMode) {
+          this.setKeyboardEnabled(false);
+        }
 
         this.input.keyboard!.on('keydown', (e: KeyboardEvent) => {
           if (isInputFocused) return;
