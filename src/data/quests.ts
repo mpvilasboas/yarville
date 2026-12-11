@@ -68,7 +68,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   },
   marina: {
     id: 'marina',
-    name: 'Marina',
+    name: 'Marta',
     role: 'Market Cashier',
     romanceable: true,
     homeX: 9.5,
@@ -77,10 +77,11 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     dayZ: 5.5,
     avatar: {
       ...DEFAULT_AVATAR,
-      name: 'Marina',
+      name: 'Marta',
+      gender: 'female',
       skinColor: '#fde0c8',
-      hairStyle: 'coque',
-      hairColor: '#4e6eb8',
+      hairStyle: 'longo',
+      hairColor: '#18181b',
       shirtColor: '#4f8fba',
       coat: 'none',
       pantsColor: '#334e73',
@@ -89,7 +90,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   clara: {
     id: 'clara',
     name: 'Clara',
-    role: 'City Artist',
+    role: 'Town Resident',
     romanceable: true,
     homeX: 15.5,
     homeZ: 15.5,
@@ -237,7 +238,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   },
   claud: {
     id: 'claud',
-    name: 'Claud',
+    name: 'Jairo',
     role: 'Postal Worker',
     romanceable: false,
     homeX: 0,
@@ -246,11 +247,11 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     dayZ: 0,
     avatar: {
       ...DEFAULT_AVATAR,
-      name: 'Claud',
+      name: 'Jairo',
       skinColor: '#e0a980',
       hairStyle: 'curto',
-      hairColor: '#2c1b18',
-      beardStyle: 'stubble',
+      hairColor: '#f1f5f9',
+      beardStyle: 'full',
       hat: 'bone',
       hatColor: '#1e4fa3',
       shirtColor: '#f5cc2e',
@@ -355,7 +356,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   },
   well: {
     id: 'well',
-    name: 'First Lady Well',
+    name: 'Well',
     role: 'First Lady of Yarville',
     romanceable: false,
     homeX: 0,
@@ -364,7 +365,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     dayZ: 0,
     avatar: {
       ...DEFAULT_AVATAR,
-      name: 'First Lady Well',
+      name: 'Well',
       skinColor: '#f4c29f',
       hairStyle: 'longo',
       hairColor: '#4d2a2d',
@@ -377,7 +378,7 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   claudir: {
     id: 'claudir',
     name: 'Claudir',
-    role: 'Mechanic',
+    role: 'City Electrician',
     romanceable: false,
     homeX: 0,
     homeZ: 0,

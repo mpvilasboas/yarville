@@ -2831,8 +2831,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             radius: 1.6,
             prompt:
               currentLang === 'pt-BR'
-                ? '[Espaço] Falar com Claud (Correios)'
-                : '[Space] Talk to Claud (Post Office)',
+                ? '[Espaço] Falar com Jairo (Correios)'
+                : '[Space] Talk to Jairo (Post Office)',
             onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'claud' }),
           });
           this.playerX = 7.5;

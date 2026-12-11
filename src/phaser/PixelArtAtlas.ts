@@ -805,8 +805,8 @@ export function createPortraitSprite(npcId: NpcId, appearance: AvatarAppearance)
   p(ctx, 10, 8, skin[2], 12, 12);
   p(ctx, 11, 9, skin[3], 5, 4);
 
-  // Eyes (First Lady Well has striking green eyes!)
-  const eyeColor = npcId === 'well' ? RAMP.grass[2] : RAMP.asphalt[0];
+  // Eyes (Well and Marta have striking green eyes!)
+  const eyeColor = npcId === 'well' || npcId === 'marina' ? RAMP.grass[2] : RAMP.asphalt[0];
   p(ctx, 12, 13, RAMP.plaster[3], 2, 2);
   p(ctx, 18, 13, RAMP.plaster[3], 2, 2);
   p(ctx, 13, 13, eyeColor, 1, 2);

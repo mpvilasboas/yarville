@@ -28,7 +28,7 @@ const CHAPTER_PT: Record<number, { title: string; tasks: Record<string, { label:
     title: 'Capítulo 1: Missões da Cidade',
     tasks: {
       ch1_townhall: { label: 'Casa do Prefeito', desc: 'Vá até a Fazenda do Prefeito (noroeste) e fale com Matt para aceitar as missões.' },
-      ch1_mail: { label: 'Entregas do Claud', desc: 'Vá aos Correios falar com Claud e entregue 10 cartas (+$200).' },
+      ch1_mail: { label: 'Entregas do Jairo', desc: 'Vá aos Correios falar com Jairo e entregue 10 cartas (+$200).' },
       ch1_coffee: { label: 'Will Precisa de Café', desc: 'Colha 20 grãos de café no Cafezal Rural (norte) com sua enxada e leve ao Will.' },
       ch1_cafe_clean: { label: 'Limpar Mesas do Café', desc: 'Na Cafeteria do Will, aproxime-se das 4 mesas sujas e limpe com Espaço.' },
       ch1_office: { label: 'Segurança da Cidade', desc: 'Vá ao Escritório Tech falar com Kai e programe em 4 dias diferentes.' },
@@ -168,8 +168,8 @@ export function QuestHud({
               {visibleTasks.length === 0 ? (
                 <div className="font-pixel-body text-sm text-[#6b3e2e] leading-tight">
                   {lang === 'pt-BR'
-                    ? 'Nenhuma missão aceita ainda. Fale com Will, Claud ou Kai na cidade!'
-                    : 'No quests accepted yet. Talk to Will, Claud, or Kai in town!'}
+                    ? 'Nenhuma missão aceita ainda. Fale com Will, Jairo ou Lucas na cidade!'
+                    : 'No quests accepted yet. Talk to Will, Jairo, or Lucas in town!'}
                 </div>
               ) : (
                 visibleTasks.map((task) => {
