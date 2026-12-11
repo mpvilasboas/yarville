@@ -4512,12 +4512,6 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             }
           }
         }
-        if (!nextPrompt && currentLocation === 'room' && !introCompleted && !introGuestsSpawned && !introGuestsEntering) {
-          nextPrompt =
-            currentLang === 'pt-BR'
-              ? 'Toc-toc! Vá até a porta da frente para atender.'
-              : 'Knock-knock! Walk to the front door to answer.';
-        }
         if (nextPrompt !== this.lastPrompt) {
           this.lastPrompt = nextPrompt;
           EventBus.emit(GameEvents.INTERACTION_PROMPT, nextPrompt);
