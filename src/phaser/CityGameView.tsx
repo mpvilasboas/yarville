@@ -331,6 +331,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
     let fishJumpTimer = 1.6;
     let smokeTimer: Phaser.Time.TimerEvent | null = null;
     let isInputFocused = false;
+    let virtualMoveX = 0;
+    let virtualMoveY = 0;
     let isSleeping = false;
     let sleepTimer = 0;
     const startLoc: GameLocation = previewMode ? 'town' : (initialState.lastLocation || 'room');
@@ -379,7 +381,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       private wasd!: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
       private spaceKey!: Phaser.Input.Keyboard.Key;
       private rainGraphics!: Phaser.GameObjects.Graphics;
-      private rainDrops = Array.from({ length: 110 }, () => ({
+      private rainDrops = Array.from(
+        { length: typeof window !== 'undefined' && window.innerWidth < 768 ? 35 : 110 },
+        () => ({
         x: Math.random() * 1920,
         y: Math.random() * 1080,
       }));
@@ -416,20 +420,25 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         const viewW = this.scale.width;
         const viewH = this.scale.height;
 
-        // Comfortable 3x integer zoom everywhere (never zoomed in too much)
-        const cityZoom = 3;
-        cam.setZoom(cityZoom);
+        const isMobileScreen = viewW < 640 || viewH < 520;
+        // Comfortable 3x integer zoom on desktop, 2x on narrow or landscape mobile screens
+        const cityZoom = isMobileScreen ? 2 : 3;
 
         if (currentLocation === 'town') {
+          cam.setZoom(cityZoom);
           cam.setBounds(0, 0, this.mapCols * TILE, this.mapRows * TILE);
-          cam.startFollow(this.playerSprite, true, 0.14, 0.14);
+          cam.startFollow(this.playerSprite, true, 0.35, 0.35);
         } else {
-          // Center interior rooms dead-center on screen (never stuck in top-left!)
+          // On mobile, zoom out enough to see the whole room (counter, NPCs, door) cleanly
           const worldW = this.mapCols * TILE;
           const worldH = (this.mapRows + 2) * TILE;
-          if (worldW * cityZoom > viewW || worldH * cityZoom > viewH) {
+          const interiorZoom = isMobileScreen
+            ? Math.min(2.2, Math.max(1.45, Math.min(viewW / worldW, viewH / worldH)))
+            : cityZoom;
+          cam.setZoom(interiorZoom);
+          if (worldW * interiorZoom > viewW + 2 || worldH * interiorZoom > viewH + 2) {
             cam.setBounds(0, -TILE * 2, worldW, worldH);
-            cam.startFollow(this.playerSprite, true, 0.14, 0.14);
+            cam.startFollow(this.playerSprite, true, 0.35, 0.35);
           } else {
             cam.stopFollow();
             cam.removeBounds();
@@ -645,6 +654,19 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.cameras.main.stopFollow();
         }
         EventBus.emit(GameEvents.SCENE_READY);
+      }
+
+      public triggerInteract() {
+        if (isInputFocused || isSleeping) return;
+        if (introInBed) {
+          introInBed = false;
+          this.playerShadow.setVisible(true);
+          this.playerX = 3.2;
+          this.playerY = 1.8;
+          this.playerSprite.setPosition(this.playerX * TILE, this.playerY * TILE);
+          return;
+        }
+        this.handleSpaceInteract();
       }
 
       private handleSpaceInteract() {
@@ -1147,85 +1169,100 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           // 76x64 World: Top Countryside + Rural Road -> Separate City District (CY = 18)
           const CY = 18;
-          for (let gy = 0; gy < this.mapRows; gy++) {
-            for (let gx = 0; gx < this.mapCols; gx++) {
-              let tex = 'grass_0';
-              if (
-                (gy >= 16 + CY && gy <= 18 + CY) ||
-                (gx >= 2 && gx <= 3 && gy >= 19 + CY && gy <= 58) ||
-                (gy >= 57 && gy <= 58 && gx >= 4 && gx <= 70) ||
-                (gx >= 69 && gx <= 70 && gy >= 19 + CY && gy <= 58) ||
-                // East road branch north from main road to the Radio Station (top-right) and west to Agro-Research Center (top-middle)
-                (gx >= 81 && gx <= 82 && gy >= 11 && gy <= 15 + CY) ||
-                (gy >= 11 && gy <= 12 && gx >= 43 && gx <= 82)
-              ) {
-                tex = gy >= 16 + CY && gy <= 18 + CY && (gx === 14 || gx === 27 || gx === 40) ? 'crosswalk' : 'road';
-              } else if (
-                (gy >= 14 + CY && gy <= 15 + CY) ||
-                (gy >= 19 + CY && gy <= 21 + CY) ||
-                (gx >= 26 && gx <= 29 && gy >= 8 + CY && gy <= 28 + CY) ||
-                // Full sidewalks along the bottom loop road (Sadia -> Hospital -> School -> East connector)
-                (gx === 1 && gy >= 19 + CY && gy <= 59) ||
-                (gx === 4 && gy >= 19 + CY && gy <= 56) ||
-                (gy === 56 && gx >= 5 && gx <= 68) ||
-                (gy === 59 && gx >= 1 && gx <= 71) ||
-                (gx === 68 && gy >= 19 + CY && gy <= 56) ||
-                (gx === 71 && gy >= 19 + CY && gy <= 59) ||
-                // Sidewalks along the road to the Radio Station (top-right) & Agro-Research Center (top-middle)
-                (gx === 80 && gy >= 13 && gy <= 15 + CY) ||
-                (gx === 83 && gy >= 10 && gy <= 15 + CY) ||
-                (gy === 10 && gx >= 43 && gx <= 83) ||
-                (gy === 13 && gx >= 43 && gx <= 80)
-              ) {
-                tex = 'sidewalk';
-              } else if (
-                (gx >= 27 && gx <= 28 && gy >= 14 && gy <= 14 + CY) ||
-                (gy >= 14 && gy <= 15 && gx >= 10 && gx <= 28) ||
-                (gx >= 10 && gx <= 11 && gy >= 12 && gy <= 14) ||
-                // Branch of rural dirt road leading directly up to the Coffee Field Gate (gx=18..19, gy=6..14)
-                (gx >= 18 && gx <= 19 && gy >= 6 && gy <= 14) ||
-                // Rural dirt road from east end of town out to Mirror Lake Park!
-                (gy >= 38 && gy <= 39 && gx >= 69 && gx <= 76) ||
-                (gx >= 75 && gx <= 76 && gy >= 39 && gy <= 44)
-              ) {
-                // Rural dirt country road winding up to Mayor's Farm & out to Mirror Lake
-                tex = 'country_road';
-              } else {
-                const h = Math.abs((gx * 37 + gy * 17) % 11);
-                tex = h === 0 ? 'grass_2' : h < 4 ? 'grass_1' : 'grass_0';
+          const bakedKey = 'town_ground_baked';
+          const bakedW = this.mapCols * TILE;
+          const bakedH = this.mapRows * TILE;
+          if (this.textures.exists(bakedKey)) {
+            this.textures.remove(bakedKey);
+          }
+          const bakedTex = this.textures.createCanvas(bakedKey, bakedW, bakedH);
+          const bCtx = bakedTex?.getContext();
+          if (bCtx) {
+            bCtx.imageSmoothingEnabled = false;
+            const tileSourceCache = new Map<string, CanvasImageSource>();
+            const getTileSource = (key: string) => {
+              let src = tileSourceCache.get(key);
+              if (!src) {
+                src = this.textures.get(key).getSourceImage() as CanvasImageSource;
+                tileSourceCache.set(key, src);
               }
-              const tileSpr = this.add.image(gx * TILE, gy * TILE, tex).setOrigin(0, 0);
-              this.worldLayer.add(tileSpr);
-              if (tex.startsWith('grass_')) {
-                if (currentSeason === 'Verão') {
-                  this.worldLayer.add(
-                    this.add.rectangle(gx * TILE, gy * TILE, TILE, TILE, 0xfacc15, 0.18).setOrigin(0, 0)
-                  );
-                } else if (currentSeason === 'Outono') {
-                  this.worldLayer.add(
-                    this.add.rectangle(gx * TILE, gy * TILE, TILE, TILE, 0xd97706, 0.45).setOrigin(0, 0)
-                  );
-                  if ((gx * 17 + gy * 29) % 13 === 0) {
-                    this.worldLayer.add(
-                      this.add.rectangle(gx * TILE + 4, gy * TILE + 5, 4, 3, (gx + gy) % 2 === 0 ? 0xea580c : 0xfbbf24).setOrigin(0, 0)
-                    );
+              return src;
+            };
+            for (let gy = 0; gy < this.mapRows; gy++) {
+              for (let gx = 0; gx < this.mapCols; gx++) {
+                let tex = 'grass_0';
+                if (
+                  (gy >= 16 + CY && gy <= 18 + CY) ||
+                  (gx >= 2 && gx <= 3 && gy >= 19 + CY && gy <= 58) ||
+                  (gy >= 57 && gy <= 58 && gx >= 4 && gx <= 70) ||
+                  (gx >= 69 && gx <= 70 && gy >= 19 + CY && gy <= 58) ||
+                  // East road branch north from main road to the Radio Station (top-right) and west to Agro-Research Center (top-middle)
+                  (gx >= 81 && gx <= 82 && gy >= 11 && gy <= 15 + CY) ||
+                  (gy >= 11 && gy <= 12 && gx >= 43 && gx <= 82)
+                ) {
+                  tex = gy >= 16 + CY && gy <= 18 + CY && (gx === 14 || gx === 27 || gx === 40) ? 'crosswalk' : 'road';
+                } else if (
+                  (gy >= 14 + CY && gy <= 15 + CY) ||
+                  (gy >= 19 + CY && gy <= 21 + CY) ||
+                  (gx >= 26 && gx <= 29 && gy >= 8 + CY && gy <= 28 + CY) ||
+                  // Full sidewalks along the bottom loop road (Sadia -> Hospital -> School -> East connector)
+                  (gx === 1 && gy >= 19 + CY && gy <= 59) ||
+                  (gx === 4 && gy >= 19 + CY && gy <= 56) ||
+                  (gy === 56 && gx >= 5 && gx <= 68) ||
+                  (gy === 59 && gx >= 1 && gx <= 71) ||
+                  (gx === 68 && gy >= 19 + CY && gy <= 56) ||
+                  (gx === 71 && gy >= 19 + CY && gy <= 59) ||
+                  // Sidewalks along the road to the Radio Station (top-right) & Agro-Research Center (top-middle)
+                  (gx === 80 && gy >= 13 && gy <= 15 + CY) ||
+                  (gx === 83 && gy >= 10 && gy <= 15 + CY) ||
+                  (gy === 10 && gx >= 43 && gx <= 83) ||
+                  (gy === 13 && gx >= 43 && gx <= 80)
+                ) {
+                  tex = 'sidewalk';
+                } else if (
+                  (gx >= 27 && gx <= 28 && gy >= 14 && gy <= 14 + CY) ||
+                  (gy >= 14 && gy <= 15 && gx >= 10 && gx <= 28) ||
+                  (gx >= 10 && gx <= 11 && gy >= 12 && gy <= 14) ||
+                  // Branch of rural dirt road leading directly up to the Coffee Field Gate (gx=18..19, gy=6..14)
+                  (gx >= 18 && gx <= 19 && gy >= 6 && gy <= 14) ||
+                  // Rural dirt road from east end of town out to Mirror Lake Park!
+                  (gy >= 38 && gy <= 39 && gx >= 69 && gx <= 76) ||
+                  (gx >= 75 && gx <= 76 && gy >= 39 && gy <= 44)
+                ) {
+                  // Rural dirt country road winding up to Mayor's Farm & out to Mirror Lake
+                  tex = 'country_road';
+                } else {
+                  const h = Math.abs((gx * 37 + gy * 17) % 11);
+                  tex = h === 0 ? 'grass_2' : h < 4 ? 'grass_1' : 'grass_0';
+                }
+                bCtx.drawImage(getTileSource(tex), gx * TILE, gy * TILE, TILE, TILE);
+                if (tex.startsWith('grass_')) {
+                  if (currentSeason === 'Verão') {
+                    bCtx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+                    bCtx.fillRect(gx * TILE, gy * TILE, TILE, TILE);
+                  } else if (currentSeason === 'Outono') {
+                    bCtx.fillStyle = 'rgba(217, 119, 6, 0.45)';
+                    bCtx.fillRect(gx * TILE, gy * TILE, TILE, TILE);
+                    if ((gx * 17 + gy * 29) % 13 === 0) {
+                      bCtx.fillStyle = (gx + gy) % 2 === 0 ? '#ea580c' : '#fbbf24';
+                      bCtx.fillRect(gx * TILE + 4, gy * TILE + 5, 4, 3);
+                    }
+                  } else if (currentSeason === 'Inverno') {
+                    bCtx.fillStyle = 'rgba(241, 247, 252, 0.78)';
+                    bCtx.fillRect(gx * TILE, gy * TILE, TILE, TILE);
+                    if ((gx * 23 + gy * 13) % 11 === 0) {
+                      bCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                      bCtx.fillRect(gx * TILE + 4, gy * TILE + 5, 6, 4);
+                    }
+                  } else if (currentSeason === 'Primavera' && (gx * 19 + gy * 31) % 15 === 0) {
+                    bCtx.fillStyle = (gx + gy) % 2 === 0 ? '#f472b6' : '#fef08a';
+                    bCtx.fillRect(gx * TILE + 5, gy * TILE + 6, 3, 3);
                   }
-                } else if (currentSeason === 'Inverno') {
-                  this.worldLayer.add(
-                    this.add.rectangle(gx * TILE, gy * TILE, TILE, TILE, 0xf1f7fc, 0.78).setOrigin(0, 0)
-                  );
-                  if ((gx * 23 + gy * 13) % 11 === 0) {
-                    this.worldLayer.add(
-                      this.add.rectangle(gx * TILE + 4, gy * TILE + 5, 6, 4, 0xffffff, 0.9).setOrigin(0, 0)
-                    );
-                  }
-                } else if (currentSeason === 'Primavera' && (gx * 19 + gy * 31) % 15 === 0) {
-                  this.worldLayer.add(
-                    this.add.rectangle(gx * TILE + 5, gy * TILE + 6, 3, 3, (gx + gy) % 2 === 0 ? 0xf472b6 : 0xfef08a).setOrigin(0, 0)
-                  );
                 }
               }
             }
+            bakedTex?.refresh();
+            this.worldLayer.add(this.add.image(0, 0, bakedKey).setOrigin(0, 0));
           }
 
           const buildings: Array<{ gx: number; gy: number; w: number; h: number; tex: string; target: GameLocation }> = [
@@ -1672,34 +1709,39 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             this.solidBoxes.push({ minX: car.cx - 0.65, maxX: car.cx + 0.65, minY: car.cy - 0.75, maxY: car.cy + 0.75 });
           }
 
-          const chimneyTops = [
-            { x: 5 * TILE + 27, y: 50 * TILE + 2 },
-            { x: 5 * TILE + 137, y: 50 * TILE + 2 },
-            { x: 5 * TILE + 157, y: 50 * TILE + 2 },
-          ];
-          smokeTimer = this.time.addEvent({
-            delay: 320,
-            loop: true,
-            callback: () => {
-              if (currentLocation !== 'town') return;
-              for (const ch of chimneyTops) {
-                const puff = this.add
-                  .circle(ch.x + (Math.random() - 0.5) * 4, ch.y, 4 + Math.random() * 2, 0xdbe2e8, 0.72)
-                  .setDepth(60 * TILE);
-                this.entityLayer.add(puff);
-                this.tweens.add({
-                  targets: puff,
-                  x: ch.x + 12 + Math.random() * 8,
-                  y: ch.y - 26 - Math.random() * 10,
-                  scale: 2.3,
-                  alpha: 0,
-                  duration: 1400,
-                  ease: 'Sine.easeOut',
-                  onComplete: () => puff.destroy(),
-                });
-              }
-            },
-          });
+          const isMobileViewport =
+            typeof window !== 'undefined' &&
+            (window.innerWidth < 768 || /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent));
+          if (!isMobileViewport) {
+            const chimneyTops = [
+              { x: 5 * TILE + 27, y: 50 * TILE + 2 },
+              { x: 5 * TILE + 137, y: 50 * TILE + 2 },
+              { x: 5 * TILE + 157, y: 50 * TILE + 2 },
+            ];
+            smokeTimer = this.time.addEvent({
+              delay: 320,
+              loop: true,
+              callback: () => {
+                if (currentLocation !== 'town') return;
+                for (const ch of chimneyTops) {
+                  const puff = this.add
+                    .circle(ch.x + (Math.random() - 0.5) * 4, ch.y, 4 + Math.random() * 2, 0xdbe2e8, 0.72)
+                    .setDepth(60 * TILE);
+                  this.entityLayer.add(puff);
+                  this.tweens.add({
+                    targets: puff,
+                    x: ch.x + 12 + Math.random() * 8,
+                    y: ch.y - 26 - Math.random() * 10,
+                    scale: 2.3,
+                    alpha: 0,
+                    duration: 1400,
+                    ease: 'Sine.easeOut',
+                    onComplete: () => puff.destroy(),
+                  });
+                }
+              },
+            });
+          }
 
           // Small Fish Pond at NW Farm (gx: 3..6, gy: 8..9)
           for (let wy = 8; wy <= 9; wy++) {
@@ -3117,7 +3159,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               this.wasd.A.isDown ||
               this.wasd.S.isDown ||
               this.wasd.D.isDown ||
-              this.spaceKey.isDown)
+              this.spaceKey.isDown ||
+              Math.hypot(virtualMoveX, virtualMoveY) > 0.2)
           ) {
             introInBed = false;
             this.playerShadow.setVisible(true);
@@ -3153,6 +3196,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (this.cursors.down.isDown || this.wasd.S.isDown) my += 1;
           if (this.cursors.left.isDown || this.wasd.A.isDown) mx -= 1;
           if (this.cursors.right.isDown || this.wasd.D.isDown) mx += 1;
+          if (Math.hypot(virtualMoveX, virtualMoveY) > 0.12) {
+            mx += virtualMoveX;
+            my += virtualMoveY;
+          }
         }
 
         const isMoving = mx !== 0 || my !== 0;
@@ -3679,24 +3726,24 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           EventBus.emit(GameEvents.INTERACTION_PROMPT, nextPrompt);
         }
 
-        // Day/Night Overlay
+        // Day/Night Overlay (update only when visible)
         const hr = timeMinutes / 60;
-        if (currentLocation === 'town') {
+        if (currentLocation === 'town' && (hr < 7.5 || hr >= 17)) {
+          this.dayNightOverlay.setVisible(true);
           if (hr < 7.5) {
             this.dayNightOverlay.setFillStyle(0xe09f33, 0.12);
-          } else if (hr >= 17 && hr < 19.5) {
+          } else if (hr < 19.5) {
             this.dayNightOverlay.setFillStyle(0xb55445, 0.22);
-          } else if (hr >= 19.5) {
-            this.dayNightOverlay.setFillStyle(0x1e2136, 0.48);
           } else {
-            this.dayNightOverlay.setFillStyle(0x1e2136, 0);
+            this.dayNightOverlay.setFillStyle(0x1e2136, 0.48);
           }
         } else {
-          this.dayNightOverlay.setFillStyle(0x1e2136, 0);
+          this.dayNightOverlay.setVisible(false);
         }
 
-        this.rainGraphics.clear();
         if (weather === 'Chuvoso' && currentLocation === 'town') {
+          this.rainGraphics.clear();
+          this.rainGraphics.setVisible(true);
           this.rainGraphics.lineStyle(1, 0x5da0c9, 0.7);
           for (const drop of this.rainDrops) {
             drop.y += dt * 240;
@@ -3707,13 +3754,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             }
             this.rainGraphics.lineBetween(drop.x, drop.y, drop.x - 2, drop.y + 6);
           }
+        } else if (this.rainGraphics.visible) {
+          this.rainGraphics.clear();
+          this.rainGraphics.setVisible(false);
         }
       }
     }
 
+    const isAndroidDevice =
+      typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
     const scene = new CityScene();
     const game = new Phaser.Game({
-      type: Phaser.AUTO,
+      type: isAndroidDevice ? Phaser.CANVAS : Phaser.AUTO,
       parent: container,
       width: container.clientWidth,
       height: Math.max(1, container.clientHeight),
@@ -3803,7 +3855,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       introGuestsLeaving = true;
       introCompleted = true;
     };
+    const onVirtualMove = (payload: { x: number; y: number }) => {
+      virtualMoveX = payload?.x ?? 0;
+      virtualMoveY = payload?.y ?? 0;
+    };
+    const onVirtualInteract = () => {
+      scene.triggerInteract();
+    };
 
+    EventBus.on(GameEvents.VIRTUAL_MOVE, onVirtualMove);
+    EventBus.on(GameEvents.VIRTUAL_INTERACT, onVirtualInteract);
     EventBus.on(GameEvents.PLAY_INTRO_EXIT, onPlayIntroExit);
     EventBus.on(GameEvents.SELECT_HOTBAR_ITEM, onSelectHotbarItem);
     EventBus.on(GameEvents.UPDATE_AVATAR, onUpdateAvatar);
@@ -3816,6 +3877,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
     EventBus.on(GameEvents.SHOW_SPEECH_BUBBLE, onSpeechBubble);
 
     return () => {
+      EventBus.off(GameEvents.VIRTUAL_MOVE, onVirtualMove);
+      EventBus.off(GameEvents.VIRTUAL_INTERACT, onVirtualInteract);
       EventBus.off(GameEvents.PLAY_INTRO_EXIT, onPlayIntroExit);
       EventBus.off(GameEvents.SELECT_HOTBAR_ITEM, onSelectHotbarItem);
       EventBus.off(GameEvents.UPDATE_AVATAR, onUpdateAvatar);

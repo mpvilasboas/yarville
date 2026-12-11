@@ -9,6 +9,7 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
     font-family: 'Silkscreen', monospace;
     background-color: #1e2136;
   }
@@ -16,6 +17,7 @@
   canvas {
     image-rendering: pixelated;
     image-rendering: crisp-edges;
+    touch-action: none;
   }
 }
 

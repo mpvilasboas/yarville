@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ShieldCheck, Terminal, X } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import { audioService } from '../services/audioService';
@@ -35,33 +35,16 @@ export function CodeTypingModal({
     Math.max(0, Math.min(snippet.length - 1, initialTypedCount))
   );
   const [wrongFlash, setWrongFlash] = useState(false);
+  const hiddenInputRef = useRef<HTMLInputElement>(null);
 
   const canWork = energy >= 20;
   const pct = Math.round((typedCount / snippet.length) * 100);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
+  const handleChar = useCallback(
+    (pressed: string) => {
       if (!canWork) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
       const expected = snippet[typedCount];
       if (!expected) return;
-
-      let pressed = '';
-      if (e.key === 'Enter') {
-        pressed = '\n';
-      } else if (e.key.length === 1) {
-        pressed = e.key;
-      } else {
-        return;
-      }
-
-      e.preventDefault();
       if (pressed === expected) {
         audioService.playKeyClickSound(false);
         const nextCount = typedCount + 1;
@@ -78,11 +61,39 @@ export function CodeTypingModal({
         setWrongFlash(true);
         window.setTimeout(() => setWrongFlash(false), 180);
       }
+    },
+    [canWork, officeDaysWorked, onCompleteShift, onProgressChange, snippet, typedCount]
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (!canWork) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.activeElement === hiddenInputRef.current && e.key !== 'Enter') {
+        return;
+      }
+
+      let pressed = '';
+      if (e.key === 'Enter') {
+        pressed = '\n';
+      } else if (e.key.length === 1) {
+        pressed = e.key;
+      } else {
+        return;
+      }
+
+      e.preventDefault();
+      handleChar(pressed);
     };
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canWork, onClose, onCompleteShift, snippet, typedCount]);
+  }, [canWork, handleChar, onClose]);
 
   return (
     <div
@@ -122,10 +133,28 @@ export function CodeTypingModal({
         ) : (
           <>
             <div
-              className={`p-5 bg-[#121528] border-2 font-mono text-xl sm:text-2xl leading-relaxed whitespace-pre select-none transition-colors ${
+              onClick={() => hiddenInputRef.current?.focus()}
+              className={`relative p-5 bg-[#121528] border-2 font-mono text-xl sm:text-2xl leading-relaxed whitespace-pre select-none transition-colors cursor-text ${
                 wrongFlash ? 'border-[#eb7a6c]' : 'border-[#2b4570]'
               }`}
             >
+              <input
+                ref={hiddenInputRef}
+                type="text"
+                value=""
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) return;
+                  for (const ch of val) {
+                    handleChar(ch);
+                  }
+                }}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="absolute opacity-0 w-1 h-1 pointer-events-none"
+                aria-label="Mobile code input"
+              />
               <div className="flex items-center gap-1.5 text-[10px] text-[#5da0c9] mb-2 border-b border-[#2b4570]/50 pb-1">
                 <Terminal className="w-3.5 h-3.5" />
                 <span>security_patch.ts</span>

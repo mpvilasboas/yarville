@@ -67,6 +67,7 @@ export function PixelItemIcon({
 
 interface InventoryBarProps {
   lang: Language;
+  isMobile?: boolean;
   hotbarSlots: Array<HotbarItemId | null>;
   activeSlot: number;
   itemCounts: Partial<Record<HotbarItemId, number>>;
@@ -76,6 +77,7 @@ interface InventoryBarProps {
 
 export function InventoryBar({
   lang,
+  isMobile = false,
   hotbarSlots,
   activeSlot,
   itemCounts,
@@ -87,12 +89,26 @@ export function InventoryBar({
   const labels = ITEM_LABELS_BY_LANG[lang];
 
   return (
-    <div className="fixed bottom-3 left-3 z-20 flex flex-col items-start gap-1.5 pointer-events-auto">
-      <div className="pixel-panel-dark px-2.5 py-0.5 text-[10px] font-bold">
-        {t.hand}: {heldItem ? labels[heldItem] : t.empty}
-      </div>
+    <div
+      className={
+        isMobile
+          ? 'fixed bottom-2 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 pointer-events-auto'
+          : 'fixed bottom-3 left-3 z-20 flex flex-col items-start gap-1.5 pointer-events-auto'
+      }
+    >
+      {!isMobile && (
+        <div className="pixel-panel-dark px-2.5 py-0.5 text-[10px] font-bold">
+          {t.hand}: {heldItem ? labels[heldItem] : t.empty}
+        </div>
+      )}
 
-      <div className="pixel-panel p-1.5 flex flex-col items-center gap-1.5">
+      <div
+        className={
+          isMobile
+            ? 'pixel-panel p-1 flex flex-row items-center gap-1'
+            : 'pixel-panel p-1.5 flex flex-col items-center gap-1.5'
+        }
+      >
         {hotbarSlots.map((itemId, idx) => {
           const isActive = idx === activeSlot;
           return (
@@ -121,7 +137,7 @@ export function InventoryBar({
         <button
           type="button"
           onClick={onOpenInventory}
-          className="pixel-btn w-11 h-10 flex flex-col items-center justify-center gap-0.5 cursor-pointer mt-0.5"
+          className="pixel-btn w-11 h-11 md:h-10 flex flex-col items-center justify-center gap-0.5 cursor-pointer md:mt-0.5"
           title={`${t.inventoryTitle} (I)`}
         >
           <Backpack className="w-4 h-4" />

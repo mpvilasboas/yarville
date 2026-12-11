@@ -7,6 +7,7 @@ import type { NpcId } from '../types/game';
 
 interface QuestHudProps {
   lang: Language;
+  isMobile?: boolean;
   currentChapter: number;
   townHallChallengeAccepted?: boolean;
   isCafeteriaEmployee?: boolean;
@@ -59,6 +60,7 @@ const CHAPTER_PT: Record<number, { title: string; tasks: Record<string, { label:
 
 export function QuestHud({
   lang,
+  isMobile = false,
   currentChapter,
   townHallChallengeAccepted = false,
   isCafeteriaEmployee = false,
@@ -72,7 +74,7 @@ export function QuestHud({
   milkStreakDays = 0,
   friendshipInteractions = 0,
 }: QuestHudProps) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(!isMobile);
   const chapter = CHAPTERS.find((c) => c.chapter === currentChapter) ?? CHAPTERS[CHAPTERS.length - 1];
   const t = TEXT[lang];
   const pt = lang === 'pt-BR' ? CHAPTER_PT[chapter.chapter] : null;
@@ -93,9 +95,36 @@ export function QuestHud({
     return '';
   };
 
+  const remainingCount =
+    currentChapter >= 2
+      ? 0
+      : visibleTasks.filter((task) => !chapterTasksDone.includes(task.id)).length;
+
   return (
-    <aside className="fixed top-24 left-3 z-20 w-76 pointer-events-auto">
-      <div className="pixel-panel overflow-hidden">
+    <aside
+      className={
+        isMobile
+          ? 'fixed top-[72px] left-1.5 z-20 pointer-events-auto'
+          : 'fixed top-24 left-3 z-20 pointer-events-auto'
+      }
+    >
+      {isMobile && !expanded ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="pixel-btn w-10 h-10 flex items-center justify-center relative cursor-pointer"
+          title={t.civicChecklist}
+          aria-label={t.civicChecklist}
+        >
+          <ScrollText className="w-5 h-5 text-[#3e2226]" />
+          {remainingCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[#bf3f4d] text-[#f5eedc] border-2 border-[#3e2226] text-[10px] font-bold flex items-center justify-center leading-none">
+              {remainingCount}
+            </span>
+          )}
+        </button>
+      ) : (
+        <div className={`pixel-panel overflow-hidden ${isMobile ? 'w-64' : 'w-76'}`}>
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
@@ -109,7 +138,7 @@ export function QuestHud({
         </button>
 
         {expanded && (
-          <div className="p-3 text-xs flex flex-col gap-2">
+          <div className="p-3 text-xs flex flex-col gap-2 max-h-[55dvh] sm:max-h-none overflow-y-auto">
             {currentChapter >= 2 ? (
               <div className="flex items-start gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-2.5 text-[#3e2226]">
                 <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#ab6527]" />
@@ -190,7 +219,8 @@ export function QuestHud({
             )}
           </div>
         )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 }

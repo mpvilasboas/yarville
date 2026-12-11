@@ -68,8 +68,8 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
   };
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#1e2136]/45 p-4 backdrop-blur-[2px]">
-      <div className="pixel-panel relative w-full max-w-md p-6 flex flex-col gap-4">
+    <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#1e2136]/45 p-3 sm:p-4 sm:backdrop-blur-[2px]">
+      <div className="pixel-panel relative w-full max-w-md p-4 sm:p-6 flex flex-col gap-3 sm:gap-4 max-h-[92dvh] overflow-y-auto">
         <button
           type="button"
           onClick={onToggleLanguage}

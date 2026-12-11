@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { Language } from '../i18n/translations';
 import {
   createChickenSprite,
@@ -104,13 +104,13 @@ const CY = 18;
 const MAP_LABELS: MapLabel[] = [
   {
     id: 'mayor_farm',
-    x: 9.5,
+    x: 11.5,
     y: 1.8,
     labelPt: 'Fazenda do Prefeito',
     labelEn: "Mayor's Farm",
     locations: ['farmhouse', 'chicken_coop', 'cow_barn'],
   },
-  { id: 'coffee', x: 24.5, y: 2.3, labelPt: 'Cafezal', labelEn: 'Coffee Field' },
+  { id: 'coffee', x: 26.5, y: 2.8, labelPt: 'Cafezal', labelEn: 'Coffee Field' },
   { id: 'swine', x: 48.5, y: 3.3, labelPt: 'Pesquisa Agro', labelEn: 'Agro-Research' },
   { id: 'radio', x: 77.0, y: 4.3, labelPt: 'Rádio FM', labelEn: 'Radio Station' },
 
@@ -119,14 +119,14 @@ const MAP_LABELS: MapLabel[] = [
   { id: 'padel', x: 70.0, y: 22.5, labelPt: 'Padel', labelEn: 'Paddle Court' },
 
   { id: 'apt', x: 12.0, y: 26.8, labelPt: 'Sua Casa', labelEn: 'Your Apt', locations: ['room'] },
-  { id: 'market', x: 21.0, y: 31.8, labelPt: 'Mercado', labelEn: 'Market', locations: ['supermarket'] },
+  { id: 'market', x: 21.0, y: 32.0, labelPt: 'Mercado', labelEn: 'Market', locations: ['supermarket'] },
   { id: 'cafe', x: 33.5, y: 26.8, labelPt: 'Cafeteria', labelEn: 'Café', locations: ['cafeteria'] },
-  { id: 'office', x: 41.5, y: 31.8, labelPt: 'Escritório', labelEn: 'Office', locations: ['office'] },
+  { id: 'office', x: 41.5, y: 32.0, labelPt: 'Escritório', labelEn: 'Office', locations: ['office'] },
   { id: 'post', x: 49.0, y: 26.8, labelPt: 'Correios', labelEn: 'Post Office', locations: ['post_office'] },
-  { id: 'library', x: 55.5, y: 31.8, labelPt: 'Biblioteca', labelEn: 'Library', locations: ['library'] },
-  { id: 'tailor', x: 62.0, y: 26.8, labelPt: 'Alfaiataria', labelEn: 'Tailor', locations: ['tailor_shop'] },
-  { id: 'wood', x: 68.0, y: 31.8, labelPt: 'Madeireira', labelEn: 'Wood Shop', locations: ['construction_shop'] },
-  { id: 'townhall', x: 76.0, y: 26.3, labelPt: 'Prefeitura', labelEn: 'Town Hall', locations: ['town_hall_1', 'town_hall_2'] },
+  { id: 'library', x: 55.5, y: 32.0, labelPt: 'Biblioteca', labelEn: 'Library', locations: ['library'] },
+  { id: 'tailor', x: 62.5, y: 26.8, labelPt: 'Alfaiataria', labelEn: 'Tailor', locations: ['tailor_shop'] },
+  { id: 'wood', x: 69.5, y: 32.0, labelPt: 'Madeireira', labelEn: 'Wood Shop', locations: ['construction_shop'] },
+  { id: 'townhall', x: 77.0, y: 26.3, labelPt: 'Prefeitura', labelEn: 'Town Hall', locations: ['town_hall_1', 'town_hall_2'] },
 
   {
     id: 'houses',
@@ -152,6 +152,9 @@ const MAP_LABELS: MapLabel[] = [
   { id: 'school', x: 55.0, y: 49.3, labelPt: 'Escola', labelEn: 'School' },
 ];
 
+const MAP_STAGE_W = 960;
+const MAP_STAGE_H = Math.round((MAP_STAGE_W * MAP_ROWS) / MAP_COLS);
+
 export const CityMapModal: React.FC<CityMapModalProps> = ({
   lang,
   season,
@@ -161,6 +164,19 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 }) => {
   const isPt = lang === 'pt-BR';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [stageScale, setStageScale] = useState(1);
+
+  useEffect(() => {
+    const updateScale = () => {
+      const isLandscapeMobile = window.innerHeight < 520;
+      const availW = Math.max(240, Math.min(960, window.innerWidth - 56));
+      const availH = Math.max(160, window.innerHeight - (isLandscapeMobile ? 84 : 135));
+      setStageScale(Math.min(1, availW / MAP_STAGE_W, availH / MAP_STAGE_H));
+    };
+    updateScale();
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, []);
   const activeLabel = MAP_LABELS.find((l) => l.locations?.includes(currentLocation));
   const seasonMeta = SEASON_META[season] ?? SEASON_META.Primavera;
 
@@ -449,7 +465,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[94vh] w-full max-w-5xl flex-col rounded-xl border-4 bg-[#f4e7cb] p-3 shadow-[0_20px_55px_rgba(0,0,0,0.7)] sm:p-4"
+        className="relative flex max-h-[96dvh] w-fit max-w-[96vw] flex-col rounded-xl border-4 bg-[#f4e7cb] p-2 shadow-[0_20px_55px_rgba(0,0,0,0.7)] sm:p-4"
         style={{
           borderColor: seasonMeta.borderCol,
           backgroundImage: seasonMeta.paperBg,
@@ -457,20 +473,20 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="mb-2.5 flex items-center justify-between border-b-2 border-[#8c6b43]/40 pb-2">
-          <div className="flex items-center gap-2.5">
-            <span className="text-2xl">🗺️</span>
+        <div className="mb-1.5 sm:mb-2 flex items-center justify-between gap-2 border-b-2 border-[#8c6b43]/40 pb-1 sm:pb-1.5">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <span className="text-base sm:text-2xl">🗺️</span>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-serif text-lg font-bold tracking-wide text-[#3d2614] sm:text-xl">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="font-serif text-xs sm:text-xl font-bold tracking-wide text-[#3d2614]">
                   {isPt ? 'Mapa de Yarville' : 'Map of Yarville'}
                 </h2>
-                <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${seasonMeta.badgeCls}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold ${seasonMeta.badgeCls}`}>
                   <span>{seasonMeta.icon}</span>
                   <span>{isPt ? seasonMeta.labelPt : seasonMeta.labelEn}</span>
                 </span>
               </div>
-              <p className="text-xs font-medium text-[#6e4e2e]">
+              <p className="hidden sm:block text-xs font-medium text-[#6e4e2e]">
                 {isPt
                   ? `Capítulo ${currentChapter} • Localização: ${
                       activeLabel ? activeLabel.labelPt : 'Ruas da Cidade'
@@ -484,69 +500,85 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border-2 border-[#5a3d28] bg-[#e6cf9f] px-3 py-1 text-xs font-bold text-[#3d2614] shadow-sm transition hover:bg-[#d9bc82]"
+            className="shrink-0 rounded-lg border-2 border-[#5a3d28] bg-[#e6cf9f] px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-[#3d2614] shadow-sm transition hover:bg-[#d9bc82] cursor-pointer"
           >
             {isPt ? 'Fechar [M]' : 'Close [M]'}
           </button>
         </div>
 
-        {/* Illustrated City Canvas + Crisp Place Name Labels */}
-        <div
-          className="relative mx-auto w-full overflow-hidden rounded-lg border-2 border-[#6e4e2e] shadow-inner"
-          style={{ aspectRatio: '86 / 64', maxHeight: 'calc(94vh - 110px)' }}
-        >
-          <canvas
-            ref={canvasRef}
-            width={MAP_COLS * TILE}
-            height={MAP_ROWS * TILE}
-            className="block h-full w-full select-none object-contain"
-            style={{ imageRendering: 'pixelated' }}
-          />
+        {/* Proportionally Scaled Map Stage (fits cleanly inside both portrait and landscape) */}
+        <div className="mx-auto overflow-hidden rounded-lg border-2 border-[#6e4e2e] shadow-inner">
+          <div
+            className="relative overflow-hidden"
+            style={{
+              width: Math.round(MAP_STAGE_W * stageScale),
+              height: Math.round(MAP_STAGE_H * stageScale),
+            }}
+          >
+            <div
+              className="relative origin-top-left"
+              style={{
+                width: MAP_STAGE_W,
+                height: MAP_STAGE_H,
+                transform: `scale(${stageScale})`,
+              }}
+            >
+              <canvas
+                ref={canvasRef}
+                width={MAP_COLS * TILE}
+                height={MAP_ROWS * TILE}
+                className="block h-full w-full select-none object-contain"
+                style={{ imageRendering: 'pixelated' }}
+              />
 
-          {/* Paper Fold Creases */}
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-[#5a3d28]/15 shadow-[0_0_8px_rgba(90,61,40,0.2)]" />
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#5a3d28]/15 shadow-[0_0_8px_rgba(90,61,40,0.2)]" />
+              {/* Paper Fold Creases */}
+              <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-[#5a3d28]/15 shadow-[0_0_8px_rgba(90,61,40,0.2)]" />
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#5a3d28]/15 shadow-[0_0_8px_rgba(90,61,40,0.2)]" />
 
-          {/* Place Name Labels */}
-          {MAP_LABELS.map((lbl) => {
-            const isCurrent = lbl.locations?.includes(currentLocation);
-            return (
-              <div
-                key={lbl.id}
-                style={{
-                  left: `${(lbl.x / MAP_COLS) * 100}%`,
-                  top: `${(lbl.y / MAP_ROWS) * 100}%`,
-                }}
-                className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1 py-[1px] text-[7.5px] font-bold leading-none shadow-sm sm:px-1.5 sm:py-0.5 sm:text-[9px] ${
-                  isCurrent
-                    ? 'z-20 border-2 border-[#dc2626] bg-[#fef08a] text-[#7f1d1d] ring-2 ring-[#dc2626]/40'
-                    : 'z-10 border border-[#5a3d28]/80 bg-[#fbf3df]/92 text-[#2f1d0e]'
-                }`}
-              >
-                {isCurrent && <span className="mr-1">📍</span>}
-                {isPt ? lbl.labelPt : lbl.labelEn}
+              {/* Place Name Labels */}
+              {MAP_LABELS.map((lbl) => {
+                const isCurrent = lbl.locations?.includes(currentLocation);
+                return (
+                  <div
+                    key={lbl.id}
+                    style={{
+                      left: `${(lbl.x / MAP_COLS) * 100}%`,
+                      top: `${(lbl.y / MAP_ROWS) * 100}%`,
+                    }}
+                    className={`font-sans pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1.5 py-[2px] text-[10px] font-bold leading-none shadow-sm ${
+                      isCurrent
+                        ? 'z-20 border-2 border-[#dc2626] bg-[#fef08a] text-[#7f1d1d] ring-2 ring-[#dc2626]/40'
+                        : 'z-10 border border-[#5a3d28]/80 bg-[#fbf3df]/92 text-[#2f1d0e]'
+                    }`}
+                  >
+                    {isCurrent && <span className="mr-1">📍</span>}
+                    {isPt ? lbl.labelPt : lbl.labelEn}
+                  </div>
+                );
+              })}
+
+              {/* Compass Rose (bottom-right corner) */}
+              <div className="font-sans pointer-events-none absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#5a3d28] bg-[#f4e7cb]/92 text-[10px] font-extrabold text-[#3d2614] shadow-md">
+                <span className="absolute top-0.5 text-[#b91c1c]">N</span>
+                <span className="absolute bottom-0.5">S</span>
+                <span className="absolute left-1">{isPt ? 'O' : 'W'}</span>
+                <span className="absolute right-1">{isPt ? 'L' : 'E'}</span>
+                <span className="text-xs">✦</span>
               </div>
-            );
-          })}
-
-          {/* Compass Rose (bottom-right corner) */}
-          <div className="pointer-events-none absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#5a3d28] bg-[#f4e7cb]/92 text-[9px] font-extrabold text-[#3d2614] shadow-md">
-            <span className="absolute top-0.5 text-[#b91c1c]">N</span>
-            <span className="absolute bottom-0.5">S</span>
-            <span className="absolute left-1">{isPt ? 'O' : 'W'}</span>
-            <span className="absolute right-1">{isPt ? 'L' : 'E'}</span>
-            <span className="text-xs">✦</span>
+            </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-[#5a3d28]">
+        <div className="mt-1.5 flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-[#5a3d28]">
           <span>
             {isPt
-              ? 'Mapa ilustrado de Yarville • 📍 mostra onde você está'
-              : 'Illustrated Map of Yarville • 📍 shows your current location'}
+              ? '📍 mostra onde você está'
+              : '📍 shows your current location'}
           </span>
-          <span>{isPt ? 'Pressione M ou Esc para fechar' : 'Press M or Esc to close'}</span>
+          <span className="hidden sm:inline">
+            {isPt ? 'Pressione M ou Esc para fechar' : 'Press M or Esc to close'}
+          </span>
         </div>
       </div>
     </div>

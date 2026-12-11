@@ -51,6 +51,8 @@ export const GameEvents = {
   NPC_ACTION: 'npc-action',
   SYNC_WORLD_STATE: 'sync-world-state',
   SHOW_SPEECH_BUBBLE: 'show-speech-bubble',
+  VIRTUAL_MOVE: 'virtual-move',
+  VIRTUAL_INTERACT: 'virtual-interact',
 
   // 3D Engine -> React
   SCENE_READY: 'scene-ready',

@@ -28,11 +28,11 @@ const JOB_CONFIG_BY_LANG = {
       tasks: ['Scan Groceries', 'Restock Shelves', 'Balance Register'],
     },
     office: {
-      title: 'Desk Shift — City Office',
+      title: 'Program — City Security',
       icon: Laptop,
-      basePay: 55,
-      energyCost: 22,
-      tasks: ['Reply to Emails', 'Update Spreadsheet', 'Submit Report'],
+      basePay: 10,
+      energyCost: 20,
+      tasks: ['Scan Network Ports', 'Block Threats', 'Save Firewall'],
     },
   },
   'pt-BR': {
@@ -51,11 +51,11 @@ const JOB_CONFIG_BY_LANG = {
       tasks: ['Passar Compras', 'Organizar Prateleiras', 'Fechar Caixa'],
     },
     office: {
-      title: 'Turno Corporativo — Escritório',
+      title: 'Programar — Segurança Digital',
       icon: Laptop,
-      basePay: 55,
-      energyCost: 22,
-      tasks: ['Responder E-mails', 'Atualizar Planilha', 'Enviar Relatório'],
+      basePay: 10,
+      energyCost: 20,
+      tasks: ['Verificar Portas de Rede', 'Bloquear Ameaças', 'Salvar Firewall'],
     },
   },
 };

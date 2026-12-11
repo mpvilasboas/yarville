@@ -12,13 +12,13 @@ import { CutsceneModal } from './components/CutsceneModal';
 import { DayTransitionModal } from './components/DayTransitionModal';
 import { DeveloperNoteModal } from './components/DeveloperNoteModal';
 import { FishingModal } from './components/FishingModal';
+import { FirefoxNoticeScreen } from './components/FirefoxNoticeScreen';
 import { HelpModal } from './components/HelpModal';
 import { HomeScreen } from './components/HomeScreen';
-import { LAUNCH_TIMESTAMP, LaunchCountdownScreen } from './components/LaunchCountdownScreen';
 import { InventoryBar } from './components/InventoryBar';
 import { InventoryModal } from './components/InventoryModal';
 import { LoreBookModal } from './components/LoreBookModal';
-import { MobileNoticeScreen } from './components/MobileNoticeScreen';
+import { MobileControls } from './components/MobileControls';
 import { type HotbarItemId } from './phaser/PixelArtAtlas';
 import { NpcContextMenu } from './components/NpcContextMenu';
 import { NpcDialogueModal } from './components/NpcDialogueModal';
@@ -69,7 +69,6 @@ import type {
 export function App() {
   const [saveState, setSaveState] = useState<PlayerSaveState | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
-  const [isLaunched, setIsLaunched] = useState(() => Date.now() >= LAUNCH_TIMESTAMP);
   const [lang, setLang] = useState<Language>(() => getStoredLanguage());
   const [screen, setScreen] = useState<'home' | 'character_create' | 'loading' | 'playing'>('home');
   const [loadingMessage, setLoadingMessage] = useState('Loading Yarville...');
@@ -109,15 +108,22 @@ export function App() {
     if (typeof window === 'undefined') return false;
     return (
       /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
-      window.innerWidth < 768
+      window.innerWidth < 768 ||
+      window.innerHeight < 520
     );
   });
+  const [isFirefoxDismissed, setIsFirefoxDismissed] = useState(false);
+  const isFirefoxMobile =
+    isMobileDevice &&
+    typeof navigator !== 'undefined' &&
+    /Firefox|FxiOS/i.test(navigator.userAgent);
 
   useEffect(() => {
     const checkMobile = () => {
       setIsMobileDevice(
         /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
-          window.innerWidth < 768
+          window.innerWidth < 768 ||
+          window.innerHeight < 520
       );
     };
     window.addEventListener('resize', checkMobile);
@@ -1700,10 +1706,14 @@ export function App() {
     );
   }
 
-  if (isMobileDevice) {
+  if (isFirefoxMobile && !isFirefoxDismissed) {
     return (
       <main className="relative w-full h-full overflow-hidden bg-[#1e2136]">
-        <MobileNoticeScreen lang={lang} onToggleLanguage={handleToggleLanguage} />
+        <FirefoxNoticeScreen
+          lang={lang}
+          onToggleLanguage={handleToggleLanguage}
+          onContinueAnyway={() => setIsFirefoxDismissed(true)}
+        />
       </main>
     );
   }
@@ -1784,16 +1794,11 @@ export function App() {
 
   if (screen === 'home') {
     return (
-      <main className="relative w-full h-full overflow-hidden">
-        <CityGameView key="home-preview" initialState={saveState} previewMode />
-        {!isLaunched ? (
-          <LaunchCountdownScreen
-            lang={lang}
-            targetTimestamp={LAUNCH_TIMESTAMP}
-            onToggleLanguage={handleToggleLanguage}
-            onUnlocked={() => setIsLaunched(true)}
-          />
-        ) : !authSession ? (
+      <main className="relative w-full h-full overflow-hidden bg-gradient-to-b from-[#6bb5e0] via-[#9bd3f0] to-[#5ba24c]">
+        {!isMobileDevice && (
+          <CityGameView key="home-preview" initialState={saveState} previewMode />
+        )}
+        {!authSession ? (
           <AuthScreen
             lang={lang}
             onToggleLanguage={handleToggleLanguage}
@@ -1862,6 +1867,7 @@ export function App() {
 
       <TopHud
         lang={lang}
+        isMobile={isMobileDevice}
         coins={saveState.coins}
         energy={saveState.health}
         day={saveState.day}
@@ -1878,11 +1884,19 @@ export function App() {
         onOpenMap={() => setIsMapOpen(true)}
         onOpenSuggestion={() => setIsSuggestionOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
+        onUnsupportedFullscreen={() =>
+          showToast(
+            lang === 'pt-BR'
+              ? 'No iPhone: toque em Compartilhar → "Adicionar à Tela de Início" para jogar em tela cheia!'
+              : 'On iPhone: tap Share → "Add to Home Screen" to play in fullscreen!'
+          )
+        }
       />
 
       {saveState.introCompleted && (
         <QuestHud
           lang={lang}
+          isMobile={isMobileDevice}
           currentChapter={saveState.currentChapter ?? 1}
           townHallChallengeAccepted={Boolean(saveState.townHallChallengeAccepted)}
           isCafeteriaEmployee={Boolean(saveState.isCafeteriaEmployee)}
@@ -1915,19 +1929,32 @@ export function App() {
       )}
 
       {toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pixel-panel px-4 py-2 text-xs font-bold text-[#3e2226]">
+        <div
+          className={`fixed left-1/2 -translate-x-1/2 z-50 pixel-panel font-bold text-[#3e2226] text-center ${
+            isMobileDevice
+              ? 'top-12 max-w-[88vw] px-2.5 py-1 text-[10px] leading-tight'
+              : 'top-20 px-4 py-2 text-xs'
+          }`}
+        >
           {toast}
         </div>
       )}
 
       {interactionPrompt && saveState.tutorialDismissed && (
-        <div className="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-20 pixel-panel-dark px-3.5 py-1.5 text-xs font-bold">
+        <div
+          className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-20 pixel-panel-dark font-bold text-center ${
+            isMobileDevice
+              ? 'bottom-16 max-w-[66vw] px-2.5 py-1 text-[10px] truncate'
+              : 'bottom-24 px-3.5 py-1.5 text-xs'
+          }`}
+        >
           {interactionPrompt}
         </div>
       )}
 
       <InventoryBar
         lang={lang}
+        isMobile={isMobileDevice}
         hotbarSlots={hotbarSlots}
         activeSlot={activeSlot}
         itemCounts={{
@@ -1941,6 +1968,25 @@ export function App() {
         onSelectSlot={setActiveSlot}
         onOpenInventory={() => setIsInventoryOpen(true)}
       />
+
+      {isMobileDevice &&
+        saveState.tutorialDismissed &&
+        !isShopOpen &&
+        !isAvatarOpen &&
+        !isInventoryOpen &&
+        !isMapOpen &&
+        !isHelpOpen &&
+        !isSuggestionOpen &&
+        !isChapter1EndingOpen &&
+        !isIntroCutsceneOpen &&
+        !isFishingOpen &&
+        !isCafeMenuOpen &&
+        !isPauseOpen &&
+        !isConsoleOpen &&
+        !dialogue &&
+        !activeJob && (
+          <MobileControls lang={lang} interactionPrompt={interactionPrompt} />
+        )}
 
       {isInventoryOpen && (
         <InventoryModal
@@ -2203,65 +2249,116 @@ export function App() {
         />
       )}
 
-      {activeJob === 'office' && (
-        <CodeTypingModal
-          lang={lang}
-          officeDaysWorked={saveState.officeDaysWorked ?? 0}
-          energy={saveState.health}
-          initialTypedCount={
-            codeTypingProgress.dayIndex === (saveState.officeDaysWorked ?? 0)
-              ? codeTypingProgress.typedCount
-              : 0
-          }
-          onProgressChange={(dayIndex, typedCount) =>
-            setCodeTypingProgress({ dayIndex, typedCount })
-          }
-          onCompleteShift={(pay, energyCost) => {
-            setCodeTypingProgress({ dayIndex: (saveState.officeDaysWorked ?? 0) + 1, typedCount: 0 });
-            audioService.playCoinSound();
-            setSaveState((prev) => {
-              if (!prev) return prev;
-              const nextDays = (prev.officeDaysWorked ?? 0) + 1;
-              const isQuestFinish = nextDays === 4;
-              const totalPay = isQuestFinish ? pay + 200 : pay;
-              const prevTasks = prev.chapterTasksDone ?? [];
-              const nextTasks =
-                nextDays >= 4 && !prevTasks.includes('ch1_office')
-                  ? [...prevTasks, 'ch1_office']
-                  : prevTasks;
-              let nextChapter = prev.currentChapter ?? 1;
-              const chDef = CHAPTERS.find((c) => c.chapter === nextChapter);
-              if (nextChapter > 1 && chDef && chDef.tasks.every((t) => nextTasks.includes(t.id)) && nextChapter < 4) {
-                nextChapter += 1;
-              }
-              showToast(
-                isQuestFinish
-                  ? lang === 'pt-BR'
-                    ? `Missão de 4 dias concluída! Rede de Yarville segura (+$${totalPay})!`
-                    : `4-Day Security Quest complete! Yarville is safe (+$${totalPay})!`
-                  : lang === 'pt-BR'
-                  ? `Código enviado! Dia ${nextDays}/4 concluído (+$${pay}).`
-                  : `Code deployed! Day ${nextDays}/4 complete (+$${pay}).`
-              );
-              return {
-                ...prev,
-                coins: prev.coins + totalPay,
-                health: Math.max(0, prev.health - energyCost),
-                hunger: Math.max(0, prev.hunger - 8),
-                timeMinutes: Math.min(1550, prev.timeMinutes + 60),
-                reputation: prev.reputation + 4,
-                officeDaysWorked: nextDays,
-                officeLastWorkedDay: prev.day,
-                shiftsCompleted: (prev.shiftsCompleted ?? 0) + 1,
-                chapterTasksDone: nextTasks,
-                currentChapter: nextChapter,
-              };
-            });
-            setActiveJob(null);
-          }}
-          onClose={() => setActiveJob(null)}
-        />
-      )}
+      {activeJob === 'office' &&
+        (isMobileDevice ? (
+          <CityShiftModal
+            lang={lang}
+            job="office"
+            shiftsCompleted={saveState.officeDaysWorked ?? 0}
+            energy={saveState.health}
+            onCompleteShift={(pay, energyCost) => {
+              audioService.playCoinSound();
+              setSaveState((prev) => {
+                if (!prev) return prev;
+                const nextDays = (prev.officeDaysWorked ?? 0) + 1;
+                const isQuestFinish = nextDays === 4;
+                const totalPay = isQuestFinish ? pay + 200 : pay;
+                const prevTasks = prev.chapterTasksDone ?? [];
+                const nextTasks =
+                  nextDays >= 4 && !prevTasks.includes('ch1_office')
+                    ? [...prevTasks, 'ch1_office']
+                    : prevTasks;
+                let nextChapter = prev.currentChapter ?? 1;
+                const chDef = CHAPTERS.find((c) => c.chapter === nextChapter);
+                if (nextChapter > 1 && chDef && chDef.tasks.every((t) => nextTasks.includes(t.id)) && nextChapter < 4) {
+                  nextChapter += 1;
+                }
+                showToast(
+                  isQuestFinish
+                    ? lang === 'pt-BR'
+                      ? `Missão de 4 dias concluída! Rede de Yarville segura (+$${totalPay})!`
+                      : `4-Day Security Quest complete! Yarville is safe (+$${totalPay})!`
+                    : lang === 'pt-BR'
+                    ? `Programação concluída! Dia ${nextDays}/4 (+$${pay}).`
+                    : `Programming complete! Day ${nextDays}/4 (+$${pay}).`
+                );
+                return {
+                  ...prev,
+                  coins: prev.coins + totalPay,
+                  health: Math.max(0, prev.health - energyCost),
+                  hunger: Math.max(0, prev.hunger - 8),
+                  timeMinutes: Math.min(1550, prev.timeMinutes + 60),
+                  reputation: prev.reputation + 4,
+                  officeDaysWorked: nextDays,
+                  officeLastWorkedDay: prev.day,
+                  shiftsCompleted: (prev.shiftsCompleted ?? 0) + 1,
+                  chapterTasksDone: nextTasks,
+                  currentChapter: nextChapter,
+                };
+              });
+              setActiveJob(null);
+            }}
+            onClose={() => setActiveJob(null)}
+          />
+        ) : (
+          <CodeTypingModal
+            lang={lang}
+            officeDaysWorked={saveState.officeDaysWorked ?? 0}
+            energy={saveState.health}
+            initialTypedCount={
+              codeTypingProgress.dayIndex === (saveState.officeDaysWorked ?? 0)
+                ? codeTypingProgress.typedCount
+                : 0
+            }
+            onProgressChange={(dayIndex, typedCount) =>
+              setCodeTypingProgress({ dayIndex, typedCount })
+            }
+            onCompleteShift={(pay, energyCost) => {
+              setCodeTypingProgress({ dayIndex: (saveState.officeDaysWorked ?? 0) + 1, typedCount: 0 });
+              audioService.playCoinSound();
+              setSaveState((prev) => {
+                if (!prev) return prev;
+                const nextDays = (prev.officeDaysWorked ?? 0) + 1;
+                const isQuestFinish = nextDays === 4;
+                const totalPay = isQuestFinish ? pay + 200 : pay;
+                const prevTasks = prev.chapterTasksDone ?? [];
+                const nextTasks =
+                  nextDays >= 4 && !prevTasks.includes('ch1_office')
+                    ? [...prevTasks, 'ch1_office']
+                    : prevTasks;
+                let nextChapter = prev.currentChapter ?? 1;
+                const chDef = CHAPTERS.find((c) => c.chapter === nextChapter);
+                if (nextChapter > 1 && chDef && chDef.tasks.every((t) => nextTasks.includes(t.id)) && nextChapter < 4) {
+                  nextChapter += 1;
+                }
+                showToast(
+                  isQuestFinish
+                    ? lang === 'pt-BR'
+                      ? `Missão de 4 dias concluída! Rede de Yarville segura (+$${totalPay})!`
+                      : `4-Day Security Quest complete! Yarville is safe (+$${totalPay})!`
+                    : lang === 'pt-BR'
+                    ? `Código enviado! Dia ${nextDays}/4 concluído (+$${pay}).`
+                    : `Code deployed! Day ${nextDays}/4 complete (+$${pay}).`
+                );
+                return {
+                  ...prev,
+                  coins: prev.coins + totalPay,
+                  health: Math.max(0, prev.health - energyCost),
+                  hunger: Math.max(0, prev.hunger - 8),
+                  timeMinutes: Math.min(1550, prev.timeMinutes + 60),
+                  reputation: prev.reputation + 4,
+                  officeDaysWorked: nextDays,
+                  officeLastWorkedDay: prev.day,
+                  shiftsCompleted: (prev.shiftsCompleted ?? 0) + 1,
+                  chapterTasksDone: nextTasks,
+                  currentChapter: nextChapter,
+                };
+              });
+              setActiveJob(null);
+            }}
+            onClose={() => setActiveJob(null)}
+          />
+        ))}
 
       {activeJob && activeJob !== 'office' && (
         <CityShiftModal
