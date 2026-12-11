@@ -96,40 +96,6 @@ export async function verifyAccount(email: string, code: string): Promise<AuthSe
   return session;
 }
 
-export async function requestPasswordReset(
-  email: string,
-  lang: 'en' | 'pt-BR' = 'pt-BR'
-): Promise<void> {
-  await postJson<{ ok: boolean; email: string }>('/api/auth/forgot-password', {
-    email,
-    lang,
-  });
-}
-
-export async function resetPassword(
-  email: string,
-  code: string,
-  newPassword: string,
-  lang: 'en' | 'pt-BR' = 'pt-BR'
-): Promise<AuthSession> {
-  const data = await postJson<{ ok: boolean; email: string; username?: string; token: string }>(
-    '/api/auth/reset-password',
-    {
-      email,
-      code,
-      newPassword,
-      lang,
-    }
-  );
-  const session = {
-    email: data.email,
-    username: data.username || data.email.split('@')[0],
-    token: data.token,
-  };
-  saveAuthSession(session);
-  return session;
-}
-
 export async function loginAccount(email: string, password: string): Promise<AuthSession> {
   const data = await postJson<{ ok: boolean; email: string; username?: string; token: string }>(
     '/api/auth/login',
