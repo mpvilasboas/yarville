@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
-import { AuthScreen } from './components/AuthScreen';
 import { AvatarModal } from './components/AvatarModal';
 import { CafeMenuModal } from './components/CafeMenuModal';
 import { ChapterOneEndingModal } from './components/ChapterOneEndingModal';
@@ -53,7 +52,7 @@ import {
 } from './game/EventBus';
 import { CityGameView } from './phaser/CityGameView';
 import { audioService } from './services/audioService';
-import { loadCloudSave, storageService } from './services/storageService';
+import { storageService } from './services/storageService';
 import { type AuthSession, clearAuthSession, getStoredAuthSession } from './services/authService';
 import type {
   AvatarAppearance,
@@ -69,7 +68,7 @@ import type {
 export function App() {
   const [saveState, setSaveState] = useState<PlayerSaveState | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
-  const [isLaunched, setIsLaunched] = useState(false);
+  const [isLaunched, setIsLaunched] = useState(true);
   const [lang, setLang] = useState<Language>(() => getStoredLanguage());
   const [screen, setScreen] = useState<'home' | 'character_create' | 'loading' | 'playing'>('home');
   const [loadingMessage, setLoadingMessage] = useState('Loading Yarville...');
@@ -1926,19 +1925,6 @@ export function App() {
             onToggleLanguage={handleToggleLanguage}
             onUnlocked={() => setIsLaunched(true)}
           />
-        ) : !authSession ? (
-          <AuthScreen
-            lang={lang}
-            onToggleLanguage={handleToggleLanguage}
-            onAuthenticated={async (session) => {
-              setAuthSession(session);
-              const cloud = await loadCloudSave(session.token);
-              if (cloud) {
-                setSaveState(cloud);
-                setHasSave(true);
-              }
-            }}
-          />
         ) : (
           <HomeScreen
             lang={lang}
@@ -1949,7 +1935,7 @@ export function App() {
               coins: saveState.coins,
             }}
             muted={muted}
-            userEmail={authSession.username || authSession.email.split('@')[0]}
+            userEmail={authSession?.username || authSession?.email.split('@')[0] || 'Teste'}
             onLogout={() => {
               clearAuthSession();
               setAuthSession(null);
