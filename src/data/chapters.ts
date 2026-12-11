@@ -14,7 +14,7 @@ export interface ChapterDefinition {
 export const CHAPTERS: ChapterDefinition[] = [
   {
     chapter: 1,
-    title: 'Chapter 1: Hands-On Community Labor',
+    title: 'Chapter 1: Know Before You Conquer',
     subtitle: 'Learn the streets and help local Yarville businesses.',
     tasks: [
       {
