@@ -59,10 +59,14 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
   return data as T;
 }
 
-export async function registerAccount(email: string, password: string): Promise<AuthSession> {
+export async function registerAccount(
+  email: string,
+  password: string,
+  lang: 'en' | 'pt-BR' = 'pt-BR'
+): Promise<AuthSession> {
   const data = await postJson<{ ok: boolean; email: string; token: string }>(
     '/api/auth/register',
-    { email, password }
+    { email, password, lang }
   );
   const session = { email: data.email, token: data.token };
   saveAuthSession(session);

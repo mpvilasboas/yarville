@@ -7,7 +7,11 @@ const LANG_KEY = 'yarville_lang';
 export function getStoredLanguage(): Language {
   try {
     const v = localStorage.getItem(LANG_KEY);
-    return v === 'pt-BR' ? 'pt-BR' : 'en';
+    if (v === 'pt-BR' || v === 'en') return v;
+    if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('pt')) {
+      return 'pt-BR';
+    }
+    return 'en';
   } catch {
     return 'en';
   }

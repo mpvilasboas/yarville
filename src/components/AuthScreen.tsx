@@ -33,7 +33,7 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
     setLoading(true);
     try {
       if (mode === 'register') {
-        const session = await registerAccount(email, password);
+        const session = await registerAccount(email, password, lang);
         onAuthenticated(session);
       } else if (mode === 'verify') {
         const session = await verifyAccount(email, code);
