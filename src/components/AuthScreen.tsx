@@ -68,9 +68,6 @@ export function AuthScreen({ lang, onToggleLanguage, onAuthenticated }: AuthScre
         </button>
 
         <div className="text-center">
-          <div className="text-[11px] font-bold tracking-[0.2em] text-[#ab6527] uppercase">
-            {isPt ? 'Jogo criado por Matheus Vilas Boas' : 'Game created by Matheus Vilas Boas'}
-          </div>
           <h1 className="font-pixel-title text-3xl font-bold tracking-wider text-[#3e2226] drop-shadow-[2px_2px_0_#cf9359]">
             YARVILLE
           </h1>

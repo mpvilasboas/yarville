@@ -27,10 +27,15 @@ export function DeveloperNoteModal({ lang, onContinue }: DeveloperNoteModalProps
             : 'Thanks for taking on the Yarville challenge! You are playing version 1.0, which includes Chapter 1 of the story. Please follow Yarville on Instagram for town updates and to find out when the next missions drop!'}
         </p>
 
-        <div className="flex items-center gap-2 rounded-lg border-2 border-[#3e2226]/40 bg-[#f8ecd1] px-3 py-2 text-xs font-bold text-[#6b3e2e]">
+        <a
+          href="https://www.instagram.com/yarville_"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 rounded-lg border-2 border-[#3e2226]/40 bg-[#f8ecd1] px-3 py-2 text-xs font-bold text-[#6b3e2e] hover:bg-[#f3dfb6] transition"
+        >
           <Camera className="h-4 w-4 text-[#c13584]" />
-          <span>Instagram: @yarville</span>
-        </div>
+          <span>Instagram: @yarville_</span>
+        </a>
 
         <button
           type="button"

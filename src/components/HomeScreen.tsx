@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FolderOpen, Globe, Play, Settings, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, FolderOpen, Globe, Play, Settings, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { type Language, TEXT } from '../i18n/translations';
 
 interface HomeScreenProps {
@@ -35,9 +35,6 @@ export function HomeScreen({
   return (
     <div className="fixed inset-0 z-30 flex flex-col items-center justify-center p-6 bg-[#1e2136]/25 backdrop-blur-[2px]">
       <div className="pixel-panel px-10 py-6 mb-8 flex flex-col items-center gap-2 text-center">
-        <div className="text-[11px] font-bold tracking-[0.25em] text-[#ab6527] uppercase">
-          {t.subtitle}
-        </div>
         <h1 className="font-pixel-title font-bold text-4xl sm:text-5xl tracking-wider text-[#3e2226] drop-shadow-[2px_2px_0_#cf9359]">
           YARVILLE
         </h1>
@@ -83,11 +80,21 @@ export function HomeScreen({
           <Settings className="w-4 h-4" />
           <span>{t.options}</span>
         </button>
+
+        <a
+          href="https://www.instagram.com/yarville_"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pixel-btn py-2.5 px-4 flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
+        >
+          <Camera className="w-4 h-4 text-[#c13584]" />
+          <span>Instagram @yarville_</span>
+        </a>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <div className="pixel-panel-dark px-3 py-1 text-[10px] font-bold">
-          v1.0 · Phaser 3 Pixel Engine
+          v1.0
         </div>
         {userEmail && onLogout && (
           <button

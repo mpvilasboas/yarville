@@ -64,10 +64,15 @@ export function ChapterOneEndingModal({
                 : 'Thank you so much for playing Chapter 1 of Yarville! Don’t forget to follow Yarville on Instagram to know when the next missions and Chapter 2 are available!'}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 font-bold text-[#6b3e2e] pl-6">
+          <a
+            href="https://www.instagram.com/yarville_"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 font-bold text-[#6b3e2e] pl-6 underline hover:text-[#3e2226]"
+          >
             <Camera className="h-3.5 w-3.5 text-[#c13584]" />
-            <span>Instagram: @yarville</span>
-          </div>
+            <span>Instagram: @yarville_</span>
+          </a>
         </div>
 
         <button
