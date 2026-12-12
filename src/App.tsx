@@ -2299,6 +2299,27 @@ export function App() {
               return { ...prev, coins: prev.coins + earned, fishToSell: 0, fishToSellValue: 0 };
             });
           }}
+          canDeliverMail={
+            shopMode === 'market' &&
+            Boolean(
+              saveState.mailQueue &&
+                saveState.mailQueue.length > 0 &&
+                (saveState.mailDeliveredCount ?? 0) < saveState.mailQueue.length &&
+                saveState.mailQueue[saveState.mailDeliveredCount ?? 0] === 'marina'
+            )
+          }
+          onDeliverMail={() => {
+            deliverMailToNpc('marina');
+            setIsShopOpen(false);
+          }}
+          onTalkToKeeper={
+            shopMode === 'market'
+              ? () => {
+                  setIsShopOpen(false);
+                  setDialogue(buildNpcDialogue('marina', saveState));
+                }
+              : undefined
+          }
           onClose={() => setIsShopOpen(false)}
         />
       )}

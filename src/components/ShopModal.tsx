@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { RotateCw, ShoppingCart, Sparkles, X } from 'lucide-react';
+import { Mail, MessageSquare, RotateCw, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { CLOTHING_CATALOG, FOOD_CATALOG, GIFT_CATALOG } from '../data/catalog';
 import { getCatalogItemText, type Language, TEXT } from '../i18n/translations';
 import { createCharacterSprite } from '../phaser/PixelArtAtlas';
 import type { AvatarAppearance, Direction } from '../types/game';
+import { PortraitCanvas } from './PortraitCanvas';
 
 export type MarketTab = 'food' | 'tools' | 'gifts' | 'upgrades' | 'outfits';
 
@@ -31,6 +32,9 @@ interface ShopModalProps {
   onWorkStoreShift?: () => void;
   onSellFish?: () => void;
   onSellFarmProduce?: () => void;
+  canDeliverMail?: boolean;
+  onDeliverMail?: () => void;
+  onTalkToKeeper?: () => void;
   onClose: () => void;
 }
 
@@ -58,6 +62,9 @@ export function ShopModal({
   onWorkStoreShift,
   onSellFish,
   onSellFarmProduce,
+  canDeliverMail = false,
+  onDeliverMail,
+  onTalkToKeeper,
   onClose,
 }: ShopModalProps) {
   const [activeTab, setActiveTab] = useState<MarketTab>(
@@ -239,6 +246,39 @@ export function ShopModal({
             </button>
           ))}
         </div>
+
+        {mode === 'market' && (canDeliverMail || onTalkToKeeper) && (
+          <div className="mx-4 mt-3 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <PortraitCanvas npcId="marina" size={44} />
+              <div className="text-xs font-bold text-[#3e2226]">
+                {lang === 'pt-BR' ? 'Caixa da Marta' : "Marta's Counter"}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canDeliverMail && onDeliverMail && (
+                <button
+                  type="button"
+                  onClick={onDeliverMail}
+                  className="pixel-btn px-2.5 py-1.5 text-xs font-bold cursor-pointer bg-[#92c956] flex items-center gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>{lang === 'pt-BR' ? 'Entregar Carta (-10% Energia)' : 'Deliver Letter (-10% Energy)'}</span>
+                </button>
+              )}
+              {onTalkToKeeper && (
+                <button
+                  type="button"
+                  onClick={onTalkToKeeper}
+                  className="pixel-btn px-2.5 py-1.5 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>{lang === 'pt-BR' ? 'Conversar / Presentear Marta' : 'Talk / Gift Marta'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {activeTab === 'food' &&

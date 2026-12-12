@@ -2910,6 +2910,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.solidBoxes.push({ minX: 7.5, maxX: 10.5, minY: 2.5, maxY: 3.4 });
           if (timeMinutes < 1080) {
             this.spawnNpc('sara', 9, 1.8, 1080);
+            this.interactables.push({
+              x: 9.0,
+              y: 3.8,
+              radius: 1.8,
+              prompt:
+                currentLang === 'pt-BR'
+                  ? '[Espaço] Balcão da Biblioteca (Falar com Sara)'
+                  : '[Space] Library Desk (Talk to Sara)',
+              onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'sara' }),
+            });
           }
 
           // 10 Lore Bookshelves arranged across the library
