@@ -2821,17 +2821,17 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.solidBoxes.push({ minX: 5.5, maxX: 10.5, minY: 1.9, maxY: 2.9 });
           if (timeMinutes < 1080) {
             this.spawnNpc('rufus', 8.0, 1.5, 1080);
+            this.interactables.push({
+              x: 8.0,
+              y: 3.4,
+              radius: 1.8,
+              prompt:
+                currentLang === 'pt-BR'
+                  ? '[Espaço] Falar com Rufus / Vender Madeira (+$5 cada)'
+                  : '[Space] Talk to Rufus / Sell Wood (+$5 each)',
+              onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'rufus' }),
+            });
           }
-          this.interactables.push({
-            x: 8.0,
-            y: 3.4,
-            radius: 1.8,
-            prompt:
-              currentLang === 'pt-BR'
-                ? '[Espaço] Falar com Rufus / Vender Madeira (+$5 cada)'
-                : '[Space] Talk to Rufus / Sell Wood (+$5 each)',
-            onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'rufus' }),
-          });
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'post_office') {

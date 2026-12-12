@@ -2301,6 +2301,7 @@ export function App() {
           }}
           canDeliverMail={
             shopMode === 'market' &&
+            saveState.timeMinutes < 1080 &&
             Boolean(
               saveState.mailQueue &&
                 saveState.mailQueue.length > 0 &&
@@ -2313,7 +2314,7 @@ export function App() {
             setIsShopOpen(false);
           }}
           onTalkToKeeper={
-            shopMode === 'market'
+            shopMode === 'market' && saveState.timeMinutes < 1080
               ? () => {
                   setIsShopOpen(false);
                   setDialogue(buildNpcDialogue('marina', saveState));
@@ -2394,20 +2395,27 @@ export function App() {
                 : 'The 4 tables are dirty! Interact with each one to clean them.'
             );
           }}
-          canDeliverMail={Boolean(
-            saveState.mailQueue &&
-              saveState.mailQueue.length > 0 &&
-              (saveState.mailDeliveredCount ?? 0) < saveState.mailQueue.length &&
-              saveState.mailQueue[saveState.mailDeliveredCount ?? 0] === 'bento'
-          )}
+          canDeliverMail={
+            saveState.timeMinutes < 1140 &&
+            Boolean(
+              saveState.mailQueue &&
+                saveState.mailQueue.length > 0 &&
+                (saveState.mailDeliveredCount ?? 0) < saveState.mailQueue.length &&
+                saveState.mailQueue[saveState.mailDeliveredCount ?? 0] === 'bento'
+            )
+          }
           onDeliverMail={() => {
             deliverMailToNpc('bento');
             setIsCafeMenuOpen(false);
           }}
-          onTalkToWill={() => {
-            setIsCafeMenuOpen(false);
-            setDialogue(buildNpcDialogue('bento', saveState));
-          }}
+          onTalkToWill={
+            saveState.timeMinutes < 1140
+              ? () => {
+                  setIsCafeMenuOpen(false);
+                  setDialogue(buildNpcDialogue('bento', saveState));
+                }
+              : undefined
+          }
           onClose={() => setIsCafeMenuOpen(false)}
         />
       )}
