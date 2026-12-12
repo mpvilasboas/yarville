@@ -1802,8 +1802,12 @@ export function App() {
   );
 
   const handleSaveAvatar = useCallback((updated: AvatarAppearance) => {
-    setSaveState((prev) => (prev ? { ...prev, avatar: updated } : prev));
-    EventBus.emit(GameEvents.UPDATE_AVATAR, { avatar: updated });
+    setSaveState((prev) => {
+      if (!prev) return prev;
+      const lockedUpdated = { ...updated, name: prev.avatar.name };
+      EventBus.emit(GameEvents.UPDATE_AVATAR, { avatar: lockedUpdated });
+      return { ...prev, avatar: lockedUpdated };
+    });
   }, []);
 
   const handleToggleMute = useCallback(() => {
@@ -2760,6 +2764,7 @@ export function App() {
           lang={lang}
           avatar={saveState.avatar}
           unlockedClothes={saveState.unlockedClothes}
+          allowNameChange={false}
           onSave={handleSaveAvatar}
           onClose={() => setIsAvatarOpen(false)}
         />
