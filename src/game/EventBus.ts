@@ -73,6 +73,7 @@ export const GameEvents = {
   EQUIP_SCYTHE: 'equip-scythe',
   START_SHIFT: 'start-shift',
   OPEN_CAFE_MENU: 'open-cafe-menu',
+  OPEN_AVATAR_CUSTOMIZER: 'open-avatar-customizer',
   CHILL_AT_CAFE_TABLE: 'chill-at-cafe-table',
   CLEAN_CAFE_TABLE: 'clean-cafe-table',
   SWIM_IN_POOL: 'swim-in-pool',

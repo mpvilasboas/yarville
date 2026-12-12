@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Coins, X, Zap } from 'lucide-react';
-import { FOOD_CATALOG } from '../data/catalog';
+import { Coins, Heart, Smile, X, Zap } from 'lucide-react';
+import { FOOD_CATALOG, GIFT_CATALOG } from '../data/catalog';
 import { getCatalogItemText, type Language, TEXT } from '../i18n/translations';
 import { type HotbarItemId, createCharacterSprite } from '../phaser/PixelArtAtlas';
 import type { AvatarAppearance } from '../types/game';
@@ -18,6 +18,7 @@ interface InventoryModalProps {
   hasAxe?: boolean;
   itemCounts: Partial<Record<HotbarItemId, number>>;
   foodInventory?: Record<string, number>;
+  giftsInventory?: Record<string, number>;
   hotbarSlots: Array<HotbarItemId | null>;
   onUpdateHotbar: (nextSlots: Array<HotbarItemId | null>) => void;
   onConsumeFood?: (foodId: string) => void;
@@ -36,6 +37,7 @@ export function InventoryModal({
   hasAxe,
   itemCounts,
   foodInventory,
+  giftsInventory,
   hotbarSlots,
   onUpdateHotbar,
   onConsumeFood,
@@ -208,6 +210,57 @@ export function InventoryModal({
                       >
                         {lang === 'pt-BR' ? 'Comer' : 'Eat'}
                       </button>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+
+        <div className="flex flex-col gap-1.5 border-t-2 border-[#cf9359] pt-3">
+          <div className="text-[11px] font-bold text-[#6b3e2e]">
+            {lang === 'pt-BR' ? 'Presentes na Mochila (entregue conversando com NPCs)' : 'Gifts in Bag (give when talking to NPCs)'}
+          </div>
+          {(() => {
+            const ownedGifts = GIFT_CATALOG.filter((g) => (giftsInventory?.[g.id] ?? 0) > 0);
+            if (ownedGifts.length === 0) {
+              return (
+                <div className="text-[11px] text-[#6b3e2e]/80 italic">
+                  {lang === 'pt-BR'
+                    ? 'Nenhum presente no inventário. Compre no Mercado!'
+                    : 'No gifts in your inventory. Buy some at the Market!'}
+                </div>
+              );
+            }
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {ownedGifts.map((gift) => {
+                  const qty = giftsInventory?.[gift.id] ?? 0;
+                  const txt = getCatalogItemText(gift.id, lang, gift.name, gift.description);
+                  return (
+                    <div
+                      key={gift.id}
+                      className="flex items-center justify-between gap-2 border-2 border-[#6b3e2e] bg-[#cf9359]/20 px-2.5 py-1.5"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-lg shrink-0">{gift.emoji}</span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#3e2226] truncate">
+                            {txt.name} <span className="text-[#ab6527]">x{qty}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-[10px] font-bold">
+                            <span className="flex items-center gap-0.5 text-[#2b4570]">
+                              <Smile className="w-3 h-3" /> +{gift.friendshipGain}
+                            </span>
+                            {gift.romanceGain > 0 && (
+                              <span className="flex items-center gap-0.5 text-[#7a333d]">
+                                <Heart className="w-3 h-3" /> +{gift.romanceGain}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   );
                 })}

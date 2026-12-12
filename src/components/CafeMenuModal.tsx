@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Briefcase, Coffee, Sparkles, X } from 'lucide-react';
+import { Briefcase, Coffee, Mail, MessageSquare, Sparkles, X } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import { PortraitCanvas } from './PortraitCanvas';
 
@@ -15,6 +15,9 @@ interface CafeMenuModalProps {
   onStartCoffeeTask: () => void;
   onDeliverCoffeeTask: () => void;
   onStartCleanTask: () => void;
+  canDeliverMail?: boolean;
+  onDeliverMail?: () => void;
+  onTalkToWill?: () => void;
   onClose: () => void;
 }
 
@@ -30,6 +33,9 @@ export function CafeMenuModal({
   onStartCoffeeTask,
   onDeliverCoffeeTask,
   onStartCleanTask,
+  canDeliverMail = false,
+  onDeliverMail,
+  onTalkToWill,
   onClose,
 }: CafeMenuModalProps) {
   const isPt = lang === 'pt-BR';
@@ -63,13 +69,37 @@ export function CafeMenuModal({
           </button>
         </div>
 
-        <div className="flex items-center gap-3 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-3">
-          <PortraitCanvas npcId="bento" size={64} />
-          <p className="font-pixel-body text-base text-[#3e2226]">
-            {isPt
-              ? '"Bem-vindo ao meu café! Quer trabalhar um turno no balcão ou pegar uma das tarefas da cafeteria?"'
-              : '"Welcome to my coffee shop! Want to work a barista shift or take on one of our café tasks?"'}
-          </p>
+        <div className="flex flex-col gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-3">
+          <div className="flex items-center gap-3">
+            <PortraitCanvas npcId="bento" size={64} />
+            <p className="font-pixel-body text-base text-[#3e2226]">
+              {isPt
+                ? '"Bem-vindo ao meu café! Quer trabalhar um turno no balcão ou pegar uma das tarefas da cafeteria?"'
+                : '"Welcome to my coffee shop! Want to work a barista shift or take on one of our café tasks?"'}
+            </p>
+          </div>
+          {(canDeliverMail || onTalkToWill) && (
+            <div className="flex flex-wrap gap-2 pt-1 border-t border-[#cf9359]/60">
+              {canDeliverMail && onDeliverMail && (
+                <button
+                  onClick={onDeliverMail}
+                  className="pixel-btn px-3 py-1.5 text-xs font-bold cursor-pointer bg-[#92c956] flex items-center gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>{isPt ? 'Entregar Carta (-10% Energia)' : 'Deliver Letter (-10% Energy)'}</span>
+                </button>
+              )}
+              {onTalkToWill && (
+                <button
+                  onClick={onTalkToWill}
+                  className="pixel-btn px-3 py-1.5 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>{isPt ? 'Conversar / Presentear Will' : 'Talk / Gift Will'}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Option 1: Work a Shift */}

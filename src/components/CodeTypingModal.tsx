@@ -35,14 +35,30 @@ export function CodeTypingModal({
     Math.max(0, Math.min(snippet.length - 1, initialTypedCount))
   );
   const [wrongFlash, setWrongFlash] = useState(false);
+  const [wrongChar, setWrongChar] = useState<string | null>(null);
   const hiddenInputRef = useRef<HTMLInputElement>(null);
 
   const canWork = energy >= 20;
   const pct = Math.round((typedCount / snippet.length) * 100);
 
+  const handleBackspace = useCallback(() => {
+    if (!canWork) return;
+    if (wrongChar !== null) {
+      audioService.playKeyClickSound(false);
+      setWrongChar(null);
+      setWrongFlash(false);
+    }
+  }, [canWork, wrongChar]);
+
   const handleChar = useCallback(
     (pressed: string) => {
       if (!canWork) return;
+      if (wrongChar !== null) {
+        audioService.playKeyClickSound(true);
+        setWrongFlash(true);
+        window.setTimeout(() => setWrongFlash(false), 180);
+        return;
+      }
       const expected = snippet[typedCount];
       if (!expected) return;
       if (pressed === expected) {
@@ -58,11 +74,11 @@ export function CodeTypingModal({
         }
       } else {
         audioService.playKeyClickSound(true);
+        setWrongChar(pressed === '\n' ? '↵' : pressed);
         setWrongFlash(true);
-        window.setTimeout(() => setWrongFlash(false), 180);
       }
     },
-    [canWork, officeDaysWorked, onCompleteShift, onProgressChange, snippet, typedCount]
+    [canWork, officeDaysWorked, onCompleteShift, onProgressChange, snippet, typedCount, wrongChar]
   );
 
   useEffect(() => {
@@ -74,6 +90,11 @@ export function CodeTypingModal({
       }
       if (!canWork) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleBackspace();
+        return;
+      }
       if (document.activeElement === hiddenInputRef.current && e.key !== 'Enter') {
         return;
       }
@@ -93,7 +114,7 @@ export function CodeTypingModal({
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canWork, handleChar, onClose]);
+  }, [canWork, handleBackspace, handleChar, onClose]);
 
   return (
     <div
@@ -142,6 +163,12 @@ export function CodeTypingModal({
                 ref={hiddenInputRef}
                 type="text"
                 value=""
+                onKeyDown={(e) => {
+                  if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    handleBackspace();
+                  }
+                }}
                 onChange={(e) => {
                   const val = e.target.value;
                   if (!val) return;
@@ -164,21 +191,44 @@ export function CodeTypingModal({
                 const isCurrent = idx === typedCount;
                 const displayChar = ch === '\n' ? '↵\n' : ch;
                 return (
-                  <span
-                    key={idx}
-                    className={
-                      isDone
-                        ? 'text-[#92c956]'
-                        : isCurrent
-                        ? 'bg-[#fae078] text-[#121528] font-bold'
-                        : 'text-[#9197ae]'
-                    }
-                  >
-                    {displayChar}
+                  <span key={idx}>
+                    {isCurrent && wrongChar !== null && (
+                      <span className="bg-[#d64545] text-white font-bold underline">
+                        {wrongChar}
+                      </span>
+                    )}
+                    <span
+                      className={
+                        isDone
+                          ? 'text-[#92c956]'
+                          : isCurrent && wrongChar === null
+                          ? 'bg-[#fae078] text-[#121528] font-bold'
+                          : 'text-[#9197ae]'
+                      }
+                    >
+                      {displayChar}
+                    </span>
                   </span>
                 );
               })}
             </div>
+
+            {wrongChar !== null && (
+              <div className="flex items-center justify-between gap-2 bg-[#d64545]/15 border-2 border-[#d64545] px-3 py-1.5 text-xs font-bold text-[#7a1c1c]">
+                <span>
+                  {isPt
+                    ? 'Ops! Letra errada. Aperte Backspace para apagar e reescrever.'
+                    : 'Oops! Wrong character. Press Backspace to erase and retype.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleBackspace}
+                  className="pixel-btn px-2.5 py-1 text-[11px] font-bold cursor-pointer shrink-0"
+                >
+                  {isPt ? '⌫ Apagar' : '⌫ Erase'}
+                </button>
+              </div>
+            )}
 
             <div className="w-full h-3.5 bg-[#d9c7a6] border-2 border-[#3e2226] overflow-hidden">
               <div
