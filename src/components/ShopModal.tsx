@@ -472,16 +472,16 @@ export function ShopModal({
                       {txt.desc}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#cf9359]">
-                    <span className="text-xs font-bold text-[#ab6527]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#cf9359]">
+                    <span className="text-[11px] font-bold text-[#ab6527] shrink-0">
                       {owned ? t.owned : `$${cloth.price}`}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       {avatar && (
                         <button
                           type="button"
                           onClick={toggleTryOn}
-                          className={`px-2.5 py-1 text-xs font-bold border-2 border-[#3e2226] cursor-pointer ${
+                          className={`px-2 py-1 text-[11px] font-bold border-2 border-[#3e2226] cursor-pointer shrink-0 ${
                             isTrying ? 'bg-[#fae078] text-[#3e2226]' : 'pixel-btn'
                           }`}
                         >
@@ -497,7 +497,7 @@ export function ShopModal({
                       <button
                         disabled={owned || !canAfford}
                         onClick={() => onBuyClothing(cloth.id, cloth.price)}
-                        className={`px-3 py-1 text-xs font-bold border-2 border-[#3e2226] ${
+                        className={`px-2.5 py-1 text-[11px] font-bold border-2 border-[#3e2226] shrink-0 ${
                           owned
                             ? 'bg-[#92c956] text-[#224c3a]'
                             : canAfford
@@ -505,7 +505,7 @@ export function ShopModal({
                             : 'bg-[#cfc5cd] text-[#5f5a75] cursor-not-allowed'
                         }`}
                       >
-                        {owned ? t.unlocked : t.buy}
+                        {owned ? (lang === 'pt-BR' ? '✓ Comprado' : '✓ Owned') : t.buy}
                       </button>
                     </div>
                   </div>
