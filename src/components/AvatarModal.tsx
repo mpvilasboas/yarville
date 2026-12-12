@@ -23,6 +23,7 @@ interface AvatarModalProps {
   lang: Language;
   avatar: AvatarAppearance;
   unlockedClothes: string[];
+  allowNameChange?: boolean;
   onSave: (updated: AvatarAppearance) => void;
   onClose: () => void;
 }
@@ -63,6 +64,7 @@ export function AvatarModal({
   lang,
   avatar,
   unlockedClothes,
+  allowNameChange = true,
   onSave,
   onClose,
 }: AvatarModalProps) {
@@ -99,7 +101,10 @@ export function AvatarModal({
   }, [draft, previewDir]);
 
   const handleApply = () => {
-    onSave({ ...draft, name: draft.name.trim() || (lang === 'pt-BR' ? 'Aldeão' : 'Villager') });
+    const resolvedName = allowNameChange
+      ? draft.name.trim() || (lang === 'pt-BR' ? 'Aldeão' : 'Villager')
+      : avatar.name;
+    onSave({ ...draft, name: resolvedName });
     onClose();
   };
 
@@ -162,11 +167,20 @@ export function AvatarModal({
                 <input
                   type="text"
                   maxLength={14}
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  value={allowNameChange ? draft.name : avatar.name}
+                  disabled={!allowNameChange}
+                  readOnly={!allowNameChange}
+                  onChange={(e) => {
+                    if (!allowNameChange) return;
+                    setDraft({ ...draft, name: e.target.value });
+                  }}
                   onFocus={() => EventBus.emit(GameEvents.SET_INPUT_FOCUSED, true)}
                   onBlur={() => EventBus.emit(GameEvents.SET_INPUT_FOCUSED, false)}
-                  className="w-52 bg-[#f5eedc] border-2 border-[#3e2226] px-3 py-1.5 text-[#3e2226] font-bold focus:outline-none"
+                  className={`w-52 border-2 border-[#3e2226] px-3 py-1.5 font-bold focus:outline-none ${
+                    allowNameChange
+                      ? 'bg-[#f5eedc] text-[#3e2226]'
+                      : 'bg-[#e6dcc8] text-[#6b3e2e] cursor-not-allowed opacity-85'
+                  }`}
                 />
               </div>
               <div>
