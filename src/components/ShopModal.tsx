@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { ShoppingCart, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { RotateCw, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { CLOTHING_CATALOG, FOOD_CATALOG, GIFT_CATALOG } from '../data/catalog';
 import { getCatalogItemText, type Language, TEXT } from '../i18n/translations';
+import { createCharacterSprite } from '../phaser/PixelArtAtlas';
+import type { AvatarAppearance, Direction } from '../types/game';
 
 export type MarketTab = 'food' | 'tools' | 'gifts' | 'upgrades' | 'outfits';
 
@@ -9,6 +11,7 @@ interface ShopModalProps {
   lang: Language;
   mode?: 'market' | 'tailor';
   initialTab?: MarketTab;
+  avatar?: AvatarAppearance;
   coins: number;
   unlockedClothes: string[];
   bikeOwned?: boolean;
@@ -35,6 +38,7 @@ export function ShopModal({
   lang,
   mode = 'market',
   initialTab,
+  avatar,
   coins,
   unlockedClothes,
   bikeOwned,
@@ -59,6 +63,26 @@ export function ShopModal({
   const [activeTab, setActiveTab] = useState<MarketTab>(
     initialTab ?? (mode === 'tailor' ? 'outfits' : 'food')
   );
+  const [previewOverrides, setPreviewOverrides] = useState<{
+    hat?: AvatarAppearance['hat'];
+    glasses?: AvatarAppearance['glasses'];
+    coat?: AvatarAppearance['coat'];
+  }>({});
+  const [previewDir, setPreviewDir] = useState<Direction>('down');
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (activeTab !== 'outfits' || !avatar) return;
+    const c = previewCanvasRef.current;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, c.width, c.height);
+    const previewAvatar: AvatarAppearance = { ...avatar, ...previewOverrides };
+    const spr = createCharacterSprite(previewAvatar, previewDir, 0);
+    ctx.drawImage(spr, 0, 0, c.width, c.height);
+  }, [activeTab, avatar, previewDir, previewOverrides]);
   const t = TEXT[lang];
 
   useEffect(() => {
@@ -349,15 +373,85 @@ export function ShopModal({
               );
             })}
 
+          {activeTab === 'outfits' && avatar && (
+            <div className="sm:col-span-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-3 flex items-center gap-4">
+              <div className="pixel-slot w-20 h-32 flex items-center justify-center shrink-0 bg-[#f5eedc]">
+                <canvas
+                  ref={previewCanvasRef}
+                  width={64}
+                  height={128}
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </div>
+              <div className="flex flex-col gap-2 min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#3e2226]">
+                  <Sparkles className="w-4 h-4 text-[#7a333d]" />
+                  <span>
+                    {lang === 'pt-BR' ? 'Provador da Alfaiataria' : 'Tailor Fitting Room'}
+                  </span>
+                </div>
+                <p className="font-pixel-body text-sm text-[#6b3e2e]">
+                  {lang === 'pt-BR'
+                    ? 'Clique em "Provar" em qualquer peça abaixo para ver como fica no seu personagem antes de comprar!'
+                    : 'Click "Try On" on any item below to preview it on your character before buying!'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const order: Direction[] = ['down', 'right', 'up', 'left'];
+                      setPreviewDir(order[(order.indexOf(previewDir) + 1) % order.length]);
+                    }}
+                    className="pixel-btn px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCw className="w-3 h-3" />
+                    <span>{lang === 'pt-BR' ? 'Girar' : 'Rotate'}</span>
+                  </button>
+                  {(previewOverrides.hat || previewOverrides.glasses || previewOverrides.coat) && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewOverrides({})}
+                      className="pixel-btn px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                    >
+                      {lang === 'pt-BR' ? 'Limpar Provador' : 'Reset Preview'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeTab === 'outfits' &&
             CLOTHING_CATALOG.map((cloth) => {
               const owned = unlockedClothes.includes(cloth.id);
               const canAfford = coins >= cloth.price;
               const txt = getCatalogItemText(cloth.id, lang, cloth.name, cloth.description);
+              const isTrying =
+                (cloth.slot === 'hat' && previewOverrides.hat === cloth.styleId) ||
+                (cloth.slot === 'glasses' && previewOverrides.glasses === cloth.styleId) ||
+                (cloth.slot === 'coat' && previewOverrides.coat === cloth.styleId);
+              const toggleTryOn = () => {
+                setPreviewOverrides((prev) => {
+                  const next = { ...prev };
+                  if (cloth.slot === 'hat') {
+                    next.hat = prev.hat === cloth.styleId ? undefined : (cloth.styleId as AvatarAppearance['hat']);
+                  } else if (cloth.slot === 'glasses') {
+                    next.glasses =
+                      prev.glasses === cloth.styleId ? undefined : (cloth.styleId as AvatarAppearance['glasses']);
+                  } else if (cloth.slot === 'coat') {
+                    next.coat = prev.coat === cloth.styleId ? undefined : (cloth.styleId as AvatarAppearance['coat']);
+                  }
+                  return next;
+                });
+              };
               return (
                 <div
                   key={cloth.id}
-                  className="bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-3 flex flex-col justify-between gap-3"
+                  className={`border-2 p-3 flex flex-col justify-between gap-3 ${
+                    isTrying
+                      ? 'bg-[#fae078]/35 border-[#3e2226]'
+                      : 'bg-[#cf9359]/25 border-[#6b3e2e]'
+                  }`}
                 >
                   <div>
                     <h3 className="font-bold text-xs text-[#3e2226]">{txt.name}</h3>
@@ -365,23 +459,42 @@ export function ShopModal({
                       {txt.desc}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-[#cf9359]">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#cf9359]">
                     <span className="text-xs font-bold text-[#ab6527]">
                       {owned ? t.owned : `$${cloth.price}`}
                     </span>
-                    <button
-                      disabled={owned || !canAfford}
-                      onClick={() => onBuyClothing(cloth.id, cloth.price)}
-                      className={`px-3 py-1 text-xs font-bold border-2 border-[#3e2226] ${
-                        owned
-                          ? 'bg-[#92c956] text-[#224c3a]'
-                          : canAfford
-                          ? 'pixel-btn cursor-pointer'
-                          : 'bg-[#cfc5cd] text-[#5f5a75] cursor-not-allowed'
-                      }`}
-                    >
-                      {owned ? t.unlocked : t.buy}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {avatar && (
+                        <button
+                          type="button"
+                          onClick={toggleTryOn}
+                          className={`px-2.5 py-1 text-xs font-bold border-2 border-[#3e2226] cursor-pointer ${
+                            isTrying ? 'bg-[#fae078] text-[#3e2226]' : 'pixel-btn'
+                          }`}
+                        >
+                          {isTrying
+                            ? lang === 'pt-BR'
+                              ? 'Provando'
+                              : 'Trying'
+                            : lang === 'pt-BR'
+                            ? 'Provar'
+                            : 'Try On'}
+                        </button>
+                      )}
+                      <button
+                        disabled={owned || !canAfford}
+                        onClick={() => onBuyClothing(cloth.id, cloth.price)}
+                        className={`px-3 py-1 text-xs font-bold border-2 border-[#3e2226] ${
+                          owned
+                            ? 'bg-[#92c956] text-[#224c3a]'
+                            : canAfford
+                            ? 'pixel-btn cursor-pointer'
+                            : 'bg-[#cfc5cd] text-[#5f5a75] cursor-not-allowed'
+                        }`}
+                      >
+                        {owned ? t.unlocked : t.buy}
+                      </button>
+                    </div>
                   </div>
                 </div>
               );

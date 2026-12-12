@@ -2193,6 +2193,7 @@ export function App() {
           fishToSellValue={saveState.fishToSellValue ?? (saveState.fishToSell ?? 0) * 35}
           eggsCount={saveState.eggsCount ?? 0}
           milkCount={saveState.milkCount ?? 0}
+          avatar={saveState.avatar}
           onBuyClothing={handleBuyClothing}
           onBuyGift={handleBuyGift}
           onBuyFood={(foodId, price) => {
