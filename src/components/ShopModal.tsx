@@ -63,13 +63,26 @@ export function ShopModal({
   const [activeTab, setActiveTab] = useState<MarketTab>(
     initialTab ?? (mode === 'tailor' ? 'outfits' : 'food')
   );
-  const [previewOverrides, setPreviewOverrides] = useState<{
-    hat?: AvatarAppearance['hat'];
-    glasses?: AvatarAppearance['glasses'];
-    coat?: AvatarAppearance['coat'];
-  }>({});
+  const [previewLook, setPreviewLook] = useState<{
+    hat: AvatarAppearance['hat'];
+    glasses: AvatarAppearance['glasses'];
+    coat: AvatarAppearance['coat'];
+  }>(() => ({
+    hat: avatar?.hat ?? 'none',
+    glasses: avatar?.glasses ?? 'none',
+    coat: avatar?.coat ?? 'none',
+  }));
   const [previewDir, setPreviewDir] = useState<Direction>('down');
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (!avatar) return;
+    setPreviewLook({
+      hat: avatar.hat,
+      glasses: avatar.glasses,
+      coat: avatar.coat,
+    });
+  }, [avatar]);
 
   useEffect(() => {
     if (activeTab !== 'outfits' || !avatar) return;
@@ -79,10 +92,10 @@ export function ShopModal({
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, c.width, c.height);
-    const previewAvatar: AvatarAppearance = { ...avatar, ...previewOverrides };
+    const previewAvatar: AvatarAppearance = { ...avatar, ...previewLook };
     const spr = createCharacterSprite(previewAvatar, previewDir, 0);
     ctx.drawImage(spr, 0, 0, c.width, c.height);
-  }, [activeTab, avatar, previewDir, previewOverrides]);
+  }, [activeTab, avatar, previewDir, previewLook]);
   const t = TEXT[lang];
 
   useEffect(() => {
@@ -407,13 +420,21 @@ export function ShopModal({
                     <RotateCw className="w-3 h-3" />
                     <span>{lang === 'pt-BR' ? 'Girar' : 'Rotate'}</span>
                   </button>
-                  {(previewOverrides.hat || previewOverrides.glasses || previewOverrides.coat) && (
+                  {(previewLook.hat !== avatar.hat ||
+                    previewLook.glasses !== avatar.glasses ||
+                    previewLook.coat !== avatar.coat) && (
                     <button
                       type="button"
-                      onClick={() => setPreviewOverrides({})}
+                      onClick={() =>
+                        setPreviewLook({
+                          hat: avatar.hat,
+                          glasses: avatar.glasses,
+                          coat: avatar.coat,
+                        })
+                      }
                       className="pixel-btn px-2.5 py-1 text-[11px] font-bold cursor-pointer"
                     >
-                      {lang === 'pt-BR' ? 'Limpar Provador' : 'Reset Preview'}
+                      {lang === 'pt-BR' ? 'Resetar Visual' : 'Reset Look'}
                     </button>
                   )}
                 </div>
@@ -426,23 +447,15 @@ export function ShopModal({
               const owned = unlockedClothes.includes(cloth.id);
               const canAfford = coins >= cloth.price;
               const txt = getCatalogItemText(cloth.id, lang, cloth.name, cloth.description);
-              const isTrying =
-                (cloth.slot === 'hat' && previewOverrides.hat === cloth.styleId) ||
-                (cloth.slot === 'glasses' && previewOverrides.glasses === cloth.styleId) ||
-                (cloth.slot === 'coat' && previewOverrides.coat === cloth.styleId);
+              const isTrying = previewLook[cloth.slot] === cloth.styleId;
               const toggleTryOn = () => {
-                setPreviewOverrides((prev) => {
-                  const next = { ...prev };
-                  if (cloth.slot === 'hat') {
-                    next.hat = prev.hat === cloth.styleId ? undefined : (cloth.styleId as AvatarAppearance['hat']);
-                  } else if (cloth.slot === 'glasses') {
-                    next.glasses =
-                      prev.glasses === cloth.styleId ? undefined : (cloth.styleId as AvatarAppearance['glasses']);
-                  } else if (cloth.slot === 'coat') {
-                    next.coat = prev.coat === cloth.styleId ? undefined : (cloth.styleId as AvatarAppearance['coat']);
-                  }
-                  return next;
-                });
+                setPreviewLook((prev) => ({
+                  ...prev,
+                  [cloth.slot]:
+                    prev[cloth.slot] === cloth.styleId
+                      ? 'none'
+                      : (cloth.styleId as AvatarAppearance[typeof cloth.slot]),
+                }));
               };
               return (
                 <div
