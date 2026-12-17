@@ -77,6 +77,8 @@ export function App() {
   const [hasSave, setHasSave] = useState(false);
   const [isIntroCutsceneOpen, setIsIntroCutsceneOpen] = useState(false);
   const [introDoorOpened, setIntroDoorOpened] = useState(false);
+  const [introTutorialSeen, setIntroTutorialSeen] = useState(false);
+  const [postIntroTutorialReady, setPostIntroTutorialReady] = useState(false);
   const [codeTypingProgress, setCodeTypingProgress] = useState<{ dayIndex: number; typedCount: number }>({
     dayIndex: 0,
     typedCount: 0,
@@ -301,12 +303,18 @@ export function App() {
       isConsoleOpen ||
       Boolean(dialogue) ||
       Boolean(activeJob) ||
-      Boolean(farmMinigame);
+      Boolean(farmMinigame) ||
+      Boolean(
+        saveState &&
+          !saveState.tutorialDismissed &&
+          ((!saveState.introCompleted && !introTutorialSeen && !introDoorOpened) ||
+            (saveState.introCompleted && postIntroTutorialReady))
+      );
     EventBus.emit(GameEvents.SET_INPUT_FOCUSED, anyModalOpen);
     if (!anyModalOpen && document.activeElement instanceof HTMLButtonElement) {
       document.activeElement.blur();
     }
-  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame]);
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame, saveState, introTutorialSeen, introDoorOpened, postIntroTutorialReady]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);
@@ -1978,16 +1986,31 @@ export function App() {
         />
       )}
 
-      {!saveState.tutorialDismissed && (
-        <TutorialOverlay
-          lang={lang}
-          onDismiss={() =>
-            setSaveState((prev) =>
-              prev ? { ...prev, tutorialDismissed: true } : prev
-            )
-          }
-        />
-      )}
+      {!saveState.tutorialDismissed &&
+        !saveState.introCompleted &&
+        !introTutorialSeen &&
+        !introDoorOpened &&
+        !isIntroCutsceneOpen && (
+          <TutorialOverlay
+            lang={lang}
+            phase="intro"
+            onDismiss={() => setIntroTutorialSeen(true)}
+          />
+        )}
+
+      {!saveState.tutorialDismissed &&
+        saveState.introCompleted &&
+        postIntroTutorialReady && (
+          <TutorialOverlay
+            lang={lang}
+            phase="post_intro"
+            onDismiss={() =>
+              setSaveState((prev) =>
+                prev ? { ...prev, tutorialDismissed: true } : prev
+              )
+            }
+          />
+        )}
 
       {toast ? (
         <div
@@ -2621,6 +2644,9 @@ export function App() {
                 : prev
             );
             EventBus.emit(GameEvents.PLAY_INTRO_EXIT);
+            window.setTimeout(() => {
+              setPostIntroTutorialReady(true);
+            }, 2200);
             window.setTimeout(() => {
               setChapterBanner(
                 lang === 'pt-BR'

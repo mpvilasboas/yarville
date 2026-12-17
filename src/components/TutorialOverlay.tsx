@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowDown,
   Briefcase,
   ChevronLeft,
   ChevronRight,
   Compass,
+  DoorOpen,
   Heart,
   MapPin,
   Shirt,
@@ -15,49 +17,120 @@ import { PortraitCanvas } from './PortraitCanvas';
 
 interface TutorialOverlayProps {
   lang: Language;
+  phase: 'intro' | 'post_intro';
   onDismiss: () => void;
 }
 
-export function TutorialOverlay({ lang, onDismiss }: TutorialOverlayProps) {
+export function TutorialOverlay({ lang, phase, onDismiss }: TutorialOverlayProps) {
   const isPt = lang === 'pt-BR';
   const [step, setStep] = useState(0);
-  const TOTAL_STEPS = 5;
+  const TOTAL_STEPS = phase === 'intro' ? 1 : 4;
+
+  useEffect(() => {
+    setStep(0);
+  }, [phase]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         onDismiss();
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && TOTAL_STEPS > 1) {
         e.preventDefault();
         setStep((s) => Math.min(TOTAL_STEPS - 1, s + 1));
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' && TOTAL_STEPS > 1) {
         e.preventDefault();
         setStep((s) => Math.max(0, s - 1));
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' || e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
         if (step >= TOTAL_STEPS - 1) onDismiss();
         else setStep((s) => s + 1);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onDismiss, step]);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [TOTAL_STEPS, onDismiss, step]);
+
+  if (phase === 'intro') {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1e2136]/75 p-3 sm:p-4">
+        <div className="pixel-panel w-full max-w-lg max-h-[92dvh] overflow-y-auto p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-[#cf9359] pb-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#ab6527] shrink-0" />
+              <h2 className="font-pixel-title font-bold text-xs sm:text-sm text-[#3e2226]">
+                {isPt ? 'Bem-vindo a Yarville!' : 'Welcome to Yarville!'}
+              </h2>
+            </div>
+            <span className="bg-[#fae078] border-2 border-[#3e2226] px-2 py-0.5 text-[11px] font-bold text-[#3e2226] shrink-0">
+              {isPt ? 'Primeiros Passos' : 'First Steps'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3">
+              <div className="font-bold text-[#3e2226] mb-1">
+                🎮 {isPt ? 'Como Andar' : 'How to Move'}
+              </div>
+              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+                {isPt
+                  ? 'Use WASD ou as Setas do teclado no PC (ou o Joystick na tela do celular) para caminhar pelo apartamento e pela cidade.'
+                  : 'Use WASD or Arrow keys on PC (or the on-screen Joystick on mobile) to walk around.'}
+              </p>
+            </div>
+            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3">
+              <div className="font-bold text-[#3e2226] mb-1">
+                ✋ {isPt ? 'Como Interagir' : 'How to Interact'}
+              </div>
+              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+                {isPt
+                  ? 'Chegue perto de portas, móveis ou pessoas e aperte ESPAÇO (ou toque em AÇÃO no celular) — ou clique direto neles!'
+                  : 'Walk near doors, furniture, or people and press SPACE (or tap ACTION on mobile) — or click directly on them!'}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-[#fae078]/35 border-2 border-[#3e2226] p-3 flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#ab6527] border-2 border-[#3e2226] flex items-center justify-center shrink-0 text-[#f5eedc]">
+              <DoorOpen className="w-6 h-6" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-bold text-xs text-[#3e2226]">
+                {isPt ? 'Tem alguém batendo na porta!' : 'Someone is knocking at the door!'}
+              </div>
+              <p className="font-pixel-body text-sm text-[#6b3e2e] mt-0.5">
+                {isPt
+                  ? 'A porta fica lá embaixo, no centro do quarto (no tapete marrom). Vá até lá e aperte Espaço para abrir!'
+                  : 'The door is at the bottom center of your room (on the brown rug). Walk there and press Space to open it!'}
+              </p>
+            </div>
+            <ArrowDown className="w-6 h-6 text-[#7a333d] animate-bounce shrink-0" />
+          </div>
+
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="pixel-btn py-2 px-4 text-xs font-bold cursor-pointer self-end bg-[#92c956]"
+          >
+            {isPt ? 'Entendi! Ir até a porta →' : 'Got it! Go to the door →'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const titles = isPt
     ? [
-        '1. Bem-vindo a Yarville!',
-        '2. Controles & Mapa',
-        '3. O que Fazer na Cidade',
-        '4. Energia, Horários & Sono',
-        '5. Amizades, Roupas & Dicas',
+        '1. Onde Fica Tudo na Tela',
+        '2. Tudo que é Interativo',
+        '3. O que Fazer em Yarville',
+        '4. Energia, Horários & Roupas',
       ]
     : [
-        '1. Welcome to Yarville!',
-        '2. Controls & Map',
-        '3. What to Do in Town',
-        '4. Energy, Schedules & Sleep',
-        '5. Friends, Outfits & Tips',
+        '1. Where Everything Is on Screen',
+        '2. Everything Interactive',
+        '3. What to Do in Yarville',
+        '4. Energy, Schedules & Outfits',
       ];
 
   return (
@@ -76,40 +149,49 @@ export function TutorialOverlay({ lang, onDismiss }: TutorialOverlayProps) {
           </span>
         </div>
 
-        {/* Step Content */}
         {step === 0 && (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-3">
+          <div className="flex flex-col gap-2.5 text-xs">
+            <div className="flex items-center gap-3 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-2.5">
               <div className="pixel-slot p-1 shrink-0 bg-[#f5eedc]">
-                <PortraitCanvas npcId="matt" size={56} />
+                <PortraitCanvas npcId="matt" size={48} />
               </div>
-              <p className="font-pixel-body text-sm sm:text-base text-[#3e2226] leading-snug">
+              <p className="font-pixel-body text-sm text-[#3e2226] leading-snug">
                 {isPt
-                  ? '"Olá! Eu sou o Prefeito Matt. Yarville precisa da sua ajuda para crescer — conheça os moradores, cumpra as missões e conquiste a cidade!"'
-                  : '"Hello! I am Mayor Matt. Yarville needs your help to grow — meet the townsfolk, complete missions, and win over the city!"'}
+                  ? '"Agora que nos conhecemos, veja onde ficam seus botões principais na tela para não se perder!"'
+                  : '"Now that we’ve met, here’s where your main HUD buttons are on screen!"'}
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5">
                 <div className="font-bold text-[#3e2226] flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#7a333d]" />
-                  <span>{isPt ? 'Primeiro Passo' : 'First Step'}</span>
+                  <span>{isPt ? '🗺️ Mapa (Canto Superior Direito)' : '🗺️ Map (Top Right)'}</span>
                 </div>
                 <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                   {isPt
-                    ? 'Atenda a porta do apartamento e depois visite a Fazenda do Prefeito Matt (no norte) para aceitar as missões do Capítulo 1!'
-                    : "Answer your apartment door, then visit Mayor Matt's Farm (up north) to accept Chapter 1 missions!"}
+                    ? 'Aperte M ou clique no botão do Mapa no topo direito para ver toda a cidade, casas, lojas e fazendas!'
+                    : 'Press M or click the Map button at the top right to see the whole city, houses, shops, and farms!'}
                 </p>
               </div>
               <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5">
                 <div className="font-bold text-[#3e2226] flex items-center gap-1.5">
                   <Compass className="w-3.5 h-3.5 text-[#2b4570]" />
-                  <span>{isPt ? 'Lista de Missões (📜)' : 'Mission List (📜)'}</span>
+                  <span>{isPt ? '📜 Tarefas (Canto Esquerdo)' : '📜 Tasks (Left Side)'}</span>
                 </div>
                 <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                   {isPt
-                    ? 'Acompanhe tudo o que falta fazer no painel de tarefas à esquerda da tela.'
-                    : 'Track everything you need to do in the task list on the left side of your screen.'}
+                    ? 'No ícone de pergaminho à esquerda ficam todas as suas missões. Primeiro passo: vá à Fazenda do Prefeito Matt no norte!'
+                    : 'The scroll icon on the left tracks all your missions. First step: visit Mayor Matt’s Farm up north!'}
+                </p>
+              </div>
+              <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5 sm:col-span-2">
+                <div className="font-bold text-[#3e2226]">
+                  🎒 {isPt ? 'Mochila, Energia & Sugestões' : 'Bag, Energy & Suggestions'}
+                </div>
+                <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
+                  {isPt
+                    ? 'No topo esquerdo ficam seu Dinheiro ($) e Energia (EN). Embaixo fica a barra de itens (teclas 1-3 e I para abrir a Mochila). No topo direito ficam Relógio, Mapa, Sugestões, Ajuda (?) e Som.'
+                    : 'Top left shows Coins ($) and Energy (EN). Bottom holds your hotbar (1-3 and I for Bag). Top right has Clock, Map, Suggestions, Help (?), and Sound.'}
                 </p>
               </div>
             </div>
@@ -117,45 +199,37 @@ export function TutorialOverlay({ lang, onDismiss }: TutorialOverlayProps) {
         )}
 
         {step === 1 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3">
-              <div className="font-bold text-[#3e2226] mb-1">
-                🎮 {isPt ? 'Andar & Entrar' : 'Walk & Enter'}
-              </div>
-              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-2.5">
+              <div className="font-bold text-[#3e2226]">🚪 {isPt ? 'Portas & Prédios' : 'Doors & Buildings'}</div>
+              <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                 {isPt
-                  ? 'Use WASD / Setas no PC (ou o Joystick no celular). Caminhe até qualquer porta para entrar ou sair automaticamente.'
-                  : 'Use WASD / Arrows on PC (or Joystick on mobile). Walk into any door to enter or exit automatically.'}
+                  ? 'Ande direto até qualquer porta ou tapete de saída para entrar ou sair automaticamente.'
+                  : 'Walk straight onto any door or exit mat to enter or leave automatically.'}
               </p>
             </div>
-            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3">
-              <div className="font-bold text-[#3e2226] mb-1">
-                ✋ {isPt ? 'Interagir (Espaço / Ação)' : 'Interact (Space / Action)'}
-              </div>
-              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-2.5">
+              <div className="font-bold text-[#3e2226]">💬 {isPt ? 'Moradores & Balcões' : 'Residents & Counters'}</div>
+              <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                 {isPt
-                  ? 'Aperte Espaço (ou o botão AÇÃO no celular) perto de NPCs, balcões, camas, animais e livros. Você também pode clicar neles!'
-                  : 'Press Space (or the ACTION button on mobile) near NPCs, counters, beds, animals, and books. You can also click them!'}
+                  ? 'Aperte Espaço (ou clique) nos moradores e nos balcões das lojas para conversar, dar presentes e entregar cartas!'
+                  : 'Press Space (or click) on residents and shop counters to talk, give gifts, and deliver letters!'}
               </p>
             </div>
-            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3">
-              <div className="font-bold text-[#3e2226] mb-1">
-                🗺️ {isPt ? 'Mapa da Cidade (M)' : 'City Map (M)'}
-              </div>
-              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-2.5">
+              <div className="font-bold text-[#3e2226]">🛏️ {isPt ? 'Cama, Armário & Geladeira' : 'Bed, Wardrobe & Fridge'}</div>
+              <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                 {isPt
-                  ? 'Aperte M (ou toque no ícone do Mapa no topo) para localizar fazendas, lojas, casas e pontos de trabalho.'
-                  : 'Press M (or tap the Map icon at the top) to find farms, shops, houses, and workplaces.'}
+                  ? 'Em casa, interaja com a Cama para dormir/salvar, com o Armário para trocar de roupa e com a Geladeira!'
+                  : 'At home, interact with the Bed to sleep/save, the Wardrobe to change outfits, and the Fridge!'}
               </p>
             </div>
-            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3">
-              <div className="font-bold text-[#3e2226] mb-1">
-                🎒 {isPt ? 'Mochila & Atalhos (I / 1-3)' : 'Bag & Hotbar (I / 1-3)'}
-              </div>
-              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-2.5">
+              <div className="font-bold text-[#3e2226]">🐮 {isPt ? 'Animais, Árvores, Lago & PCs' : 'Animals, Trees, Lake & PCs'}</div>
+              <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                 {isPt
-                  ? 'Abra sua Mochila para equipar ferramentas, comer alimentos e ver seus presentes.'
-                  : 'Open your Bag to equip tools, eat food, and check your gifts.'}
+                  ? 'Vacas (ordenha), galinhas/ninhos (minigame dos ovos), pets (carinho), lago (pesca), árvores (machado) e PCs (programar)!'
+                  : 'Cows (milk), hens/nests (egg minigame), pets (petting), lake (fishing), trees (axe), and PCs (coding)!'}
               </p>
             </div>
           </div>
@@ -178,16 +252,16 @@ export function TutorialOverlay({ lang, onDismiss }: TutorialOverlayProps) {
               <div className="font-bold text-[#3e2226]">📬 {isPt ? 'Correios (Jairo)' : 'Post Office (Jairo)'}</div>
               <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                 {isPt
-                  ? 'Pegue cartas nos Correios e entregue na ordem para os moradores (inclusive direto pelo balcão dos lojistas!).'
-                  : 'Pick up letters at the Post Office and deliver them in order to residents (including right at shop counters!).'}
+                  ? 'Pegue cartas nos Correios e entregue na ordem certa para os moradores (inclusive pelo balcão das lojas!).'
+                  : 'Pick up letters at the Post Office and deliver them in order to residents (including at shop counters!).'}
               </p>
             </div>
             <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5">
-              <div className="font-bold text-[#3e2226]">🐮🐔 {isPt ? 'Fazenda & Minigames' : 'Farm & Minigames'}</div>
+              <div className="font-bold text-[#3e2226]">🐮🐔 {isPt ? 'Fazenda & Mercado' : 'Farm & Market'}</div>
               <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
                 {isPt
-                  ? 'Ordenhe vacas no estábulo, pegue ovos no minigame do galinheiro e venda tudo no Mercado da Marta!'
-                  : 'Milk cows in the barn, catch eggs in the coop minigame, and sell produce at Marta’s Market!'}
+                  ? 'Ordenhe vacas, colha 6 ovos no minigame da cascata e venda tudo no Mercado da Marta!'
+                  : 'Milk cows, catch 6 eggs in the wooden cascade minigame, and sell produce at Marta’s Market!'}
               </p>
             </div>
             <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5">
@@ -202,68 +276,30 @@ export function TutorialOverlay({ lang, onDismiss }: TutorialOverlayProps) {
         )}
 
         {step === 3 && (
-          <div className="flex flex-col gap-2.5 text-xs">
-            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-3 flex items-start gap-2.5">
-              <Zap className="w-5 h-5 text-[#ab6527] shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-[#3e2226]">
-                  {isPt ? 'Cuide da sua Energia!' : 'Watch Your Energy!'}
-                </div>
-                <p className="font-pixel-body text-sm text-[#6b3e2e] mt-0.5">
-                  {isPt
-                    ? 'Trabalhar, entregar cartas e explorar consome energia. Compre comidas no Mercado e coma pela Mochila, ou vá dormir em casa para recuperar!'
-                    : 'Working, delivering mail, and exploring use energy. Buy snacks at the Market and eat them from your Bag, or sleep at home to recover!'}
-                </p>
-              </div>
+          <div className="flex flex-col gap-2 text-xs">
+            <div className="bg-[#cf9359]/20 border-2 border-[#6b3e2e] p-2.5 flex items-start gap-2">
+              <Zap className="w-4 h-4 text-[#ab6527] shrink-0 mt-0.5" />
+              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+                {isPt
+                  ? 'Energia & Horários: Compre comidas no Mercado e coma pela Mochila para recuperar energia. Lojas fecham entre 18h e 19h, e casas às 20h. Durma na cama para passar o dia!'
+                  : 'Energy & Schedules: Buy snacks at the Market and eat from your Bag to restore energy. Shops close 6–7 PM, houses at 8 PM. Sleep in bed to advance the day!'}
+              </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5">
-                <div className="font-bold text-[#3e2226]">🕒 {isPt ? 'Horários das Lojas' : 'Shop Schedules'}</div>
-                <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
-                  {isPt
-                    ? 'Lojas fecham à noite (18h–19h) e casas após as 20h. Se passar das 02:00 da madrugada, você desmaia e acorda no dia seguinte!'
-                    : 'Shops close in the evening (6–7 PM) and houses after 8 PM. Staying past 2:00 AM makes you pass out until morning!'}
-                </p>
-              </div>
-              <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5">
-                <div className="font-bold text-[#3e2226]">🛏️ {isPt ? 'Dormir & Salvar' : 'Sleep & Save'}</div>
-                <p className="font-pixel-body text-sm text-[#6b3e2e] mt-1">
-                  {isPt
-                    ? 'Interaja com a cama no seu apartamento para dormir. Cada novo dia renova vacas, ovos, conversas e o clima!'
-                    : 'Interact with your apartment bed to sleep. Each new day refreshes cows, eggs, daily chats, and weather!'}
-                </p>
-              </div>
+            <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5 flex items-start gap-2">
+              <Heart className="w-4 h-4 text-[#7a333d] shrink-0 mt-0.5" />
+              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+                {isPt
+                  ? 'Amizades & Presentes: Converse todo dia e dê presentes comprados no Mercado. (Moradores casados ou namorando não aceitam flerte.)'
+                  : 'Friendships & Gifts: Chat daily and give Market gifts. (Married or taken residents won’t flirt.)'}
+              </p>
             </div>
-          </div>
-        )}
-
-        {step === 4 && (
-          <div className="flex flex-col gap-2.5 text-xs">
-            <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-3 flex items-start gap-2.5">
-              <Heart className="w-5 h-5 text-[#7a333d] shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-[#3e2226]">
-                  {isPt ? 'Amizades & Presentes' : 'Friendships & Gifts'}
-                </div>
-                <p className="font-pixel-body text-sm text-[#6b3e2e] mt-0.5">
-                  {isPt
-                    ? 'Converse com os moradores e dê presentes comprados no Mercado para ganhar amizade e reputação! (Moradores casados ou namorando não aceitam flerte.)'
-                    : 'Chat with residents and give gifts from the Market to build friendship and reputation! (Married or taken residents won’t flirt.)'}
-                </p>
-              </div>
-            </div>
-            <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-3 flex items-start gap-2.5">
-              <Shirt className="w-5 h-5 text-[#2b4570] shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-[#3e2226]">
-                  {isPt ? 'Provador da Alfaiataria & Armários' : 'Tailor Fitting Room & Wardrobes'}
-                </div>
-                <p className="font-pixel-body text-sm text-[#6b3e2e] mt-0.5">
-                  {isPt
-                    ? 'Na Loja de Costura da Gina, use o Provador para testar chapéus, óculos e casacos no seu personagem antes de comprar! Depois troque de roupa nos armários das casas.'
-                    : 'At Gina’s Tailor Shop, use the Fitting Room to preview hats, glasses, and coats before buying! Change outfits anytime at wardrobes inside houses.'}
-                </p>
-              </div>
+            <div className="bg-[#f5eedc] border-2 border-[#6b3e2e] p-2.5 flex items-start gap-2">
+              <Shirt className="w-4 h-4 text-[#2b4570] shrink-0 mt-0.5" />
+              <p className="font-pixel-body text-sm text-[#6b3e2e]">
+                {isPt
+                  ? 'Provador da Alfaiataria: Na Loja de Costura da Gina, experimente roupas no Provador antes de comprar e troque de visual nos armários!'
+                  : 'Tailor Fitting Room: At Gina’s Tailor Shop, try outfits on in the Fitting Room before buying and swap styles at wardrobes!'}
+              </p>
             </div>
           </div>
         )}
