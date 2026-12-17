@@ -285,11 +285,28 @@ export function App() {
   }, [showToast, screen]);
 
   useEffect(() => {
-    EventBus.emit(
-      GameEvents.SET_INPUT_FOCUSED,
-      screen !== 'playing' || isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isHelpOpen || isSuggestionOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
-    );
-  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
+    const anyModalOpen =
+      screen !== 'playing' ||
+      isShopOpen ||
+      isAvatarOpen ||
+      isInventoryOpen ||
+      isMapOpen ||
+      isHelpOpen ||
+      isSuggestionOpen ||
+      isChapter1EndingOpen ||
+      isIntroCutsceneOpen ||
+      isFishingOpen ||
+      isCafeMenuOpen ||
+      isPauseOpen ||
+      isConsoleOpen ||
+      Boolean(dialogue) ||
+      Boolean(activeJob) ||
+      Boolean(farmMinigame);
+    EventBus.emit(GameEvents.SET_INPUT_FOCUSED, anyModalOpen);
+    if (!anyModalOpen && document.activeElement instanceof HTMLButtonElement) {
+      document.activeElement.blur();
+    }
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);

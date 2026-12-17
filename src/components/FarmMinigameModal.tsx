@@ -156,30 +156,42 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
   }, [eggStep, finished, mode, onComplete]);
 
   useEffect(() => {
+    if (eggStep === 'play' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, [eggStep]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         onClose();
         return;
       }
-      if (mode === 'milk' && (e.key === ' ' || e.key === 'Enter')) {
+      const isSpace = e.code === 'Space' || e.key === ' ';
+      if (mode === 'milk' && (isSpace || e.key === 'Enter')) {
         e.preventDefault();
+        e.stopPropagation();
         handleMilkSqueeze();
         return;
       }
       if (mode === 'egg') {
-        if (eggStep === 'confirm' && (e.key === 'Enter' || e.key === ' ')) {
+        if (eggStep === 'confirm' && (e.key === 'Enter' || isSpace)) {
           e.preventDefault();
+          e.stopPropagation();
           setEggStep('play');
           return;
         }
-        if (eggStep === 'play' && e.key === ' ') {
+        if (eggStep === 'play' && isSpace) {
           e.preventDefault();
+          e.stopPropagation();
           handleCatchEggAttempt();
         }
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [eggStep, handleCatchEggAttempt, handleMilkSqueeze, mode, onClose]);
 
   useEffect(() => {
@@ -604,7 +616,10 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setEggStep('play')}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setEggStep('play');
+                }}
                 className="pixel-btn px-5 py-2 text-xs font-bold cursor-pointer bg-[#92c956]"
               >
                 {isPt ? 'Sim' : 'Yes'}

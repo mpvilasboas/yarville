@@ -687,7 +687,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
         this.input.keyboard!.on('keydown', (e: KeyboardEvent) => {
           if (isInputFocused) return;
-          if (e.code === 'Space') {
+          if (e.code === 'Space' || e.key === ' ') {
+            if (document.activeElement instanceof HTMLButtonElement) {
+              document.activeElement.blur();
+            }
             e.preventDefault();
             this.handleSpaceInteract();
           }
