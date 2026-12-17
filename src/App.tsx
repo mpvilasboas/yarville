@@ -79,6 +79,7 @@ export function App() {
   const [introDoorOpened, setIntroDoorOpened] = useState(false);
   const [introTutorialSeen, setIntroTutorialSeen] = useState(false);
   const [waitingIntroExit, setWaitingIntroExit] = useState(false);
+  const [welcomeIntroPhase, setWelcomeIntroPhase] = useState<'none' | 'in' | 'fadeout'>('none');
   const [codeTypingProgress, setCodeTypingProgress] = useState<{ dayIndex: number; typedCount: number }>({
     dayIndex: 0,
     typedCount: 0,
@@ -304,6 +305,7 @@ export function App() {
       Boolean(dialogue) ||
       Boolean(activeJob) ||
       Boolean(farmMinigame) ||
+      welcomeIntroPhase !== 'none' ||
       Boolean(
         saveState &&
           !saveState.tutorialDismissed &&
@@ -314,7 +316,7 @@ export function App() {
     if (!anyModalOpen && document.activeElement instanceof HTMLButtonElement) {
       document.activeElement.blur();
     }
-  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame, saveState, introTutorialSeen, introDoorOpened, waitingIntroExit]);
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame, welcomeIntroPhase, saveState, introTutorialSeen, introDoorOpened, waitingIntroExit]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);
@@ -1848,19 +1850,20 @@ export function App() {
             setHasSave(true);
             setIntroDoorOpened(false);
             setGameSessionId((id) => id + 1);
-            setLoadingMessage(
-              lang === 'pt-BR' ? 'Entrando no seu novo apartamento...' : 'Entering your new apartment...'
-            );
-            setScreen('loading');
+            setWelcomeIntroPhase('in');
+            setScreen('playing');
             window.setTimeout(() => {
-              setScreen('playing');
+              setWelcomeIntroPhase('fadeout');
               audioService.playKnockSound();
+            }, 2200);
+            window.setTimeout(() => {
+              setWelcomeIntroPhase('none');
               showToast(
                 lang === 'pt-BR'
                   ? 'Toc-toc-toc! Tem alguém batendo na porta do seu apartamento!'
                   : 'Knock-knock! Someone is knocking on your apartment door!'
               );
-            }, 700);
+            }, 3200);
           }}
           onClose={() => setScreen('home')}
         />
@@ -1989,7 +1992,24 @@ export function App() {
         />
       )}
 
-      {!saveState.tutorialDismissed &&
+      {welcomeIntroPhase !== 'none' && (
+        <div
+          className={`fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black px-6 text-center transition-opacity duration-1000 ${
+            welcomeIntroPhase === 'fadeout' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <h1 className="font-pixel-title text-xl sm:text-3xl md:text-4xl text-[#f5eedc] tracking-wider drop-shadow-[0_3px_0_#3e2226]">
+            {lang === 'pt-BR' ? 'Bem-vindo a Yarville' : 'Welcome to Yarville'}
+          </h1>
+          <div className="w-28 h-1 bg-[#cf9359] my-4" />
+          <p className="font-pixel-body text-base sm:text-lg text-[#fae078]/90">
+            {lang === 'pt-BR' ? 'Conheça, explore e conquiste!' : 'Meet, explore and conquer!'}
+          </p>
+        </div>
+      )}
+
+      {welcomeIntroPhase === 'none' &&
+        !saveState.tutorialDismissed &&
         !saveState.introCompleted &&
         !introTutorialSeen &&
         !introDoorOpened &&
