@@ -1840,6 +1840,7 @@ export function App() {
             };
             await storageService.saveState(initialized);
             setSaveState(initialized);
+            setIntroDoorOpened(false);
             setIntroTutorialSeen(false);
             setWaitingIntroExit(false);
             setHotbarSlots([null, null, null]);
@@ -2639,6 +2640,7 @@ export function App() {
                 ? {
                     ...prev,
                     introCompleted: true,
+                    tutorialDismissed: false,
                     acceptedQuests: prev.acceptedQuests?.includes('ch1_townhall')
                       ? prev.acceptedQuests
                       : ['ch1_townhall', ...(prev.acceptedQuests ?? [])],
@@ -2648,15 +2650,15 @@ export function App() {
             EventBus.emit(GameEvents.PLAY_INTRO_EXIT);
             setWaitingIntroExit(true);
             window.setTimeout(() => {
-              setWaitingIntroExit(false);
-            }, 2200);
-            window.setTimeout(() => {
               setChapterBanner(
                 lang === 'pt-BR'
-                  ? 'Capítulo 1: Yarville Capítulo 1'
-                  : 'Chapter 1: Yarville Chapter 1'
+                  ? 'Capítulo 1: Conhecer antes de conquistar'
+                  : 'Chapter 1: Know Before You Conquer'
               );
-              window.setTimeout(() => setChapterBanner(null), 2600);
+              window.setTimeout(() => {
+                setChapterBanner(null);
+                setWaitingIntroExit(false);
+              }, 2400);
             }, 900);
           }}
         />

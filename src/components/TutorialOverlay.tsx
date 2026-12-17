@@ -127,7 +127,10 @@ export function TutorialOverlay({ lang, phase, onDismiss }: TutorialOverlayProps
   }, [phase, step]);
 
   useEffect(() => {
+    const openedAt = performance.now();
     const onKey = (e: KeyboardEvent) => {
+      // Ignore stray key presses right as the tutorial opens
+      if (performance.now() - openedAt < 380) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onDismiss();
@@ -259,7 +262,7 @@ export function TutorialOverlay({ lang, phase, onDismiss }: TutorialOverlayProps
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#1e2136]/60">
+    <div className="fixed inset-0 z-[60] bg-[#1e2136]/60">
       {/* Glowing pixel highlight box around the target HUD element */}
       {rect && (
         <div
