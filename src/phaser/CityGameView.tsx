@@ -398,6 +398,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       private cafeTableSprites: Phaser.GameObjects.Image[] = [];
       private cleanedCafeTables = new Set<number>();
       private coopNestSprites: Phaser.GameObjects.Image[] = [];
+      private introDoorGuide: Phaser.GameObjects.GameObject[] = [];
 
       private playerX = 4.5;
       private playerY = 5.0;
@@ -1231,6 +1232,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.coffeeGateSprites = [];
         this.cafeTableSprites = [];
         this.coopNestSprites = [];
+        this.introDoorGuide = [];
 
         if (loc === 'room') {
           this.mapCols = APT_COLS;
@@ -1245,9 +1247,71 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.drawInteriorRoom(this.mapCols, this.mapRows, floorKey, wallDef?.primaryColor || '#cfc5cd');
 
           const doorX = Math.floor(this.mapCols / 2);
-          const mat = this.add.rectangle(doorX * TILE, (this.mapRows - 1) * TILE + 6, TILE, 10, 0xab6527).setOrigin(0, 0);
+          const mat = this.add
+            .rectangle(doorX * TILE, (this.mapRows - 1) * TILE + 6, TILE, 10, 0xab6527)
+            .setStrokeStyle(1, 0x3e2226)
+            .setOrigin(0, 0);
           this.worldLayer.add(mat);
           this.doorTriggers.push({ x: doorX + 0.5, y: this.mapRows - 0.45, radius: 0.78, target: 'town' });
+
+          // Pixel-art bouncing pointer & sign pointing directly at the door until opened
+          if (!introCompleted && !introGuestsSpawned) {
+            const cx = (doorX + 0.5) * TILE;
+            const cy = (this.mapRows - 1) * TILE + 11;
+
+            const glowRing = this.add
+              .rectangle(cx, cy, TILE + 8, 14, 0xfae078, 0.45)
+              .setStrokeStyle(1, 0xfae078, 0.9)
+              .setDepth(6500);
+            this.tweens.add({
+              targets: glowRing,
+              alpha: { from: 0.35, to: 0.85 },
+              duration: 600,
+              yoyo: true,
+              repeat: -1,
+            });
+
+            const arrow = this.add.graphics().setDepth(6501);
+            // Crisp pixel-art downward arrow (dark #3e2226 outline + #fae078 gold fill)
+            arrow.fillStyle(0x3e2226, 1);
+            arrow.fillRect(cx - 3, cy - 22, 6, 8);
+            arrow.fillRect(cx - 7, cy - 15, 14, 3);
+            arrow.fillRect(cx - 5, cy - 12, 10, 3);
+            arrow.fillRect(cx - 3, cy - 9, 6, 3);
+            arrow.fillRect(cx - 1, cy - 6, 2, 2);
+
+            arrow.fillStyle(0xfae078, 1);
+            arrow.fillRect(cx - 2, cy - 21, 4, 8);
+            arrow.fillRect(cx - 5, cy - 14, 10, 2);
+            arrow.fillRect(cx - 3, cy - 12, 6, 2);
+            arrow.fillRect(cx - 1, cy - 10, 2, 3);
+
+            const signBg = this.add
+              .rectangle(cx, cy - 30, 42, 13, 0xf5eedc)
+              .setStrokeStyle(1, 0x3e2226)
+              .setDepth(6501);
+            const signTxt = this.add
+              .text(cx, cy - 30, currentLang === 'pt-BR' ? 'PORTA' : 'DOOR', {
+                fontFamily: 'Silkscreen, monospace',
+                fontSize: '8px',
+                color: '#3e2226',
+              })
+              .setOrigin(0.5, 0.5)
+              .setResolution(2)
+              .setDepth(6502);
+
+            this.tweens.add({
+              targets: [arrow, signBg, signTxt],
+              y: '-=4',
+              duration: 520,
+              ease: 'Sine.easeInOut',
+              yoyo: true,
+              repeat: -1,
+            });
+
+            this.entityLayer.add([glowRing, arrow, signBg, signTxt]);
+            this.introDoorGuide.push(glowRing, arrow, signBg, signTxt);
+          }
 
           // Bed (vertical, headboard at top)
           const bed = this.add.image(1 * TILE, 0.3 * TILE, 'furn_bed').setOrigin(0, 0).setDepth(2 * TILE);
@@ -3906,6 +3970,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 if (!introGuestsSpawned) {
                   introGuestsSpawned = true;
                   introGuestsEntering = true;
+                  for (const gObj of this.introDoorGuide) gObj.destroy();
+                  this.introDoorGuide = [];
                   EventBus.emit(GameEvents.INTRO_DOOR_OPENED);
                   this.input?.keyboard?.resetKeys();
                   this.playerX = 10.5;
