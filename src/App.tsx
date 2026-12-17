@@ -82,7 +82,7 @@ export function App() {
     typedCount: 0,
   });
   const [isFishingOpen, setIsFishingOpen] = useState(false);
-  const [farmMinigame, setFarmMinigame] = useState<'milk' | 'egg' | null>(null);
+  const [farmMinigame, setFarmMinigame] = useState<{ mode: 'milk' | 'egg'; nestIdx?: number } | null>(null);
   const [isCafeMenuOpen, setIsCafeMenuOpen] = useState(false);
   const [cafeTablesCleaned, setCafeTablesCleaned] = useState(0);
   const [openLoreBookIndex, setOpenLoreBookIndex] = useState<number | null>(null);
@@ -852,11 +852,11 @@ export function App() {
         return { ...prev, woodCount: nextWood };
       });
     };
-    const onCollectEgg = () => {
-      setFarmMinigame('egg');
+    const onCollectEgg = (payload?: { nestIdx?: number }) => {
+      setFarmMinigame({ mode: 'egg', nestIdx: payload?.nestIdx });
     };
     const onMilkCow = () => {
-      setFarmMinigame('milk');
+      setFarmMinigame({ mode: 'milk' });
     };
     const onOpenConstructionShop = () => {
       removeItemFromHotbar('wood');
@@ -2751,11 +2751,14 @@ export function App() {
       {farmMinigame && (
         <FarmMinigameModal
           lang={lang}
-          mode={farmMinigame}
+          mode={farmMinigame.mode}
           onComplete={() => {
-            const mode = farmMinigame;
+            const current = farmMinigame;
             setFarmMinigame(null);
-            if (mode === 'egg') {
+            if (current.mode === 'egg') {
+              if (typeof current.nestIdx === 'number') {
+                EventBus.emit(GameEvents.EGG_HARVESTED, { nestIdx: current.nestIdx });
+              }
               ensureItemInHotbar('egg');
               audioService.playCoinSound();
               setSaveState((prev) => {

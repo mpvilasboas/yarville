@@ -397,6 +397,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       private coffeeGateSprites: Phaser.GameObjects.Image[] = [];
       private cafeTableSprites: Phaser.GameObjects.Image[] = [];
       private cleanedCafeTables = new Set<number>();
+      private coopNestSprites: Phaser.GameObjects.Image[] = [];
 
       private playerX = 4.5;
       private playerY = 5.0;
@@ -1192,6 +1193,11 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         }
       }
 
+      public markNestCollected(nestIdx: number) {
+        eggsCollectedNests.add(nestIdx);
+        this.coopNestSprites[nestIdx]?.setTexture('nest_empty');
+      }
+
       public loadLocation(loc: GameLocation, spawnFrom?: GameLocation) {
         currentLocation = loc;
         doorCooldown = 0.85;
@@ -1219,6 +1225,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.choppableTrees = [];
         this.coffeeGateSprites = [];
         this.cafeTableSprites = [];
+        this.coopNestSprites = [];
 
         if (loc === 'room') {
           this.mapCols = APT_COLS;
@@ -3100,6 +3107,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               .setDepth(2.3 * TILE)
               .setInteractive({ useHandCursor: true });
             this.entityLayer.add(nestSpr);
+            this.coopNestSprites[idx] = nestSpr;
             this.solidBoxes.push({ minX: nx, maxX: nx + 1.0, minY: 1.3, maxY: 2.3 });
 
             const collect = () => {
@@ -3112,9 +3120,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 );
                 return;
               }
-              eggsCollectedNests.add(idx);
-              nestSpr.setTexture('nest_empty');
-              EventBus.emit(GameEvents.COLLECT_EGG);
+              EventBus.emit(GameEvents.COLLECT_EGG, { nestIdx: idx });
             };
             nestSpr.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
               if (isInputFocused) return;
@@ -4721,9 +4727,15 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
     const onVirtualInteract = () => {
       scene.triggerInteract();
     };
+    const onEggHarvested = (payload?: { nestIdx?: number }) => {
+      if (typeof payload?.nestIdx === 'number') {
+        scene.markNestCollected(payload.nestIdx);
+      }
+    };
 
     EventBus.on(GameEvents.VIRTUAL_MOVE, onVirtualMove);
     EventBus.on(GameEvents.VIRTUAL_INTERACT, onVirtualInteract);
+    EventBus.on(GameEvents.EGG_HARVESTED, onEggHarvested);
     EventBus.on(GameEvents.PLAY_INTRO_EXIT, onPlayIntroExit);
     EventBus.on(GameEvents.SELECT_HOTBAR_ITEM, onSelectHotbarItem);
     EventBus.on(GameEvents.UPDATE_AVATAR, onUpdateAvatar);
@@ -4738,6 +4750,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
     return () => {
       EventBus.off(GameEvents.VIRTUAL_MOVE, onVirtualMove);
       EventBus.off(GameEvents.VIRTUAL_INTERACT, onVirtualInteract);
+      EventBus.off(GameEvents.EGG_HARVESTED, onEggHarvested);
       EventBus.off(GameEvents.PLAY_INTRO_EXIT, onPlayIntroExit);
       EventBus.off(GameEvents.SELECT_HOTBAR_ITEM, onSelectHotbarItem);
       EventBus.off(GameEvents.UPDATE_AVATAR, onUpdateAvatar);

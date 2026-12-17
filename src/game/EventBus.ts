@@ -89,6 +89,7 @@ export const GameEvents = {
   HARVEST_RURAL_COFFEE: 'harvest-rural-coffee',
   CHOP_TREE: 'chop-tree',
   COLLECT_EGG: 'collect-egg',
+  EGG_HARVESTED: 'egg-harvested',
   MILK_COW: 'milk-cow',
   OPEN_TAILOR_SHOP: 'open-tailor-shop',
   OPEN_CONSTRUCTION_SHOP: 'open-construction-shop',
