@@ -239,12 +239,21 @@ export function App() {
   }, [screen, saveState?.currentChapter, saveState?.chapterTasksDone, lang, showToast]);
 
   useEffect(() => {
-    if (screen !== 'playing' || !saveState || saveState.introCompleted || introDoorOpened) return;
-    const timer = window.setInterval(() => {
-      audioService.playKnockSound();
-    }, 3200);
-    return () => window.clearInterval(timer);
-  }, [screen, saveState?.introCompleted, introDoorOpened]);
+    if (
+      screen !== 'playing' ||
+      !saveState ||
+      saveState.introCompleted ||
+      introDoorOpened ||
+      welcomeIntroPhase === 'in'
+    ) {
+      audioService.stopKnockLoop();
+      return;
+    }
+    audioService.startKnockLoop(1500);
+    return () => {
+      audioService.stopKnockLoop();
+    };
+  }, [screen, saveState?.introCompleted, introDoorOpened, welcomeIntroPhase]);
 
   // 6:00 AM (360) to 2:00 AM (1560) Clock in 10-min increments + Pass-out at 2:00 AM
   useEffect(() => {
@@ -1854,7 +1863,6 @@ export function App() {
             setScreen('playing');
             window.setTimeout(() => {
               setWelcomeIntroPhase('fadeout');
-              audioService.playKnockSound();
             }, 2200);
             window.setTimeout(() => {
               setWelcomeIntroPhase('none');

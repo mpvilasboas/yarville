@@ -10,6 +10,9 @@ class AmbientAudioService {
 
   private birdTimer: number | null = null;
   private musicTimer: number | null = null;
+  private knockAudio: HTMLAudioElement | null = null;
+  private knockLoopTimer: number | null = null;
+  private knockLoopActive = false;
   private currentLocation: GameLocation = 'room';
   private currentWeather: Weather = 'Ensolarado';
   private hasFireplace = false;
@@ -264,6 +267,9 @@ class AmbientAudioService {
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.45, this.ctx.currentTime, 0.1);
     }
+    if (muted && this.knockAudio) {
+      this.knockAudio.pause();
+    }
   }
 
   isMuted(): boolean {
@@ -323,39 +329,70 @@ class AmbientAudioService {
     playNote(523.25, 0.28, 0.55); // C5
   }
 
-  /** Warm wooden door knock ("toc, toc, toc") */
+  /** Real recorded wooden door knock (/audio/door_knock.mp3) */
+  private getKnockAudio(): HTMLAudioElement | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.knockAudio) {
+      this.knockAudio = new Audio('/audio/door_knock.mp3');
+      this.knockAudio.preload = 'auto';
+      this.knockAudio.volume = 0.85;
+    }
+    return this.knockAudio;
+  }
+
   playKnockSound() {
     if (this.muted) return;
-    this.unlock();
-    if (!this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
+    const audio = this.getKnockAudio();
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
 
-    const knockOnce = (offset: number) => {
-      if (!this.ctx || !this.masterGain) return;
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(190, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(72, now + offset + 0.065);
+  /** Plays the door knock, waits a short pause after it ends, and repeats until stopped */
+  startKnockLoop(pauseMs = 1500) {
+    if (this.knockLoopActive) return;
+    this.knockLoopActive = true;
+    const audio = this.getKnockAudio();
+    if (!audio) return;
 
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(520, now + offset);
-
-      gain.gain.setValueAtTime(0.001, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.35, now + offset + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.085);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.095);
+    const scheduleNext = () => {
+      if (!this.knockLoopActive) return;
+      if (this.knockLoopTimer !== null) {
+        window.clearTimeout(this.knockLoopTimer);
+      }
+      this.knockLoopTimer = window.setTimeout(() => {
+        if (!this.knockLoopActive) return;
+        playOnce();
+      }, pauseMs);
     };
 
-    knockOnce(0);
-    knockOnce(0.18);
-    knockOnce(0.36);
+    const playOnce = () => {
+      if (!this.knockLoopActive) return;
+      if (this.muted) {
+        scheduleNext();
+        return;
+      }
+      audio.onended = scheduleNext;
+      audio.currentTime = 0;
+      audio.play().catch(() => {
+        scheduleNext();
+      });
+    };
+
+    playOnce();
+  }
+
+  stopKnockLoop() {
+    this.knockLoopActive = false;
+    if (this.knockLoopTimer !== null) {
+      window.clearTimeout(this.knockLoopTimer);
+      this.knockLoopTimer = null;
+    }
+    if (this.knockAudio) {
+      this.knockAudio.onended = null;
+      this.knockAudio.pause();
+      this.knockAudio.currentTime = 0;
+    }
   }
 
   /** Natural warm chicken cluck ("cóc-cóc-cóóó") */
