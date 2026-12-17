@@ -110,6 +110,7 @@ export function QuestHud({
     >
       {isMobile && !expanded ? (
         <button
+          data-tutorial-target="civic"
           type="button"
           onClick={() => setExpanded(true)}
           className="pixel-btn w-10 h-10 flex items-center justify-center relative cursor-pointer"
@@ -124,7 +125,10 @@ export function QuestHud({
           )}
         </button>
       ) : (
-        <div className={`pixel-panel overflow-hidden ${isMobile ? 'w-64' : 'w-76'}`}>
+        <div
+          data-tutorial-target="civic"
+          className={`pixel-panel overflow-hidden ${isMobile ? 'w-64' : 'w-76'}`}
+        >
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
