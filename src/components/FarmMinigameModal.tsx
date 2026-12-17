@@ -113,7 +113,7 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
     const g = gameRef.current;
     if (g.status !== 'rolling') return;
 
-    if (g.onFinalRail && Math.abs(g.eggX - GREEN_DOT_X) <= 28) {
+    if (g.onFinalRail && Math.abs(g.eggX - GREEN_DOT_X) <= 38) {
       audioService.playEggSound();
       const nextCaught = g.caughtCount + 1;
       g.caughtCount = nextCaught;
@@ -226,67 +226,88 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
     let last = performance.now();
 
     const computeEggPos = (t: number, startX: number) => {
-      // 0..0.28: fall from chicken nest to plank 1
-      if (t < 0.28) {
-        const u = t / 0.28;
+      // 0..0.32: fall from chicken nest to plank 1
+      if (t < 0.32) {
+        const u = t / 0.32;
         const x = startX + (96 - startX) * u;
         const y = 62 + u * u * 38;
         return { x, y, onFinal: false, plankIdx: -1, dir: 1 };
       }
-      const pTime = t - 0.28;
-      const plankDur = 0.54;
+      const pTime = t - 0.32;
+      const plankDur = 0.62;
       const plankIdx = Math.floor(pTime / plankDur);
       if (plankIdx < planks.length) {
         const u = (pTime % plankDur) / plankDur;
         const [x1, y1, x2, y2] = planks[plankIdx];
-        // Slight bounce when landing at start of each plank
         const bounce = u < 0.2 ? Math.sin((u / 0.2) * Math.PI) * 5 : 0;
         const x = x1 + (x2 - x1) * u;
         const y = y1 + (y2 - y1) * u - 9 - bounce;
         return { x, y, onFinal: false, plankIdx, dir: x2 >= x1 ? 1 : -1 };
       }
       const rTime = pTime - planks.length * plankDur;
-      const u = Math.min(1.06, rTime / 0.92);
-      const bounce = u < 0.16 ? Math.sin((u / 0.16) * Math.PI) * 4 : 0;
+      // Friendly, readable speed along the final catch rail (1.38s)
+      const u = Math.min(1.06, rTime / 1.38);
+      const bounce = u < 0.14 ? Math.sin((u / 0.14) * Math.PI) * 4 : 0;
       const x = 128 + (RAIL_X2 - 128) * u;
       return { x, y: RAIL_Y - 9 - bounce, onFinal: true, plankIdx: 4, dir: 1 };
     };
 
     const drawWoodPlank = (x1: number, y1: number, x2: number, y2: number) => {
-      // Support peg shadows
-      ctx.fillStyle = '#3e2226';
-      ctx.fillRect(x1 - 4, y1 - 2, 8, 12);
-      ctx.fillRect(x2 - 4, y2 - 2, 8, 12);
+      // Vertical support brackets anchored to the barn posts
+      ctx.fillStyle = '#4a281d';
+      ctx.fillRect(x1 - 5, y1, 10, 26);
+      ctx.fillRect(x2 - 5, y2, 10, 26);
+      ctx.fillStyle = '#6b3e2e';
+      ctx.fillRect(x1 - 3, y1 + 2, 6, 22);
+      ctx.fillRect(x2 - 3, y2 + 2, 6, 22);
 
-      // Outer dark wood outline
+      // Lower shadow lip of the wooden track
       ctx.strokeStyle = '#3e2226';
-      ctx.lineWidth = 16;
+      ctx.lineWidth = 20;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.moveTo(x1, y1 + 3);
+      ctx.lineTo(x2, y2 + 3);
       ctx.stroke();
 
       // Main warm plank body
-      ctx.strokeStyle = '#a46434';
-      ctx.lineWidth = 11;
+      ctx.strokeStyle = '#9a582b';
+      ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
 
-      // Top highlight strip
-      ctx.strokeStyle = '#d1925a';
-      ctx.lineWidth = 3;
+      // Back guard rail lip so it looks like a real U-channel track
+      ctx.strokeStyle = '#cf9359';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(x1, y1 - 3);
-      ctx.lineTo(x2, y2 - 3);
+      ctx.moveTo(x1, y1 - 4);
+      ctx.lineTo(x2, y2 - 4);
       ctx.stroke();
 
-      // Iron nail rivets
+      // Wood grain dashes along the plank
+      ctx.strokeStyle = '#753f1e';
+      ctx.lineWidth = 1.5;
+      for (const frac of [0.22, 0.5, 0.78]) {
+        const gx = x1 + (x2 - x1) * frac;
+        const gy = y1 + (y2 - y1) * frac;
+        ctx.beginPath();
+        ctx.moveTo(gx - 10, gy + 1);
+        ctx.lineTo(gx + 10, gy + 1);
+        ctx.stroke();
+      }
+
+      // Golden straw cushion tuft at the drop-in side
+      ctx.fillStyle = '#e8c766';
+      ctx.fillRect(x1 - 10, y1 - 8, 16, 4);
+      ctx.fillStyle = '#d4a843';
+      ctx.fillRect(x1 - 8, y1 - 6, 12, 3);
+
+      // Metal corner bolts
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x1 - 1, y1 - 1, 3, 3);
-      ctx.fillRect(x2 - 1, y2 - 1, 3, 3);
+      ctx.fillRect(x1 - 2, y1 - 1, 4, 4);
+      ctx.fillRect(x2 - 2, y2 - 1, 4, 4);
     };
 
     const tick = (now: number) => {
@@ -392,13 +413,25 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
         drawWoodPlank(x1, y1, x2, y2);
       }
 
-      // 4. Bottom Catch Rail & Woven Basket
+      // 4. Bottom Catch Rail with Wooden Ties & Woven Basket
+      // Wooden ties/supports under the rail
+      for (let tx = RAIL_X1 + 14; tx < RAIL_X2 - 10; tx += 34) {
+        ctx.fillStyle = '#3e2226';
+        ctx.fillRect(tx, RAIL_Y + 10, 10, 18);
+        ctx.fillStyle = '#6b3e2e';
+        ctx.fillRect(tx + 2, RAIL_Y + 11, 6, 15);
+      }
       ctx.fillStyle = '#3e2226';
-      ctx.fillRect(RAIL_X1, RAIL_Y - 2, RAIL_X2 - RAIL_X1, 16);
+      ctx.fillRect(RAIL_X1, RAIL_Y - 4, RAIL_X2 - RAIL_X1, 18);
       ctx.fillStyle = '#8c5339';
-      ctx.fillRect(RAIL_X1 + 2, RAIL_Y, RAIL_X2 - RAIL_X1 - 4, 11);
+      ctx.fillRect(RAIL_X1 + 2, RAIL_Y - 2, RAIL_X2 - RAIL_X1 - 4, 13);
       ctx.fillStyle = '#cf9359';
-      ctx.fillRect(RAIL_X1 + 2, RAIL_Y, RAIL_X2 - RAIL_X1 - 4, 3);
+      ctx.fillRect(RAIL_X1 + 2, RAIL_Y - 2, RAIL_X2 - RAIL_X1 - 4, 4);
+      // Metal track rivets
+      ctx.fillStyle = '#cbd5e1';
+      for (let rx = RAIL_X1 + 12; rx < RAIL_X2 - 10; rx += 46) {
+        ctx.fillRect(rx, RAIL_Y + 4, 3, 3);
+      }
 
       // Cozy woven egg basket at the right end of the rail
       const bx = RAIL_X2 + 18;
@@ -422,12 +455,15 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
         ctx.stroke();
       }
 
-      // 5. Glowing Green Target Dot (Pontinho Verde)
+      // 5. Glowing Green Target Zone & Dot (Pontinho Verde)
       const pulse = 1 + Math.sin(now * 0.008) * 0.14;
-      const inZone = g.status === 'rolling' && g.onFinalRail && Math.abs(g.eggX - GREEN_DOT_X) <= 28;
+      const inZone = g.status === 'rolling' && g.onFinalRail && Math.abs(g.eggX - GREEN_DOT_X) <= 38;
+      // Visible green sweet-spot pad on the rail
+      ctx.fillStyle = inZone ? 'rgba(74, 222, 128, 0.55)' : 'rgba(34, 197, 94, 0.28)';
+      ctx.fillRect(GREEN_DOT_X - 34, RAIL_Y - 3, 68, 15);
       ctx.fillStyle = inZone ? 'rgba(34, 197, 94, 0.5)' : 'rgba(34, 197, 94, 0.24)';
       ctx.beginPath();
-      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 22 * pulse, 0, Math.PI * 2);
+      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 24 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#14532d';
