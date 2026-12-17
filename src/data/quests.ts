@@ -9,7 +9,7 @@ export function getNpcLocationHint(npcId: NpcId, lang: 'en' | 'pt-BR'): string {
     case 'marina':
       return isPt ? 'Supermercado' : 'Supermarket';
     case 'clara':
-      return isPt ? 'Praça da Cidade' : 'Town Plaza';
+      return isPt ? 'Rua Principal' : 'Main Street';
     case 'lucas':
     case 'maya':
     case 'leo':

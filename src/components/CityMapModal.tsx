@@ -173,26 +173,32 @@ const MAP_LABELS: MapLabel[] = [
 
 const MAP_STAGE_W = 960;
 const MAP_STAGE_H = Math.round((MAP_STAGE_W * MAP_ROWS) / MAP_COLS);
+const HALF_STAGE_W = MAP_STAGE_W / 2;
 
 export const CityMapModal: React.FC<CityMapModalProps> = ({
   lang,
   season,
-  currentLocation = 'town',
   currentChapter,
   onClose,
 }) => {
   const isPt = lang === 'pt-BR';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [stageScale, setStageScale] = useState(1);
+  const [isMobileView, setIsMobileView] = useState(false);
+  const [mapSide, setMapSide] = useState<'west' | 'east'>('west');
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     const updateScale = () => {
       const vw = window.visualViewport?.width ?? window.innerWidth;
       const vh = window.visualViewport?.height ?? window.innerHeight;
+      const mobile = vw < 768 || vh < 520;
+      setIsMobileView(mobile);
       const isLandscapeMobile = vh < 520;
-      const availW = Math.max(220, Math.min(960, vw - 44));
-      const availH = Math.max(120, vh - (isLandscapeMobile ? 96 : 150));
-      setStageScale(Math.min(1, availW / MAP_STAGE_W, availH / MAP_STAGE_H));
+      const availW = Math.max(220, Math.min(960, vw - 40));
+      const availH = Math.max(140, vh - (isLandscapeMobile ? 128 : mobile ? 185 : 150));
+      const targetW = mobile ? HALF_STAGE_W : MAP_STAGE_W;
+      setStageScale(Math.min(1, availW / targetW, availH / MAP_STAGE_H));
     };
     updateScale();
     window.addEventListener('resize', updateScale);
@@ -202,7 +208,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       window.visualViewport?.removeEventListener('resize', updateScale);
     };
   }, []);
-  const activeLabel = MAP_LABELS.find((l) => l.locations?.includes(currentLocation));
   const seasonMeta = SEASON_META[season] ?? SEASON_META.Primavera;
 
   useEffect(() => {
@@ -569,13 +574,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                 </span>
               </div>
               <p className="hidden sm:block text-xs font-medium text-[#6e4e2e]">
-                {isPt
-                  ? `Capítulo ${currentChapter} • Localização: ${
-                      activeLabel ? activeLabel.labelPt : 'Ruas da Cidade'
-                    }`
-                  : `Chapter ${currentChapter} • Location: ${
-                      activeLabel ? activeLabel.labelEn : 'Town Streets'
-                    }`}
+                {isPt ? `Capítulo ${currentChapter}` : `Chapter ${currentChapter}`}
               </p>
             </div>
           </div>
@@ -588,21 +587,65 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           </button>
         </div>
 
-        {/* Proportionally Scaled Map Stage (fits cleanly inside both portrait and landscape) */}
-        <div className="mx-auto overflow-hidden rounded-lg border-2 border-[#6e4e2e] shadow-inner">
+        {/* Folded Map Controls on Mobile */}
+        {isMobileView && (
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setMapSide('west')}
+              className={`flex-1 rounded border-2 px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
+                mapSide === 'west'
+                  ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
+                  : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
+              }`}
+            >
+              ◀ {isPt ? 'Lado Esquerdo (1/2)' : 'Left Side (1/2)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapSide('east')}
+              className={`flex-1 rounded border-2 px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
+                mapSide === 'east'
+                  ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
+                  : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
+              }`}
+            >
+              {isPt ? 'Lado Direito (2/2)' : 'Right Side (2/2)'} ▶
+            </button>
+          </div>
+        )}
+
+        {/* Proportionally Scaled Map Stage (folded 2-half swipeable map on mobile, full map on desktop) */}
+        <div
+          className="mx-auto overflow-hidden rounded-lg border-2 border-[#6e4e2e] shadow-inner touch-pan-y"
+          onTouchStart={(e) => {
+            if (!isMobileView) return;
+            touchStartXRef.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (!isMobileView || touchStartXRef.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+            const dx = endX - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (dx < -35) setMapSide('east');
+            else if (dx > 35) setMapSide('west');
+          }}
+        >
           <div
             className="relative overflow-hidden"
             style={{
-              width: Math.round(MAP_STAGE_W * stageScale),
+              width: Math.round((isMobileView ? HALF_STAGE_W : MAP_STAGE_W) * stageScale),
               height: Math.round(MAP_STAGE_H * stageScale),
             }}
           >
             <div
-              className="relative origin-top-left"
+              className="relative origin-top-left transition-transform duration-300 ease-out"
               style={{
                 width: MAP_STAGE_W,
                 height: MAP_STAGE_H,
-                transform: `scale(${stageScale})`,
+                transform: `scale(${stageScale}) translateX(${
+                  isMobileView && mapSide === 'east' ? -HALF_STAGE_W : 0
+                }px)`,
               }}
             >
               <canvas
@@ -614,30 +657,22 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               />
 
               {/* Paper Fold Creases */}
-              <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-[#5a3d28]/15 shadow-[0_0_8px_rgba(90,61,40,0.2)]" />
+              <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-[#5a3d28]/20 shadow-[0_0_8px_rgba(90,61,40,0.25)]" />
               <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#5a3d28]/15 shadow-[0_0_8px_rgba(90,61,40,0.2)]" />
 
               {/* Place Name Labels */}
-              {MAP_LABELS.map((lbl) => {
-                const isCurrent = lbl.locations?.includes(currentLocation);
-                return (
-                  <div
-                    key={lbl.id}
-                    style={{
-                      left: `${(lbl.x / MAP_COLS) * 100}%`,
-                      top: `${(lbl.y / MAP_ROWS) * 100}%`,
-                    }}
-                    className={`font-sans pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1.5 py-[2px] text-[10px] font-bold leading-none shadow-sm ${
-                      isCurrent
-                        ? 'z-20 border-2 border-[#dc2626] bg-[#fef08a] text-[#7f1d1d] ring-2 ring-[#dc2626]/40'
-                        : 'z-10 border border-[#5a3d28]/80 bg-[#fbf3df]/92 text-[#2f1d0e]'
-                    }`}
-                  >
-                    {isCurrent && <span className="mr-1">📍</span>}
-                    {isPt ? lbl.labelPt : lbl.labelEn}
-                  </div>
-                );
-              })}
+              {MAP_LABELS.map((lbl) => (
+                <div
+                  key={lbl.id}
+                  style={{
+                    left: `${(lbl.x / MAP_COLS) * 100}%`,
+                    top: `${(lbl.y / MAP_ROWS) * 100}%`,
+                  }}
+                  className="font-sans pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border border-[#5a3d28]/80 bg-[#fbf3df]/92 px-1.5 py-[2px] text-[10px] font-bold leading-none text-[#2f1d0e] shadow-sm"
+                >
+                  {isPt ? lbl.labelPt : lbl.labelEn}
+                </div>
+              ))}
 
               {/* Compass Rose (bottom-right corner) */}
               <div className="font-sans pointer-events-none absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#5a3d28] bg-[#f4e7cb]/92 text-[10px] font-extrabold text-[#3d2614] shadow-md">
@@ -654,9 +689,13 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         {/* Footer */}
         <div className="mt-1.5 flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-[#5a3d28]">
           <span>
-            {isPt
-              ? '📍 mostra onde você está'
-              : '📍 shows your current location'}
+            {isMobileView
+              ? isPt
+                ? '⇄ Arraste o mapa para o lado para ver a outra metade'
+                : '⇄ Swipe the map sideways to see the other half'
+              : isPt
+              ? 'Mapa completo de Yarville'
+              : 'Full map of Yarville'}
           </span>
           <span className="hidden sm:inline">
             {isPt ? 'Pressione M ou Esc para fechar' : 'Press M or Esc to close'}

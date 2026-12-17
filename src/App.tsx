@@ -497,8 +497,8 @@ export function App() {
             relation: rel,
             romanceable: npc.romanceable,
             text: isPt
-              ? 'Oi! Antes de começar no Centro de Tecnologia, passe na casa do Prefeito Matt na fazenda (noroeste) para aceitar as missões!'
-              : 'Hey! Before starting at the Tech Center, visit Mayor Matt at his farmhouse (NW) to accept your missions first!',
+              ? 'Oi! Antes de começar no Centro de Tecnologia, passe na casa do Prefeito Matt na Fazenda do Prefeito para aceitar as missões!'
+              : "Hey! Before starting at the Tech Center, visit Mayor Matt at Mayor's Farm to accept your missions first!",
           };
         }
         const days = state.officeDaysWorked ?? 0;

@@ -42,9 +42,9 @@ const TOUR_STEPS: TourStep[] = [
     titlePt: '2. Lista Cívica (Missões)',
     titleEn: '2. Civic Checklist (Missions)',
     descPt:
-      'Aqui ficam todas as tarefas do capítulo! Seu primeiro objetivo é ir até a Fazenda do Prefeito Matt (noroeste) para liberar as missões.',
+      'Aqui ficam todas as tarefas do capítulo! Seu primeiro objetivo é ir até a Fazenda do Prefeito Matt para liberar as missões.',
     descEn:
-      'All chapter tasks appear here! Your first goal is to visit Mayor Matt’s Farm (northwest) to unlock the missions.',
+      'All chapter tasks appear here! Your first goal is to visit Mayor Matt’s Farm to unlock the missions.',
   },
   {
     target: 'hotbar',
@@ -69,9 +69,9 @@ const TOUR_STEPS: TourStep[] = [
     titlePt: '5. Mapa da Cidade (Tecla M)',
     titleEn: '5. City Map (Key M)',
     descPt:
-      'Aperte M ou clique aqui para abrir o Mapa completo de Yarville e localizar casas, lojas, fazendas e onde você está!',
+      'Aperte M ou clique aqui para abrir o Mapa completo de Yarville e localizar casas, lojas, fazendas e prédios da cidade!',
     descEn:
-      'Press M or click here to open the full Yarville Map and locate houses, shops, farms, and your current position!',
+      'Press M or click here to open the full Yarville Map and locate houses, shops, farms, and town buildings!',
   },
   {
     target: 'suggestion',
