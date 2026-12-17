@@ -78,7 +78,7 @@ export function App() {
   const [isIntroCutsceneOpen, setIsIntroCutsceneOpen] = useState(false);
   const [introDoorOpened, setIntroDoorOpened] = useState(false);
   const [introTutorialSeen, setIntroTutorialSeen] = useState(false);
-  const [postIntroTutorialReady, setPostIntroTutorialReady] = useState(false);
+  const [waitingIntroExit, setWaitingIntroExit] = useState(false);
   const [codeTypingProgress, setCodeTypingProgress] = useState<{ dayIndex: number; typedCount: number }>({
     dayIndex: 0,
     typedCount: 0,
@@ -308,13 +308,13 @@ export function App() {
         saveState &&
           !saveState.tutorialDismissed &&
           ((!saveState.introCompleted && !introTutorialSeen && !introDoorOpened) ||
-            (saveState.introCompleted && postIntroTutorialReady))
+            (saveState.introCompleted && !waitingIntroExit))
       );
     EventBus.emit(GameEvents.SET_INPUT_FOCUSED, anyModalOpen);
     if (!anyModalOpen && document.activeElement instanceof HTMLButtonElement) {
       document.activeElement.blur();
     }
-  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame, saveState, introTutorialSeen, introDoorOpened, postIntroTutorialReady]);
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame, saveState, introTutorialSeen, introDoorOpened, waitingIntroExit]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);
@@ -1827,7 +1827,7 @@ export function App() {
               inventory: {},
               foodInventory: {},
               giftsInventory: {},
-              tutorialDismissed: true,
+              tutorialDismissed: false,
               introCompleted: false,
               townHallChallengeAccepted: false,
               acceptedQuests: [],
@@ -1840,6 +1840,8 @@ export function App() {
             };
             await storageService.saveState(initialized);
             setSaveState(initialized);
+            setIntroTutorialSeen(false);
+            setWaitingIntroExit(false);
             setHotbarSlots([null, null, null]);
             setActiveSlot(0);
             setHasSave(true);
@@ -2000,7 +2002,7 @@ export function App() {
 
       {!saveState.tutorialDismissed &&
         saveState.introCompleted &&
-        postIntroTutorialReady && (
+        !waitingIntroExit && (
           <TutorialOverlay
             lang={lang}
             phase="post_intro"
@@ -2644,8 +2646,9 @@ export function App() {
                 : prev
             );
             EventBus.emit(GameEvents.PLAY_INTRO_EXIT);
+            setWaitingIntroExit(true);
             window.setTimeout(() => {
-              setPostIntroTutorialReady(true);
+              setWaitingIntroExit(false);
             }, 2200);
             window.setTimeout(() => {
               setChapterBanner(
@@ -2789,7 +2792,19 @@ export function App() {
         />
       )}
 
-      {isHelpOpen && <HelpModal lang={lang} onClose={() => setIsHelpOpen(false)} />}
+      {isHelpOpen && (
+        <HelpModal
+          lang={lang}
+          onReplayTutorial={() => {
+            setIsHelpOpen(false);
+            setWaitingIntroExit(false);
+            setSaveState((prev) =>
+              prev ? { ...prev, tutorialDismissed: false } : prev
+            );
+          }}
+          onClose={() => setIsHelpOpen(false)}
+        />
+      )}
 
       {farmMinigame && (
         <FarmMinigameModal
