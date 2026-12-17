@@ -1193,9 +1193,11 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         }
       }
 
-      public markNestCollected(nestIdx: number) {
-        eggsCollectedNests.add(nestIdx);
-        this.coopNestSprites[nestIdx]?.setTexture('nest_empty');
+      public markNestCollected(_nestIdx: number) {
+        for (let i = 0; i < 6; i++) {
+          eggsCollectedNests.add(i);
+          this.coopNestSprites[i]?.setTexture('nest_empty');
+        }
       }
 
       public loadLocation(loc: GameLocation, spawnFrom?: GameLocation) {

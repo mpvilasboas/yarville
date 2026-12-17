@@ -2763,7 +2763,7 @@ export function App() {
               audioService.playCoinSound();
               setSaveState((prev) => {
                 if (!prev) return prev;
-                const nextEggs = (prev.eggsCount ?? 0) + 1;
+                const nextEggs = (prev.eggsCount ?? 0) + 6;
                 const prevTasks = prev.chapterTasksDone ?? [];
                 let nextTasks = prevTasks.includes('ch3_farm') ? prevTasks : [...prevTasks, 'ch3_farm'];
                 if (prev.townHallChallengeAccepted) {
@@ -2777,15 +2777,15 @@ export function App() {
                   showToast(
                     completedFarmJustNow
                       ? lang === 'pt-BR'
-                        ? '+1 Ovo (+$5) e Missão da Fazenda concluída (+$200)!'
-                        : '+1 Egg (+$5) & Farm Mission complete (+$200)!'
+                        ? '+6 Ovos (+$30) e Missão da Fazenda concluída (+$200)!'
+                        : '+6 Eggs (+$30) & Farm Mission complete (+$200)!'
                       : lang === 'pt-BR'
-                      ? `+1 Ovo fresco colhido! (+$5 | Progresso: ${nextEggStreak}/3 dias)`
-                      : `+1 Fresh Egg collected! (+$5 | Progress: ${nextEggStreak}/3 days)`
+                      ? `+6 Ovos frescos colhidos! (+$30 | Progresso: ${nextEggStreak}/3 dias)`
+                      : `+6 Fresh Eggs collected! (+$30 | Progress: ${nextEggStreak}/3 days)`
                   );
                   return {
                     ...prev,
-                    coins: prev.coins + 5 + missionBonus,
+                    coins: prev.coins + 30 + missionBonus,
                     eggsCount: nextEggs,
                     eggStreakDays: nextEggStreak,
                     eggLastDay: prev.day,
@@ -2794,12 +2794,12 @@ export function App() {
                 }
                 showToast(
                   lang === 'pt-BR'
-                    ? `+1 Ovo fresco colhido! (+$5 | Total: ${nextEggs})`
-                    : `+1 Fresh Egg collected! (+$5 | Total: ${nextEggs})`
+                    ? `+6 Ovos frescos colhidos! (+$30 | Total: ${nextEggs})`
+                    : `+6 Fresh Eggs collected! (+$30 | Total: ${nextEggs})`
                 );
                 return {
                   ...prev,
-                  coins: prev.coins + 5,
+                  coins: prev.coins + 30,
                   eggsCount: nextEggs,
                   chapterTasksDone: nextTasks,
                 };

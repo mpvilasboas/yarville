@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import type { Language } from '../i18n/translations';
-import { createChickenSprite } from '../phaser/PixelArtAtlas';
+import { createChickenSprite, createNestSprite } from '../phaser/PixelArtAtlas';
 import { audioService } from '../services/audioService';
 
 interface FarmMinigameModalProps {
@@ -11,33 +11,66 @@ interface FarmMinigameModalProps {
   onClose: () => void;
 }
 
-const CANVAS_W = 400;
-const CANVAS_H = 340;
-const GREEN_DOT_X = 290;
-const GREEN_DOT_Y = 298;
+const CANVAS_W = 460;
+const CANVAS_H = 380;
+const GREEN_DOT_X = 328;
+const GREEN_DOT_Y = 326;
+const EGGS_TARGET = 6;
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  size: number;
+}
+
+interface FloatingText {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  life: number;
+}
 
 export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinigameModalProps) {
   const isPt = lang === 'pt-BR';
   const [milkSqueezes, setMilkSqueezes] = useState(0);
   const [eggStep, setEggStep] = useState<'confirm' | 'play'>('confirm');
+  const [eggsCaught, setEggsCaught] = useState(0);
   const [eggStatus, setEggStatus] = useState<'rolling' | 'miss' | 'caught'>('rolling');
   const [finished, setFinished] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const eggStateRef = useRef<{
+  const gameRef = useRef<{
     t: number;
     eggX: number;
     eggY: number;
+    eggRot: number;
     onFinalRail: boolean;
-    status: 'rolling' | 'miss' | 'caught';
-    missTimer: number;
+    chickenIdx: number;
+    caughtCount: number;
+    status: 'rolling' | 'miss' | 'pause';
+    pauseTimer: number;
+    lastPlankIdx: number;
+    particles: Particle[];
+    floats: FloatingText[];
   }>({
     t: 0,
-    eggX: 110,
-    eggY: 60,
+    eggX: 112,
+    eggY: 64,
+    eggRot: 0,
     onFinalRail: false,
+    chickenIdx: 0,
+    caughtCount: 0,
     status: 'rolling',
-    missTimer: 0,
+    pauseTimer: 0,
+    lastPlankIdx: -1,
+    particles: [],
+    floats: [],
   });
 
   const MILK_TARGET = 4;
@@ -57,24 +90,68 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
     });
   }, [finished, mode, onComplete]);
 
+  const spawnBurst = (x: number, y: number, colors: string[], count: number) => {
+    const g = gameRef.current;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 25 + Math.random() * 55;
+      g.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color: colors[i % colors.length],
+        size: 3 + Math.floor(Math.random() * 3),
+      });
+    }
+  };
+
   const handleCatchEggAttempt = useCallback(() => {
     if (finished || mode !== 'egg' || eggStep !== 'play') return;
-    const st = eggStateRef.current;
-    if (st.status !== 'rolling') return;
+    const g = gameRef.current;
+    if (g.status !== 'rolling') return;
 
-    if (st.onFinalRail && Math.abs(st.eggX - GREEN_DOT_X) <= 26) {
-      st.status = 'caught';
-      setEggStatus('caught');
-      setFinished(true);
+    if (g.onFinalRail && Math.abs(g.eggX - GREEN_DOT_X) <= 28) {
       audioService.playEggSound();
-      window.setTimeout(() => {
-        onComplete();
-      }, 360);
+      const nextCaught = g.caughtCount + 1;
+      g.caughtCount = nextCaught;
+      setEggsCaught(nextCaught);
+      setEggStatus('caught');
+      spawnBurst(GREEN_DOT_X, GREEN_DOT_Y - 6, ['#fae078', '#4ade80', '#ffffff', '#f59e0b'], 14);
+      g.floats.push({
+        x: GREEN_DOT_X,
+        y: GREEN_DOT_Y - 24,
+        text: `+1 (${nextCaught}/${EGGS_TARGET})`,
+        color: '#15803d',
+        life: 0.9,
+      });
+
+      if (nextCaught >= EGGS_TARGET) {
+        g.status = 'pause';
+        g.pauseTimer = 99;
+        setFinished(true);
+        window.setTimeout(() => {
+          onComplete();
+        }, 420);
+      } else {
+        g.status = 'pause';
+        g.pauseTimer = 0.35;
+      }
     } else {
-      st.status = 'miss';
-      st.missTimer = 0.65;
+      g.status = 'miss';
+      g.pauseTimer = 0.55;
       setEggStatus('miss');
       audioService.playKeyClickSound(true);
+      spawnBurst(g.eggX, g.eggY, ['#d64545', '#fdfbf7', '#cf9359'], 8);
+      g.floats.push({
+        x: g.eggX,
+        y: g.eggY - 14,
+        text: 'Ops!',
+        color: '#b91c1c',
+        life: 0.65,
+      });
     }
   }, [eggStep, finished, mode, onComplete]);
 
@@ -114,170 +191,296 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
 
     const chickenR = createChickenSprite('right');
     const chickenL = createChickenSprite('left');
+    const nestImg = createNestSprite(true);
 
-    // Cascade wooden planks: [x1, y1, x2, y2]
+    // 4 detailed wooden cascade ramps + final bottom chute
     const planks: Array<[number, number, number, number]> = [
-      [70, 96, 305, 126],
-      [330, 148, 95, 178],
-      [70, 200, 305, 230],
-      [330, 252, 110, 280],
+      [78, 108, 355, 142],
+      [372, 166, 95, 200],
+      [78, 224, 355, 258],
+      [372, 280, 128, 308],
     ];
-    const RAIL_X1 = 80;
-    const RAIL_X2 = 345;
-    const RAIL_Y = 306;
+    const RAIL_X1 = 96;
+    const RAIL_X2 = 382;
+    const RAIL_Y = 334;
+    const CHICKEN_XS = [115, 230, 345];
 
-    // Reset egg state on start
-    eggStateRef.current = {
+    gameRef.current = {
       t: 0,
-      eggX: 112,
-      eggY: 62,
+      eggX: CHICKEN_XS[0],
+      eggY: 64,
+      eggRot: 0,
       onFinalRail: false,
+      chickenIdx: 0,
+      caughtCount: 0,
       status: 'rolling',
-      missTimer: 0,
+      pauseTimer: 0,
+      lastPlankIdx: -1,
+      particles: [],
+      floats: [],
     };
+    setEggsCaught(0);
     setEggStatus('rolling');
 
     let rafId = 0;
     let last = performance.now();
 
-    const computeEggPos = (t: number) => {
-      if (t < 0.25) {
-        const u = t / 0.25;
-        return { x: 112, y: 60 + u * 30, onFinal: false };
+    const computeEggPos = (t: number, startX: number) => {
+      // 0..0.28: fall from chicken nest to plank 1
+      if (t < 0.28) {
+        const u = t / 0.28;
+        const x = startX + (96 - startX) * u;
+        const y = 62 + u * u * 38;
+        return { x, y, onFinal: false, plankIdx: -1, dir: 1 };
       }
-      const pTime = t - 0.25;
-      const plankDur = 0.65;
+      const pTime = t - 0.28;
+      const plankDur = 0.54;
       const plankIdx = Math.floor(pTime / plankDur);
       if (plankIdx < planks.length) {
         const u = (pTime % plankDur) / plankDur;
         const [x1, y1, x2, y2] = planks[plankIdx];
+        // Slight bounce when landing at start of each plank
+        const bounce = u < 0.2 ? Math.sin((u / 0.2) * Math.PI) * 5 : 0;
         const x = x1 + (x2 - x1) * u;
-        const y = y1 + (y2 - y1) * u - 8;
-        return { x, y, onFinal: false };
+        const y = y1 + (y2 - y1) * u - 9 - bounce;
+        return { x, y, onFinal: false, plankIdx, dir: x2 >= x1 ? 1 : -1 };
       }
       const rTime = pTime - planks.length * plankDur;
-      const u = Math.min(1.05, rTime / 1.0);
-      const x = 110 + (RAIL_X2 - 110) * u;
-      return { x, y: RAIL_Y - 8, onFinal: true };
+      const u = Math.min(1.06, rTime / 0.92);
+      const bounce = u < 0.16 ? Math.sin((u / 0.16) * Math.PI) * 4 : 0;
+      const x = 128 + (RAIL_X2 - 128) * u;
+      return { x, y: RAIL_Y - 9 - bounce, onFinal: true, plankIdx: 4, dir: 1 };
+    };
+
+    const drawWoodPlank = (x1: number, y1: number, x2: number, y2: number) => {
+      // Support peg shadows
+      ctx.fillStyle = '#3e2226';
+      ctx.fillRect(x1 - 4, y1 - 2, 8, 12);
+      ctx.fillRect(x2 - 4, y2 - 2, 8, 12);
+
+      // Outer dark wood outline
+      ctx.strokeStyle = '#3e2226';
+      ctx.lineWidth = 16;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Main warm plank body
+      ctx.strokeStyle = '#a46434';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Top highlight strip
+      ctx.strokeStyle = '#d1925a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1 - 3);
+      ctx.lineTo(x2, y2 - 3);
+      ctx.stroke();
+
+      // Iron nail rivets
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x1 - 1, y1 - 1, 3, 3);
+      ctx.fillRect(x2 - 1, y2 - 1, 3, 3);
     };
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const st = eggStateRef.current;
+      const g = gameRef.current;
 
-      if (st.status === 'rolling') {
-        st.t += dt;
-        const pos = computeEggPos(st.t);
-        st.eggX = pos.x;
-        st.eggY = pos.y;
-        st.onFinalRail = pos.onFinal;
+      if (g.status === 'rolling') {
+        g.t += dt;
+        const startX = CHICKEN_XS[g.chickenIdx];
+        const pos = computeEggPos(g.t, startX);
+        if (pos.plankIdx !== g.lastPlankIdx && pos.plankIdx >= 0) {
+          g.lastPlankIdx = pos.plankIdx;
+          spawnBurst(pos.x, pos.y + 8, ['#f5eedc', '#e8c766', '#cf9359'], 5);
+        }
+        g.eggX = pos.x;
+        g.eggY = pos.y;
+        g.eggRot += dt * 7 * pos.dir;
+        g.onFinalRail = pos.onFinal;
         if (pos.onFinal && pos.x >= RAIL_X2) {
-          st.status = 'miss';
-          st.missTimer = 0.65;
+          g.status = 'miss';
+          g.pauseTimer = 0.55;
           setEggStatus('miss');
           audioService.playKeyClickSound(true);
+          spawnBurst(g.eggX, g.eggY, ['#d64545', '#fdfbf7'], 8);
         }
-      } else if (st.status === 'miss') {
-        st.missTimer -= dt;
-        if (st.missTimer <= 0) {
-          st.t = 0;
-          st.eggX = 112;
-          st.eggY = 62;
-          st.onFinalRail = false;
-          st.status = 'rolling';
-          setEggStatus('rolling');
+      } else if (g.status === 'miss' || g.status === 'pause') {
+        if (g.caughtCount < EGGS_TARGET) {
+          g.pauseTimer -= dt;
+          if (g.pauseTimer <= 0) {
+            g.chickenIdx = (g.chickenIdx + 1) % CHICKEN_XS.length;
+            g.t = 0;
+            g.eggX = CHICKEN_XS[g.chickenIdx];
+            g.eggY = 62;
+            g.eggRot = 0;
+            g.onFinalRail = false;
+            g.lastPlankIdx = -1;
+            g.status = 'rolling';
+            setEggStatus('rolling');
+          }
         }
       }
 
+      // Update particles & floating text
+      g.particles = g.particles.filter((pt) => {
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 120 * dt;
+        pt.life -= dt;
+        return pt.life > 0;
+      });
+      g.floats = g.floats.filter((fl) => {
+        fl.y -= 26 * dt;
+        fl.life -= dt;
+        return fl.life > 0;
+      });
+
+      // 1. Cozy Wooden Barn Interior Background
       ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#e7d6b5';
+      ctx.fillStyle = '#d9be94';
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-      ctx.fillStyle = '#dcc59a';
-      for (let y = 0; y < CANVAS_H; y += 28) {
-        ctx.fillRect(0, y, CANVAS_W, 2);
+      // Horizontal barn wall boards with subtle shading
+      for (let y = 0; y < CANVAS_H; y += 26) {
+        ctx.fillStyle = y % 52 === 0 ? '#cfa976' : '#d9be94';
+        ctx.fillRect(0, y, CANVAS_W, 24);
+        ctx.fillStyle = '#b68952';
+        ctx.fillRect(0, y + 24, CANVAS_W, 2);
       }
 
-      // Top wooden roost / cocho where chickens sit
+      // Vertical wooden support posts on left and right
       ctx.fillStyle = '#6b3e2e';
-      ctx.fillRect(45, 58, 310, 18);
-      ctx.fillStyle = '#ab6527';
-      ctx.fillRect(49, 60, 302, 10);
-      for (const nx of [112, 200, 288]) {
-        ctx.fillStyle = '#e8c766';
-        ctx.fillRect(nx - 22, 50, 44, 12);
-        ctx.fillStyle = '#cf9359';
-        ctx.fillRect(nx - 20, 58, 40, 4);
-      }
-      ctx.drawImage(chickenR, 112 - 20, 20, 40, 40);
-      ctx.drawImage(chickenL, 200 - 20, 20, 40, 40);
-      ctx.drawImage(chickenL, 288 - 20, 20, 40, 40);
-
-      // Wooden Cascade Planks (Cascata de Madeira)
-      for (const [x1, y1, x2, y2] of planks) {
-        ctx.strokeStyle = '#3e2226';
-        ctx.lineWidth = 14;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ab6527';
-        ctx.lineWidth = 9;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-
-      // Final Catch Rail at bottom
-      ctx.fillStyle = '#3e2226';
-      ctx.fillRect(RAIL_X1, RAIL_Y - 2, RAIL_X2 - RAIL_X1, 14);
+      ctx.fillRect(0, 0, 26, CANVAS_H);
+      ctx.fillRect(CANVAS_W - 26, 0, 26, CANVAS_H);
       ctx.fillStyle = '#8c5339';
-      ctx.fillRect(RAIL_X1 + 2, RAIL_Y, RAIL_X2 - RAIL_X1 - 4, 9);
+      ctx.fillRect(4, 0, 16, CANVAS_H);
+      ctx.fillRect(CANVAS_W - 20, 0, 16, CANVAS_H);
 
-      // Green Target Dot (Pontinho Verde)
-      const pulse = 1 + Math.sin(now * 0.008) * 0.15;
-      const inZone = st.onFinalRail && Math.abs(st.eggX - GREEN_DOT_X) <= 26;
-      ctx.fillStyle = inZone ? 'rgba(34, 197, 94, 0.45)' : 'rgba(34, 197, 94, 0.22)';
+      // Warm barn window light ray from top-left
+      const sunGrad = ctx.createLinearGradient(40, 0, 320, 300);
+      sunGrad.addColorStop(0, 'rgba(255, 244, 196, 0.28)');
+      sunGrad.addColorStop(1, 'rgba(255, 244, 196, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(26, 0, CANVAS_W - 52, CANVAS_H);
+
+      // 2. Top Wooden Roost / Cocho with 3 Chickens in Nests
+      ctx.fillStyle = '#3e2226';
+      ctx.fillRect(52, 58, 356, 20);
+      ctx.fillStyle = '#8c5339';
+      ctx.fillRect(55, 61, 350, 14);
+      ctx.fillStyle = '#cf9359';
+      ctx.fillRect(55, 61, 350, 4);
+
+      CHICKEN_XS.forEach((cx, idx) => {
+        ctx.drawImage(nestImg, cx - 22, 42, 44, 24);
+        const bob = g.status === 'rolling' && g.chickenIdx === idx && g.t < 0.22 ? -3 : Math.sin(now * 0.003 + idx) * 1.2;
+        const cSpr = idx === 0 ? chickenR : chickenL;
+        ctx.drawImage(cSpr, cx - 22, 16 + bob, 44, 44);
+      });
+
+      // 3. Wooden Cascade Ramps
+      for (const [x1, y1, x2, y2] of planks) {
+        drawWoodPlank(x1, y1, x2, y2);
+      }
+
+      // 4. Bottom Catch Rail & Woven Basket
+      ctx.fillStyle = '#3e2226';
+      ctx.fillRect(RAIL_X1, RAIL_Y - 2, RAIL_X2 - RAIL_X1, 16);
+      ctx.fillStyle = '#8c5339';
+      ctx.fillRect(RAIL_X1 + 2, RAIL_Y, RAIL_X2 - RAIL_X1 - 4, 11);
+      ctx.fillStyle = '#cf9359';
+      ctx.fillRect(RAIL_X1 + 2, RAIL_Y, RAIL_X2 - RAIL_X1 - 4, 3);
+
+      // Cozy woven egg basket at the right end of the rail
+      const bx = RAIL_X2 + 18;
+      const by = RAIL_Y - 12;
+      ctx.fillStyle = '#3e2226';
+      ctx.fillRect(bx - 22, by, 44, 30);
+      ctx.fillStyle = '#ab6527';
+      ctx.fillRect(bx - 19, by + 3, 38, 24);
+      ctx.fillStyle = '#cf9359';
+      ctx.fillRect(bx - 21, by + 2, 42, 6);
+      // Draw caught eggs peeking out of the basket
+      for (let i = 0; i < g.caughtCount; i++) {
+        const ex = bx - 12 + (i % 3) * 11;
+        const ey = by + (i >= 3 ? -3 : 2);
+        ctx.fillStyle = '#fdfbf7';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 5, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3e2226';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // 5. Glowing Green Target Dot (Pontinho Verde)
+      const pulse = 1 + Math.sin(now * 0.008) * 0.14;
+      const inZone = g.status === 'rolling' && g.onFinalRail && Math.abs(g.eggX - GREEN_DOT_X) <= 28;
+      ctx.fillStyle = inZone ? 'rgba(34, 197, 94, 0.5)' : 'rgba(34, 197, 94, 0.24)';
       ctx.beginPath();
-      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 20 * pulse, 0, Math.PI * 2);
+      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 22 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#15803d';
+      ctx.fillStyle = '#14532d';
       ctx.beginPath();
-      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 11, 0, Math.PI * 2);
+      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#4ade80';
+      ctx.fillStyle = inZone ? '#86efac' : '#22c55e';
       ctx.beginPath();
-      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 7, 0, Math.PI * 2);
+      ctx.arc(GREEN_DOT_X, GREEN_DOT_Y, 8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Draw Egg
-      if (st.status !== 'miss') {
+      // 6. Rolling Shaded Egg with Soft Shadow
+      if (g.status === 'rolling') {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(g.eggX, g.eggY + 10, 8, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.save();
-        ctx.translate(st.eggX, st.eggY);
+        ctx.translate(g.eggX, g.eggY);
+        ctx.rotate(g.eggRot);
         ctx.fillStyle = '#3e2226';
         ctx.beginPath();
         ctx.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = st.status === 'caught' ? '#fae078' : '#fdfbf7';
+        ctx.fillStyle = '#f5eedc';
         ctx.beginPath();
         ctx.ellipse(0, 0, 8, 10, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.ellipse(-2, -3, 2.5, 3.5, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(-2, -3, 3, 4.5, -0.25, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-      } else {
-        ctx.fillStyle = '#d64545';
+      }
+
+      // 7. Particles & Floating Text
+      for (const pt of g.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+      for (const fl of g.floats) {
+        ctx.globalAlpha = Math.min(1, fl.life * 1.5);
         ctx.font = 'bold 16px "Courier New", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('Ops!', st.eggX, st.eggY - 8);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+        ctx.fillStyle = fl.color;
+        ctx.fillText(fl.text, fl.x, fl.y);
       }
+      ctx.globalAlpha = 1;
 
       rafId = requestAnimationFrame(tick);
     };
@@ -294,7 +497,7 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
       onClick={onClose}
     >
       <div
-        className="pixel-panel w-full max-w-md p-4 flex flex-col gap-3"
+        className="pixel-panel w-full max-w-lg p-4 flex flex-col gap-3"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b-2 border-[#cf9359] pb-2">
@@ -310,6 +513,11 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
                 : 'Egg Collection'}
             </h2>
           </div>
+          {mode === 'egg' && eggStep === 'play' && (
+            <div className="bg-[#fae078] border-2 border-[#3e2226] px-2.5 py-0.5 text-xs font-bold text-[#3e2226]">
+              {isPt ? `Ovos pegos: ${eggsCaught}/${EGGS_TARGET}` : `Eggs caught: ${eggsCaught}/${EGGS_TARGET}`}
+            </div>
+          )}
           <button onClick={onClose} className="pixel-btn p-1.5 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
@@ -376,28 +584,46 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2.5">
-            <p className="font-pixel-body text-sm text-[#6b3e2e] text-center">
-              {isPt
-                ? 'Aperte Espaço (ou toque abaixo) exatamente quando o ovo passar no pontinho verde!'
-                : 'Press Space (or tap below) right when the egg passes the green dot!'}
-            </p>
+            <div className="w-full flex items-center justify-between gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] px-3 py-1.5">
+              <span className="font-pixel-body text-xs text-[#3e2226]">
+                {isPt
+                  ? 'Aperte Espaço quando o ovo passar no pontinho verde!'
+                  : 'Press Space when the egg passes the green dot!'}
+              </span>
+              <div className="flex items-center gap-1 shrink-0">
+                {Array.from({ length: EGGS_TARGET }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`w-5 h-5 border border-[#3e2226] flex items-center justify-center text-xs ${
+                      idx < eggsCaught ? 'bg-[#92c956]' : 'bg-[#f5eedc] opacity-50'
+                    }`}
+                  >
+                    🥚
+                  </span>
+                ))}
+              </div>
+            </div>
             <canvas
               ref={canvasRef}
               width={CANVAS_W}
               height={CANVAS_H}
               onClick={handleCatchEggAttempt}
-              className="w-full max-w-[380px] border-2 border-[#3e2226] cursor-pointer"
+              className="w-full max-w-[440px] border-2 border-[#3e2226] cursor-pointer"
               style={{ imageRendering: 'pixelated' }}
             />
             <div className="w-full flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-[#6b3e2e]">
-                {eggStatus === 'caught'
+                {finished
                   ? isPt
-                    ? '🥚 Ovo colhido!'
-                    : '🥚 Egg collected!'
+                    ? '🎉 Todos os 6 ovos colhidos!'
+                    : '🎉 All 6 eggs collected!'
+                  : eggStatus === 'caught'
+                  ? isPt
+                    ? `🥚 Pegou! Faltam ${EGGS_TARGET - eggsCaught}...`
+                    : `🥚 Caught! ${EGGS_TARGET - eggsCaught} left...`
                   : eggStatus === 'miss'
                   ? isPt
-                    ? 'Quase! Tente no pontinho verde!'
+                    ? 'Quase! Aperte no pontinho verde!'
                     : 'Almost! Aim for the green dot!'
                   : isPt
                   ? 'Fique de olho no pontinho verde...'
