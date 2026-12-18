@@ -1572,6 +1572,11 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               }
               for (let fx = b.gx; fx < b.gx + b.w; fx++) {
                 this.worldLayer.add(this.add.image(fx * TILE, (b.gy - 1) * TILE, 'grass_2').setOrigin(0, 0));
+                if (CHRISTMAS_THEME) {
+                  this.worldLayer.add(
+                    this.add.rectangle(fx * TILE, (b.gy - 1) * TILE, TILE, TILE, 0xebf6ff, 0.44).setOrigin(0, 0),
+                  );
+                }
               }
             }
             const mat = this.add
