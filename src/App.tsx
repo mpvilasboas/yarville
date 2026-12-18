@@ -9,6 +9,7 @@ import { CityShiftModal } from './components/CityShiftModal';
 import { CodeTypingModal } from './components/CodeTypingModal';
 import { CutsceneModal } from './components/CutsceneModal';
 import { DayTransitionModal } from './components/DayTransitionModal';
+import { FarmMinigameModal } from './components/FarmMinigameModal';
 import { DeveloperNoteModal } from './components/DeveloperNoteModal';
 import { FishingModal } from './components/FishingModal';
 import { FirefoxNoticeScreen } from './components/FirefoxNoticeScreen';
@@ -75,11 +76,15 @@ export function App() {
   const [hasSave, setHasSave] = useState(false);
   const [isIntroCutsceneOpen, setIsIntroCutsceneOpen] = useState(false);
   const [introDoorOpened, setIntroDoorOpened] = useState(false);
+  const [introTutorialSeen, setIntroTutorialSeen] = useState(false);
+  const [waitingIntroExit, setWaitingIntroExit] = useState(false);
+  const [welcomeIntroPhase, setWelcomeIntroPhase] = useState<'none' | 'in' | 'fadeout'>('none');
   const [codeTypingProgress, setCodeTypingProgress] = useState<{ dayIndex: number; typedCount: number }>({
     dayIndex: 0,
     typedCount: 0,
   });
   const [isFishingOpen, setIsFishingOpen] = useState(false);
+  const [farmMinigame, setFarmMinigame] = useState<{ mode: 'milk' | 'egg'; nestIdx?: number } | null>(null);
   const [isCafeMenuOpen, setIsCafeMenuOpen] = useState(false);
   const [cafeTablesCleaned, setCafeTablesCleaned] = useState(0);
   const [openLoreBookIndex, setOpenLoreBookIndex] = useState<number | null>(null);
@@ -233,12 +238,21 @@ export function App() {
   }, [screen, saveState?.currentChapter, saveState?.chapterTasksDone, lang, showToast]);
 
   useEffect(() => {
-    if (screen !== 'playing' || !saveState || saveState.introCompleted || introDoorOpened) return;
-    const timer = window.setInterval(() => {
-      audioService.playKnockSound();
-    }, 3200);
-    return () => window.clearInterval(timer);
-  }, [screen, saveState?.introCompleted, introDoorOpened]);
+    if (
+      screen !== 'playing' ||
+      !saveState ||
+      saveState.introCompleted ||
+      introDoorOpened ||
+      welcomeIntroPhase === 'in'
+    ) {
+      audioService.stopKnockLoop();
+      return;
+    }
+    audioService.startKnockLoop(1500);
+    return () => {
+      audioService.stopKnockLoop();
+    };
+  }, [screen, saveState?.introCompleted, introDoorOpened, welcomeIntroPhase]);
 
   // 6:00 AM (360) to 2:00 AM (1560) Clock in 10-min increments + Pass-out at 2:00 AM
   useEffect(() => {
@@ -282,11 +296,35 @@ export function App() {
   }, [showToast, screen]);
 
   useEffect(() => {
-    EventBus.emit(
-      GameEvents.SET_INPUT_FOCUSED,
-      screen !== 'playing' || isShopOpen || isAvatarOpen || isInventoryOpen || isMapOpen || isHelpOpen || isSuggestionOpen || isChapter1EndingOpen || isIntroCutsceneOpen || isFishingOpen || isCafeMenuOpen || isPauseOpen || isConsoleOpen || Boolean(dialogue) || Boolean(activeJob)
-    );
-  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob]);
+    const anyModalOpen =
+      screen !== 'playing' ||
+      isShopOpen ||
+      isAvatarOpen ||
+      isInventoryOpen ||
+      isMapOpen ||
+      isHelpOpen ||
+      isSuggestionOpen ||
+      isChapter1EndingOpen ||
+      isIntroCutsceneOpen ||
+      isFishingOpen ||
+      isCafeMenuOpen ||
+      isPauseOpen ||
+      isConsoleOpen ||
+      Boolean(dialogue) ||
+      Boolean(activeJob) ||
+      Boolean(farmMinigame) ||
+      welcomeIntroPhase !== 'none' ||
+      Boolean(
+        saveState &&
+          !saveState.tutorialDismissed &&
+          ((!saveState.introCompleted && !introTutorialSeen && !introDoorOpened) ||
+            (saveState.introCompleted && !waitingIntroExit))
+      );
+    EventBus.emit(GameEvents.SET_INPUT_FOCUSED, anyModalOpen);
+    if (!anyModalOpen && document.activeElement instanceof HTMLButtonElement) {
+      document.activeElement.blur();
+    }
+  }, [screen, isShopOpen, isAvatarOpen, isInventoryOpen, isMapOpen, isHelpOpen, isSuggestionOpen, isChapter1EndingOpen, isIntroCutsceneOpen, isFishingOpen, isCafeMenuOpen, isPauseOpen, isConsoleOpen, dialogue, activeJob, farmMinigame, welcomeIntroPhase, saveState, introTutorialSeen, introDoorOpened, waitingIntroExit]);
 
   useEffect(() => {
     EventBus.emit(GameEvents.SELECT_HOTBAR_ITEM, hotbarSlots[activeSlot] ?? null);
@@ -458,8 +496,8 @@ export function App() {
             relation: rel,
             romanceable: npc.romanceable,
             text: isPt
-              ? 'Oi! Antes de começar no Centro de Tecnologia, passe na casa do Prefeito Matt na fazenda (noroeste) para aceitar as missões!'
-              : 'Hey! Before starting at the Tech Center, visit Mayor Matt at his farmhouse (NW) to accept your missions first!',
+              ? 'Oi! Antes de começar no Centro de Tecnologia, passe na casa do Prefeito Matt na Fazenda do Prefeito para aceitar as missões!'
+              : "Hey! Before starting at the Tech Center, visit Mayor Matt at Mayor's Farm to accept your missions first!",
           };
         }
         const days = state.officeDaysWorked ?? 0;
@@ -849,104 +887,11 @@ export function App() {
         return { ...prev, woodCount: nextWood };
       });
     };
-    const onCollectEgg = () => {
-      ensureItemInHotbar('egg');
-      audioService.playCoinSound();
-      setSaveState((prev) => {
-        if (!prev) return prev;
-        const nextEggs = (prev.eggsCount ?? 0) + 1;
-        const prevTasks = prev.chapterTasksDone ?? [];
-        let nextTasks = prevTasks.includes('ch3_farm') ? prevTasks : [...prevTasks, 'ch3_farm'];
-        if (prev.townHallChallengeAccepted) {
-          const prevStreak = prev.eggStreakDays ?? 0;
-          const nextEggStreak =
-            prev.eggLastDay === prev.day ? prevStreak : prevStreak + 1;
-          const milkStreak = prev.milkStreakDays ?? 0;
-          const completedFarmJustNow =
-            nextEggStreak >= 3 && milkStreak >= 3 && !nextTasks.includes('ch1_farm');
-          if (completedFarmJustNow) {
-            nextTasks = [...nextTasks, 'ch1_farm'];
-          }
-          const missionBonus = completedFarmJustNow ? 200 : 0;
-          showToast(
-            completedFarmJustNow
-              ? lang === 'pt-BR'
-                ? '+1 Ovo (+$5) e Missão da Fazenda concluída (+$200)!'
-                : '+1 Egg (+$5) & Farm Mission complete (+$200)!'
-              : lang === 'pt-BR'
-              ? `+1 Ovo fresco colhido! (+$5 | Sequência: ${nextEggStreak}/3 dias)`
-              : `+1 Fresh Egg collected! (+$5 | Streak: ${nextEggStreak}/3 days)`,
-          );
-          return {
-            ...prev,
-            coins: prev.coins + 5 + missionBonus,
-            eggsCount: nextEggs,
-            eggStreakDays: nextEggStreak,
-            eggLastDay: prev.day,
-            chapterTasksDone: nextTasks,
-          };
-        }
-        showToast(
-          lang === 'pt-BR'
-            ? `+1 Ovo fresco colhido! (+$5 | Total: ${nextEggs})`
-            : `+1 Fresh Egg collected! (+$5 | Total: ${nextEggs})`,
-        );
-        return {
-          ...prev,
-          coins: prev.coins + 5,
-          eggsCount: nextEggs,
-          chapterTasksDone: nextTasks,
-        };
-      });
+    const onCollectEgg = (payload?: { nestIdx?: number }) => {
+      setFarmMinigame({ mode: 'egg', nestIdx: payload?.nestIdx });
     };
     const onMilkCow = () => {
-      ensureItemInHotbar('milk');
-      setSaveState((prev) => {
-        if (!prev) return prev;
-        const nextMilk = (prev.milkCount ?? 0) + 1;
-        const prevTasks = prev.chapterTasksDone ?? [];
-        let nextTasks = prevTasks.includes('ch3_farm') ? prevTasks : [...prevTasks, 'ch3_farm'];
-        if (prev.townHallChallengeAccepted) {
-          const prevStreak = prev.milkStreakDays ?? 0;
-          const nextMilkStreak =
-            prev.milkLastDay === prev.day ? prevStreak : prevStreak + 1;
-          const eggStreak = prev.eggStreakDays ?? 0;
-          const completedFarmJustNow =
-            eggStreak >= 3 && nextMilkStreak >= 3 && !nextTasks.includes('ch1_farm');
-          if (completedFarmJustNow) {
-            nextTasks = [...nextTasks, 'ch1_farm'];
-          }
-          const missionBonus = completedFarmJustNow ? 200 : 0;
-          if (completedFarmJustNow) audioService.playCoinSound();
-          showToast(
-            completedFarmJustNow
-              ? lang === 'pt-BR'
-                ? 'Leite tirado e Missão da Fazenda concluída (+$200)!'
-                : 'Milk collected & Farm Mission complete (+$200)!'
-              : lang === 'pt-BR'
-              ? `+1 Leite fresco tirado! (Sequência: ${nextMilkStreak}/3 dias) — Venda no Mercado.`
-              : `+1 Fresh Milk collected! (Streak: ${nextMilkStreak}/3 days) — Sell at the Market.`,
-          );
-          return {
-            ...prev,
-            coins: prev.coins + missionBonus,
-            milkCount: nextMilk,
-            milkStreakDays: nextMilkStreak,
-            milkLastDay: prev.day,
-            chapterTasksDone: nextTasks,
-          };
-        }
-        showToast(
-          lang === 'pt-BR'
-            ? `+1 Leite fresco tirado! (Total: ${nextMilk})`
-            : `+1 Fresh Milk collected! (Total: ${nextMilk})`,
-        );
-        return {
-          ...prev,
-          milkCount: nextMilk,
-          chapterTasksDone: nextTasks,
-        };
-      });
+      setFarmMinigame({ mode: 'milk' });
     };
     const onOpenConstructionShop = () => {
       removeItemFromHotbar('wood');
@@ -1226,7 +1171,9 @@ export function App() {
     EventBus.on(GameEvents.OPEN_TAILOR_SHOP, onOpenTailorShop);
     EventBus.on(GameEvents.OPEN_CONSTRUCTION_SHOP, onOpenConstructionShop);
     EventBus.on(GameEvents.START_SHIFT, onStartShift);
+    const onOpenAvatarCustomizer = () => setIsAvatarOpen(true);
     EventBus.on(GameEvents.OPEN_CAFE_MENU, onOpenCafeMenu);
+    EventBus.on(GameEvents.OPEN_AVATAR_CUSTOMIZER, onOpenAvatarCustomizer);
     EventBus.on(GameEvents.CHILL_AT_CAFE_TABLE, onChillAtCafeTable);
     EventBus.on(GameEvents.CLEAN_CAFE_TABLE, onCleanCafeTable);
     EventBus.on(GameEvents.SWIM_IN_POOL, onSwimInPool);
@@ -1256,6 +1203,7 @@ export function App() {
       EventBus.off(GameEvents.OPEN_CONSTRUCTION_SHOP, onOpenConstructionShop);
       EventBus.off(GameEvents.START_SHIFT, onStartShift);
       EventBus.off(GameEvents.OPEN_CAFE_MENU, onOpenCafeMenu);
+      EventBus.off(GameEvents.OPEN_AVATAR_CUSTOMIZER, onOpenAvatarCustomizer);
       EventBus.off(GameEvents.CHILL_AT_CAFE_TABLE, onChillAtCafeTable);
       EventBus.off(GameEvents.CLEAN_CAFE_TABLE, onCleanCafeTable);
       EventBus.off(GameEvents.SWIM_IN_POOL, onSwimInPool);
@@ -1608,53 +1556,62 @@ export function App() {
     [npcMenu, saveState, buildNpcDialogue, lang, showToast]
   );
 
-  const handleDeliverMail = useCallback(() => {
-    if (!dialogue || !saveState) return;
-    const npcId = dialogue.npcId;
-    if (saveState.health < 10) {
-      showToast(
-        lang === 'pt-BR'
-          ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
-          : 'You are out of energy! Rest at home or eat something bought at the market.'
-      );
-      return;
-    }
-    setSaveState((prev) => {
-      if (!prev || prev.health < 10) return prev;
-      const queue = prev.mailQueue ?? [];
-      const delivered = prev.mailDeliveredCount ?? 0;
-      if (queue.length === 0 || delivered >= queue.length || queue[delivered] !== npcId) {
-        return prev;
+  const deliverMailToNpc = useCallback(
+    (npcId: NpcId) => {
+      if (!saveState) return;
+      if (saveState.health < 10) {
+        showToast(
+          lang === 'pt-BR'
+            ? 'Você está sem energia! Descanse em casa ou coma algo comprado no mercado.'
+            : 'You are out of energy! Rest at home or eat something bought at the market.'
+        );
+        return;
       }
-      audioService.playCoinSound();
-      const nextDelivered = delivered + 1;
-      const allDone = nextDelivered >= queue.length;
-      const prevTasks = prev.chapterTasksDone ?? [];
-      const nextTasks = allDone && !prevTasks.includes('ch1_mail') ? [...prevTasks, 'ch1_mail'] : prevTasks;
-      const bonus = allDone ? 200 : 0;
-      const recipientName = getNpcDisplay(npcId, lang).name;
-      showToast(
-        lang === 'pt-BR'
-          ? allDone
-            ? `Todas as ${queue.length} cartas foram entregues! Missão dos Correios concluída (+$${bonus} | -10% Energia)!`
-            : `Carta entregue para ${recipientName}! [${nextDelivered}/${queue.length}] (-10% Energia)`
-          : allDone
-          ? `All ${queue.length} letters delivered! Mail Quest complete (+$${bonus} | -10% Energy)!`
-          : `Letter delivered to ${recipientName}! [${nextDelivered}/${queue.length}] (-10% Energy)`
-      );
-      const updated: PlayerSaveState = {
-        ...prev,
-        coins: prev.coins + bonus,
-        health: Math.max(0, prev.health - 10),
-        mailDelivered: (prev.mailDelivered ?? 0) + 1,
-        mailDeliveredCount: allDone ? 0 : nextDelivered,
-        mailQueue: allDone ? [] : queue,
-        chapterTasksDone: nextTasks,
-      };
-      setDialogue(buildNpcDialogue(npcId, updated));
-      return updated;
-    });
-  }, [buildNpcDialogue, dialogue, lang, saveState, showToast]);
+      setSaveState((prev) => {
+        if (!prev || prev.health < 10) return prev;
+        const queue = prev.mailQueue ?? [];
+        const delivered = prev.mailDeliveredCount ?? 0;
+        if (queue.length === 0 || delivered >= queue.length || queue[delivered] !== npcId) {
+          return prev;
+        }
+        audioService.playCoinSound();
+        const nextDelivered = delivered + 1;
+        const allDone = nextDelivered >= queue.length;
+        const prevTasks = prev.chapterTasksDone ?? [];
+        const nextTasks = allDone && !prevTasks.includes('ch1_mail') ? [...prevTasks, 'ch1_mail'] : prevTasks;
+        const bonus = allDone ? 200 : 0;
+        const recipientName = getNpcDisplay(npcId, lang).name;
+        showToast(
+          lang === 'pt-BR'
+            ? allDone
+              ? `Todas as ${queue.length} cartas foram entregues! Missão dos Correios concluída (+$${bonus} | -10% Energia)!`
+              : `Carta entregue para ${recipientName}! [${nextDelivered}/${queue.length}] (-10% Energia)`
+            : allDone
+            ? `All ${queue.length} letters delivered! Mail Quest complete (+$${bonus} | -10% Energy)!`
+            : `Letter delivered to ${recipientName}! [${nextDelivered}/${queue.length}] (-10% Energy)`
+        );
+        const updated: PlayerSaveState = {
+          ...prev,
+          coins: prev.coins + bonus,
+          health: Math.max(0, prev.health - 10),
+          mailDelivered: (prev.mailDelivered ?? 0) + 1,
+          mailDeliveredCount: allDone ? 0 : nextDelivered,
+          mailQueue: allDone ? [] : queue,
+          chapterTasksDone: nextTasks,
+        };
+        if (dialogue?.npcId === npcId) {
+          setDialogue(buildNpcDialogue(npcId, updated));
+        }
+        return updated;
+      });
+    },
+    [buildNpcDialogue, dialogue?.npcId, lang, saveState, showToast]
+  );
+
+  const handleDeliverMail = useCallback(() => {
+    if (!dialogue) return;
+    deliverMailToNpc(dialogue.npcId);
+  }, [deliverMailToNpc, dialogue]);
 
   const handleTalkFromDialogue = useCallback(() => {
     if (!dialogue || !saveState) return;
@@ -1880,7 +1837,7 @@ export function App() {
               inventory: {},
               foodInventory: {},
               giftsInventory: {},
-              tutorialDismissed: true,
+              tutorialDismissed: false,
               introCompleted: false,
               townHallChallengeAccepted: false,
               acceptedQuests: [],
@@ -1893,24 +1850,27 @@ export function App() {
             };
             await storageService.saveState(initialized);
             setSaveState(initialized);
+            setIntroDoorOpened(false);
+            setIntroTutorialSeen(false);
+            setWaitingIntroExit(false);
             setHotbarSlots([null, null, null]);
             setActiveSlot(0);
             setHasSave(true);
             setIntroDoorOpened(false);
             setGameSessionId((id) => id + 1);
-            setLoadingMessage(
-              lang === 'pt-BR' ? 'Entrando no seu novo apartamento...' : 'Entering your new apartment...'
-            );
-            setScreen('loading');
+            setWelcomeIntroPhase('in');
+            setScreen('playing');
             window.setTimeout(() => {
-              setScreen('playing');
-              audioService.playKnockSound();
+              setWelcomeIntroPhase('fadeout');
+            }, 2200);
+            window.setTimeout(() => {
+              setWelcomeIntroPhase('none');
               showToast(
                 lang === 'pt-BR'
                   ? 'Toc-toc-toc! Tem alguém batendo na porta do seu apartamento!'
                   : 'Knock-knock! Someone is knocking on your apartment door!'
               );
-            }, 700);
+            }, 3200);
           }}
           onClose={() => setScreen('home')}
         />
@@ -2012,6 +1972,7 @@ export function App() {
         onOpenMap={() => setIsMapOpen(true)}
         onOpenSuggestion={() => setIsSuggestionOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
+        onOpenMenu={() => setIsPauseOpen(true)}
         chapter1Completed={(saveState.currentChapter ?? 1) >= 2}
         onOpenChapter1Ending={() => setIsChapter1EndingOpen(true)}
         onUnsupportedFullscreen={() =>
@@ -2047,16 +2008,48 @@ export function App() {
         />
       )}
 
-      {!saveState.tutorialDismissed && (
-        <TutorialOverlay
-          lang={lang}
-          onDismiss={() =>
-            setSaveState((prev) =>
-              prev ? { ...prev, tutorialDismissed: true } : prev
-            )
-          }
-        />
+      {welcomeIntroPhase !== 'none' && (
+        <div
+          className={`fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black px-6 text-center transition-opacity duration-1000 ${
+            welcomeIntroPhase === 'fadeout' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <h1 className="font-pixel-title text-xl sm:text-3xl md:text-4xl text-[#f5eedc] tracking-wider drop-shadow-[0_3px_0_#3e2226]">
+            {lang === 'pt-BR' ? 'Bem-vindo a Yarville' : 'Welcome to Yarville'}
+          </h1>
+          <div className="w-28 h-1 bg-[#cf9359] my-4" />
+          <p className="font-pixel-body text-base sm:text-lg text-[#fae078]/90">
+            {lang === 'pt-BR' ? 'Conheça, explore e conquiste!' : 'Meet, explore and conquer!'}
+          </p>
+        </div>
       )}
+
+      {welcomeIntroPhase === 'none' &&
+        !saveState.tutorialDismissed &&
+        !saveState.introCompleted &&
+        !introTutorialSeen &&
+        !introDoorOpened &&
+        !isIntroCutsceneOpen && (
+          <TutorialOverlay
+            lang={lang}
+            phase="intro"
+            onDismiss={() => setIntroTutorialSeen(true)}
+          />
+        )}
+
+      {!saveState.tutorialDismissed &&
+        saveState.introCompleted &&
+        !waitingIntroExit && (
+          <TutorialOverlay
+            lang={lang}
+            phase="post_intro"
+            onDismiss={() =>
+              setSaveState((prev) =>
+                prev ? { ...prev, tutorialDismissed: true } : prev
+              )
+            }
+          />
+        )}
 
       {toast ? (
         <div
@@ -2082,7 +2075,13 @@ export function App() {
         </div>
       ) : null}
 
-      {interactionPrompt && saveState.tutorialDismissed && (
+      {interactionPrompt &&
+        welcomeIntroPhase === 'none' &&
+        !(
+          !saveState.tutorialDismissed &&
+          ((!saveState.introCompleted && !introTutorialSeen && !introDoorOpened && !isIntroCutsceneOpen) ||
+            (saveState.introCompleted && !waitingIntroExit))
+        ) && (
         <div
           className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-20 pixel-panel-dark font-bold text-center ${
             isMobileDevice
@@ -2112,7 +2111,12 @@ export function App() {
       />
 
       {isMobileDevice &&
-        saveState.tutorialDismissed &&
+        welcomeIntroPhase === 'none' &&
+        !(
+          !saveState.tutorialDismissed &&
+          ((!saveState.introCompleted && !introTutorialSeen && !introDoorOpened && !isIntroCutsceneOpen) ||
+            (saveState.introCompleted && !waitingIntroExit))
+        ) &&
         !isShopOpen &&
         !isAvatarOpen &&
         !isInventoryOpen &&
@@ -2125,6 +2129,7 @@ export function App() {
         !isCafeMenuOpen &&
         !isPauseOpen &&
         !isConsoleOpen &&
+        !farmMinigame &&
         !dialogue &&
         !activeJob && (
           <MobileControls lang={lang} interactionPrompt={interactionPrompt} />
@@ -2151,6 +2156,7 @@ export function App() {
           }}
           hotbarSlots={hotbarSlots}
           foodInventory={saveState.foodInventory}
+          giftsInventory={saveState.giftsInventory}
           onUpdateHotbar={setHotbarSlots}
           onConsumeFood={(foodId) => {
             const food = FOOD_CATALOG.find((f) => f.id === foodId);
@@ -2278,6 +2284,7 @@ export function App() {
           fishToSellValue={saveState.fishToSellValue ?? (saveState.fishToSell ?? 0) * 35}
           eggsCount={saveState.eggsCount ?? 0}
           milkCount={saveState.milkCount ?? 0}
+          avatar={saveState.avatar}
           onBuyClothing={handleBuyClothing}
           onBuyGift={handleBuyGift}
           onBuyFood={(foodId, price) => {
@@ -2383,6 +2390,28 @@ export function App() {
               return { ...prev, coins: prev.coins + earned, fishToSell: 0, fishToSellValue: 0 };
             });
           }}
+          canDeliverMail={
+            shopMode === 'market' &&
+            saveState.timeMinutes < 1080 &&
+            Boolean(
+              saveState.mailQueue &&
+                saveState.mailQueue.length > 0 &&
+                (saveState.mailDeliveredCount ?? 0) < saveState.mailQueue.length &&
+                saveState.mailQueue[saveState.mailDeliveredCount ?? 0] === 'marina'
+            )
+          }
+          onDeliverMail={() => {
+            deliverMailToNpc('marina');
+            setIsShopOpen(false);
+          }}
+          onTalkToKeeper={
+            shopMode === 'market' && saveState.timeMinutes < 1080
+              ? () => {
+                  setIsShopOpen(false);
+                  setDialogue(buildNpcDialogue('marina', saveState));
+                }
+              : undefined
+          }
           onClose={() => setIsShopOpen(false)}
         />
       )}
@@ -2457,6 +2486,27 @@ export function App() {
                 : 'The 4 tables are dirty! Interact with each one to clean them.'
             );
           }}
+          canDeliverMail={
+            saveState.timeMinutes < 1140 &&
+            Boolean(
+              saveState.mailQueue &&
+                saveState.mailQueue.length > 0 &&
+                (saveState.mailDeliveredCount ?? 0) < saveState.mailQueue.length &&
+                saveState.mailQueue[saveState.mailDeliveredCount ?? 0] === 'bento'
+            )
+          }
+          onDeliverMail={() => {
+            deliverMailToNpc('bento');
+            setIsCafeMenuOpen(false);
+          }}
+          onTalkToWill={
+            saveState.timeMinutes < 1140
+              ? () => {
+                  setIsCafeMenuOpen(false);
+                  setDialogue(buildNpcDialogue('bento', saveState));
+                }
+              : undefined
+          }
           onClose={() => setIsCafeMenuOpen(false)}
         />
       )}
@@ -2638,6 +2688,7 @@ export function App() {
                 ? {
                     ...prev,
                     introCompleted: true,
+                    tutorialDismissed: false,
                     acceptedQuests: prev.acceptedQuests?.includes('ch1_townhall')
                       ? prev.acceptedQuests
                       : ['ch1_townhall', ...(prev.acceptedQuests ?? [])],
@@ -2645,13 +2696,17 @@ export function App() {
                 : prev
             );
             EventBus.emit(GameEvents.PLAY_INTRO_EXIT);
+            setWaitingIntroExit(true);
             window.setTimeout(() => {
               setChapterBanner(
                 lang === 'pt-BR'
-                  ? 'Capítulo 1: Yarville Capítulo 1'
-                  : 'Chapter 1: Yarville Chapter 1'
+                  ? 'Capítulo 1: Conhecer antes de conquistar'
+                  : 'Chapter 1: Know Before You Conquer'
               );
-              window.setTimeout(() => setChapterBanner(null), 2600);
+              window.setTimeout(() => {
+                setChapterBanner(null);
+                setWaitingIntroExit(false);
+              }, 2400);
             }, 900);
           }}
         />
@@ -2787,7 +2842,127 @@ export function App() {
         />
       )}
 
-      {isHelpOpen && <HelpModal lang={lang} onClose={() => setIsHelpOpen(false)} />}
+      {isHelpOpen && (
+        <HelpModal
+          lang={lang}
+          onReplayTutorial={() => {
+            setIsHelpOpen(false);
+            setWaitingIntroExit(false);
+            setSaveState((prev) =>
+              prev ? { ...prev, tutorialDismissed: false } : prev
+            );
+          }}
+          onClose={() => setIsHelpOpen(false)}
+        />
+      )}
+
+      {farmMinigame && (
+        <FarmMinigameModal
+          lang={lang}
+          mode={farmMinigame.mode}
+          onComplete={() => {
+            const current = farmMinigame;
+            setFarmMinigame(null);
+            if (current.mode === 'egg') {
+              if (typeof current.nestIdx === 'number') {
+                EventBus.emit(GameEvents.EGG_HARVESTED, { nestIdx: current.nestIdx });
+              }
+              ensureItemInHotbar('egg');
+              audioService.playCoinSound();
+              setSaveState((prev) => {
+                if (!prev) return prev;
+                const nextEggs = (prev.eggsCount ?? 0) + 6;
+                const prevTasks = prev.chapterTasksDone ?? [];
+                let nextTasks = prevTasks.includes('ch3_farm') ? prevTasks : [...prevTasks, 'ch3_farm'];
+                if (prev.townHallChallengeAccepted) {
+                  const prevStreak = prev.eggStreakDays ?? 0;
+                  const nextEggStreak = prev.eggLastDay === prev.day ? prevStreak : prevStreak + 1;
+                  const milkStreak = prev.milkStreakDays ?? 0;
+                  const completedFarmJustNow =
+                    nextEggStreak >= 3 && milkStreak >= 3 && !nextTasks.includes('ch1_farm');
+                  if (completedFarmJustNow) nextTasks = [...nextTasks, 'ch1_farm'];
+                  const missionBonus = completedFarmJustNow ? 200 : 0;
+                  showToast(
+                    completedFarmJustNow
+                      ? lang === 'pt-BR'
+                        ? '+6 Ovos (+$30) e Missão da Fazenda concluída (+$200)!'
+                        : '+6 Eggs (+$30) & Farm Mission complete (+$200)!'
+                      : lang === 'pt-BR'
+                      ? `+6 Ovos frescos colhidos! (+$30 | Progresso: ${nextEggStreak}/3 dias)`
+                      : `+6 Fresh Eggs collected! (+$30 | Progress: ${nextEggStreak}/3 days)`
+                  );
+                  return {
+                    ...prev,
+                    coins: prev.coins + 30 + missionBonus,
+                    eggsCount: nextEggs,
+                    eggStreakDays: nextEggStreak,
+                    eggLastDay: prev.day,
+                    chapterTasksDone: nextTasks,
+                  };
+                }
+                showToast(
+                  lang === 'pt-BR'
+                    ? `+6 Ovos frescos colhidos! (+$30 | Total: ${nextEggs})`
+                    : `+6 Fresh Eggs collected! (+$30 | Total: ${nextEggs})`
+                );
+                return {
+                  ...prev,
+                  coins: prev.coins + 30,
+                  eggsCount: nextEggs,
+                  chapterTasksDone: nextTasks,
+                };
+              });
+            } else {
+              ensureItemInHotbar('milk');
+              audioService.playMilkSound();
+              setSaveState((prev) => {
+                if (!prev) return prev;
+                const nextMilk = (prev.milkCount ?? 0) + 1;
+                const prevTasks = prev.chapterTasksDone ?? [];
+                let nextTasks = prevTasks.includes('ch3_farm') ? prevTasks : [...prevTasks, 'ch3_farm'];
+                if (prev.townHallChallengeAccepted) {
+                  const prevStreak = prev.milkStreakDays ?? 0;
+                  const nextMilkStreak = prev.milkLastDay === prev.day ? prevStreak : prevStreak + 1;
+                  const eggStreak = prev.eggStreakDays ?? 0;
+                  const completedFarmJustNow =
+                    eggStreak >= 3 && nextMilkStreak >= 3 && !nextTasks.includes('ch1_farm');
+                  if (completedFarmJustNow) nextTasks = [...nextTasks, 'ch1_farm'];
+                  const missionBonus = completedFarmJustNow ? 200 : 0;
+                  if (completedFarmJustNow) audioService.playCoinSound();
+                  showToast(
+                    completedFarmJustNow
+                      ? lang === 'pt-BR'
+                        ? 'Leite tirado e Missão da Fazenda concluída (+$200)!'
+                        : 'Milk collected & Farm Mission complete (+$200)!'
+                      : lang === 'pt-BR'
+                      ? `+1 Leite fresco tirado! (Progresso: ${nextMilkStreak}/3 dias) — Venda no Mercado.`
+                      : `+1 Fresh Milk collected! (Progress: ${nextMilkStreak}/3 days) — Sell at the Market.`
+                  );
+                  return {
+                    ...prev,
+                    coins: prev.coins + missionBonus,
+                    milkCount: nextMilk,
+                    milkStreakDays: nextMilkStreak,
+                    milkLastDay: prev.day,
+                    chapterTasksDone: nextTasks,
+                  };
+                }
+                showToast(
+                  lang === 'pt-BR'
+                    ? `+1 Leite fresco tirado! (Total: ${nextMilk})`
+                    : `+1 Fresh Milk collected! (Total: ${nextMilk})`
+                );
+                return {
+                  ...prev,
+                  milkCount: nextMilk,
+                  chapterTasksDone: nextTasks,
+                };
+              });
+            }
+          }}
+          onClose={() => setFarmMinigame(null)}
+        />
+      )}
 
       {isChapter1EndingOpen && (
         <ChapterOneEndingModal

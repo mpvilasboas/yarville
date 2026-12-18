@@ -103,6 +103,7 @@ export function InventoryBar({
       )}
 
       <div
+        data-tutorial-target="hotbar"
         className={
           isMobile
             ? 'pixel-panel p-0.5 flex flex-col items-center gap-0.5'
@@ -135,6 +136,7 @@ export function InventoryBar({
         })}
 
         <button
+          data-tutorial-target="bag"
           type="button"
           onClick={onOpenInventory}
           className={`pixel-btn flex flex-col items-center justify-center gap-0.5 cursor-pointer ${

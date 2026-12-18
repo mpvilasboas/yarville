@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Briefcase, CheckCircle2, Gift, Heart, Lock, Mail, MessageSquare, Smile, X, Zap } from 'lucide-react';
 import { GIFT_CATALOG } from '../data/catalog';
-import { type Language, TEXT } from '../i18n/translations';
+import { getCatalogItemText, type Language, TEXT } from '../i18n/translations';
 import type { DialogueState } from '../types/game';
 import { PortraitCanvas } from './PortraitCanvas';
 
@@ -362,16 +362,23 @@ export function NpcDialogueModal({
           )}
 
           {!dialogue.petId && !dialogue.relation.giftedToday &&
-            ownedGifts.map((gift) => (
-              <button
-                key={gift.id}
-                onClick={() => onGiveGift(gift.id)}
-                className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Gift className="w-3.5 h-3.5" />
-                <span>{t.giveGift} ({giftsInventory[gift.id]})</span>
-              </button>
-            ))}
+            ownedGifts.map((gift) => {
+              const gTxt = getCatalogItemText(gift.id, lang, gift.name, gift.description);
+              return (
+                <button
+                  key={gift.id}
+                  onClick={() => onGiveGift(gift.id)}
+                  className="pixel-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  title={`${gTxt.name}: +${gift.friendshipGain} ${lang === 'pt-BR' ? 'Amizade' : 'Friendship'}, +${gift.romanceGain} Romance`}
+                >
+                  <span>{gift.emoji}</span>
+                  <span>
+                    {gTxt.name} (x{giftsInventory[gift.id]}) · +{gift.friendshipGain}♥
+                    {gift.romanceGain > 0 ? ` +${gift.romanceGain}❤` : ''}
+                  </span>
+                </button>
+              );
+            })}
         </div>
       </div>
     </div>

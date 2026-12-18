@@ -1,0 +1,32 @@
+name: Yarville CI
+
+on:
+  push:
+    branches: [main, test/no-countdown]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & Production Build
+        run: npm run build
+
+      - name: Unit & Game Data Integrity Tests
+        run: npm test
+
+      - name: Headless Chrome E2E Smoke Test
+        run: npm run test:e2e

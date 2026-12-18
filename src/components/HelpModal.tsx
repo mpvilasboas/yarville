@@ -4,10 +4,11 @@ import type { Language } from '../i18n/translations';
 
 interface HelpModalProps {
   lang: Language;
+  onReplayTutorial?: () => void;
   onClose: () => void;
 }
 
-export function HelpModal({ lang, onClose }: HelpModalProps) {
+export function HelpModal({ lang, onReplayTutorial, onClose }: HelpModalProps) {
   const isPt = lang === 'pt-BR';
 
   useEffect(() => {
@@ -108,12 +109,23 @@ export function HelpModal({ lang, onClose }: HelpModalProps) {
           </ul>
         </div>
 
-        <button
-          onClick={onClose}
-          className="pixel-btn py-2 px-4 text-xs font-bold cursor-pointer self-end"
-        >
-          {isPt ? 'Entendi!' : 'Got it!'}
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {onReplayTutorial && (
+            <button
+              type="button"
+              onClick={onReplayTutorial}
+              className="pixel-btn py-2 px-3 text-xs font-bold cursor-pointer bg-[#fae078]"
+            >
+              {isPt ? 'Ver Tutorial Interativo' : 'Replay Interactive Tutorial'}
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="pixel-btn py-2 px-4 text-xs font-bold cursor-pointer"
+          >
+            {isPt ? 'Entendi!' : 'Got it!'}
+          </button>
+        </div>
       </div>
     </div>
   );

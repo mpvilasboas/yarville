@@ -92,6 +92,8 @@ import {
   createTreeSprite,
   createTreeStumpSprite,
   createUmbrellaSprite,
+  createWardrobeSprite,
+  createFittingRoomSprite,
   createWaterFishTile,
   createWaterTile,
   createWoodFloorTile,
@@ -395,6 +397,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       private coffeeGateSprites: Phaser.GameObjects.Image[] = [];
       private cafeTableSprites: Phaser.GameObjects.Image[] = [];
       private cleanedCafeTables = new Set<number>();
+      private coopNestSprites: Phaser.GameObjects.Image[] = [];
+      private introDoorGuide: Phaser.GameObjects.GameObject[] = [];
 
       private playerX = 4.5;
       private playerY = 5.0;
@@ -555,6 +559,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.registerCanvasTex('market_fridge', createMarketFridgeSprite());
         this.registerCanvasTex('market_produce', createProduceBinSprite());
         this.registerCanvasTex('tailor_mannequin', createTailorMannequinSprite());
+        this.registerCanvasTex('tailor_fitting_room', createFittingRoomSprite());
+        this.registerCanvasTex('furn_wardrobe', createWardrobeSprite());
         this.registerCanvasTex('sewing_table', createSewingTableSprite());
         this.registerCanvasTex('lumber_rack', createLumberRackSprite());
         this.registerCanvasTex('workbench', createWorkbenchSprite());
@@ -682,7 +688,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
         this.input.keyboard!.on('keydown', (e: KeyboardEvent) => {
           if (isInputFocused) return;
-          if (e.code === 'Space') {
+          if (e.code === 'Space' || e.key === ' ') {
+            if (document.activeElement instanceof HTMLButtonElement) {
+              document.activeElement.blur();
+            }
             e.preventDefault();
             this.handleSpaceInteract();
           }
@@ -1146,6 +1155,30 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           .setDepth(5.65 * TILE);
         this.entityLayer.add([npcKitchen, npcStove]);
         this.solidBoxes.push({ minX: 0.3, maxX: 2.7, minY: 4.8, maxY: 5.7 });
+
+        // Wardrobe in NPC house so player can change clothes anytime
+        const wardrobe = this.add
+          .image(0.2 * TILE, 2.7 * TILE, 'furn_wardrobe')
+          .setOrigin(0, 0)
+          .setDepth(4.1 * TILE)
+          .setInteractive({ useHandCursor: true });
+        this.entityLayer.add(wardrobe);
+        this.solidBoxes.push({ minX: 0.2, maxX: 1.5, minY: 2.8, maxY: 4.1 });
+        const openWardrobe = () => EventBus.emit(GameEvents.OPEN_AVATAR_CUSTOMIZER);
+        wardrobe.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+          if (isInputFocused) return;
+          if (ptr.leftButtonDown()) openWardrobe();
+        });
+        this.interactables.push({
+          x: 1.8,
+          y: 3.6,
+          radius: 1.5,
+          prompt:
+            currentLang === 'pt-BR'
+              ? '[Espaço / Clicar] Armário (Trocar de Roupa)'
+              : '[Space / Click] Wardrobe (Change Outfit)',
+          onInteract: openWardrobe,
+        });
         // Unique NPC schedule: only inside their home after their curfew/closing time
         const homeStart =
           npcId === 'marina'
@@ -1161,6 +1194,13 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             : 1230;
         if (timeMinutes >= homeStart) {
           this.spawnNpc(npcId, cols / 2, rows / 2);
+        }
+      }
+
+      public markNestCollected(_nestIdx: number) {
+        for (let i = 0; i < 6; i++) {
+          eggsCollectedNests.add(i);
+          this.coopNestSprites[i]?.setTexture('nest_empty');
         }
       }
 
@@ -1191,6 +1231,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.choppableTrees = [];
         this.coffeeGateSprites = [];
         this.cafeTableSprites = [];
+        this.coopNestSprites = [];
+        this.introDoorGuide = [];
 
         if (loc === 'room') {
           this.mapCols = APT_COLS;
@@ -1205,9 +1247,71 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.drawInteriorRoom(this.mapCols, this.mapRows, floorKey, wallDef?.primaryColor || '#cfc5cd');
 
           const doorX = Math.floor(this.mapCols / 2);
-          const mat = this.add.rectangle(doorX * TILE, (this.mapRows - 1) * TILE + 6, TILE, 10, 0xab6527).setOrigin(0, 0);
+          const mat = this.add
+            .rectangle(doorX * TILE, (this.mapRows - 1) * TILE + 6, TILE, 10, 0xab6527)
+            .setStrokeStyle(1, 0x3e2226)
+            .setOrigin(0, 0);
           this.worldLayer.add(mat);
           this.doorTriggers.push({ x: doorX + 0.5, y: this.mapRows - 0.45, radius: 0.78, target: 'town' });
+
+          // Pixel-art bouncing pointer & sign pointing directly at the door until opened
+          if (!introCompleted && !introGuestsSpawned) {
+            const cx = (doorX + 0.5) * TILE;
+            const cy = (this.mapRows - 1) * TILE + 11;
+
+            const glowRing = this.add
+              .rectangle(cx, cy, TILE + 8, 14, 0xfae078, 0.45)
+              .setStrokeStyle(1, 0xfae078, 0.9)
+              .setDepth(6500);
+            this.tweens.add({
+              targets: glowRing,
+              alpha: { from: 0.35, to: 0.85 },
+              duration: 600,
+              yoyo: true,
+              repeat: -1,
+            });
+
+            const arrow = this.add.graphics().setDepth(6501);
+            // Crisp pixel-art downward arrow (dark #3e2226 outline + #fae078 gold fill)
+            arrow.fillStyle(0x3e2226, 1);
+            arrow.fillRect(cx - 3, cy - 22, 6, 8);
+            arrow.fillRect(cx - 7, cy - 15, 14, 3);
+            arrow.fillRect(cx - 5, cy - 12, 10, 3);
+            arrow.fillRect(cx - 3, cy - 9, 6, 3);
+            arrow.fillRect(cx - 1, cy - 6, 2, 2);
+
+            arrow.fillStyle(0xfae078, 1);
+            arrow.fillRect(cx - 2, cy - 21, 4, 8);
+            arrow.fillRect(cx - 5, cy - 14, 10, 2);
+            arrow.fillRect(cx - 3, cy - 12, 6, 2);
+            arrow.fillRect(cx - 1, cy - 10, 2, 3);
+
+            const signBg = this.add
+              .rectangle(cx, cy - 30, 42, 13, 0xf5eedc)
+              .setStrokeStyle(1, 0x3e2226)
+              .setDepth(6501);
+            const signTxt = this.add
+              .text(cx, cy - 30, currentLang === 'pt-BR' ? 'PORTA' : 'DOOR', {
+                fontFamily: 'Silkscreen, monospace',
+                fontSize: '8px',
+                color: '#3e2226',
+              })
+              .setOrigin(0.5, 0.5)
+              .setResolution(2)
+              .setDepth(6502);
+
+            this.tweens.add({
+              targets: [arrow, signBg, signTxt],
+              y: '-=4',
+              duration: 520,
+              ease: 'Sine.easeInOut',
+              yoyo: true,
+              repeat: -1,
+            });
+
+            this.entityLayer.add([glowRing, arrow, signBg, signTxt]);
+            this.introDoorGuide.push(glowRing, arrow, signBg, signTxt);
+          }
 
           // Bed (vertical, headboard at top)
           const bed = this.add.image(1 * TILE, 0.3 * TILE, 'furn_bed').setOrigin(0, 0).setDepth(2 * TILE);
@@ -2702,6 +2806,30 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             this.entityLayer.add(man);
             this.solidBoxes.push({ minX: mx + 0.1, maxX: mx + 0.9, minY: 6.1, maxY: 6.9 });
           }
+
+          // Fitting room / wardrobe booth in Tailor Shop to buy outfits
+          const fittingRoom = this.add
+            .image(11.1 * TILE, 4.3 * TILE, 'tailor_fitting_room')
+            .setOrigin(0, 0)
+            .setDepth(6.1 * TILE)
+            .setInteractive({ useHandCursor: true });
+          this.entityLayer.add(fittingRoom);
+          this.solidBoxes.push({ minX: 11.1, maxX: 12.9, minY: 4.5, maxY: 6.1 });
+          const openTailorShop = () => EventBus.emit(GameEvents.OPEN_TAILOR_SHOP);
+          fittingRoom.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+            if (isInputFocused) return;
+            if (ptr.leftButtonDown()) openTailorShop();
+          });
+          this.interactables.push({
+            x: 12.0,
+            y: 6.5,
+            radius: 1.8,
+            prompt:
+              currentLang === 'pt-BR'
+                ? '[Espaço / Clicar] Provador (Comprar Roupas)'
+                : '[Space / Click] Fitting Room (Buy Outfits)',
+            onInteract: openTailorShop,
+          });
           if (timeMinutes < 1140) {
             this.spawnNpc('gina', 7, 2.2, 1140);
           }
@@ -2769,17 +2897,17 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.solidBoxes.push({ minX: 5.5, maxX: 10.5, minY: 1.9, maxY: 2.9 });
           if (timeMinutes < 1080) {
             this.spawnNpc('rufus', 8.0, 1.5, 1080);
+            this.interactables.push({
+              x: 8.0,
+              y: 3.4,
+              radius: 1.8,
+              prompt:
+                currentLang === 'pt-BR'
+                  ? '[Espaço] Falar com Rufus / Vender Madeira (+$5 cada)'
+                  : '[Space] Talk to Rufus / Sell Wood (+$5 each)',
+              onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'rufus' }),
+            });
           }
-          this.interactables.push({
-            x: 8.0,
-            y: 3.4,
-            radius: 1.8,
-            prompt:
-              currentLang === 'pt-BR'
-                ? '[Espaço] Falar com Rufus / Vender Madeira (+$5 cada)'
-                : '[Space] Talk to Rufus / Sell Wood (+$5 each)',
-            onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'rufus' }),
-          });
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'post_office') {
@@ -2858,6 +2986,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.solidBoxes.push({ minX: 7.5, maxX: 10.5, minY: 2.5, maxY: 3.4 });
           if (timeMinutes < 1080) {
             this.spawnNpc('sara', 9, 1.8, 1080);
+            this.interactables.push({
+              x: 9.0,
+              y: 3.8,
+              radius: 1.8,
+              prompt:
+                currentLang === 'pt-BR'
+                  ? '[Espaço] Balcão da Biblioteca (Falar com Sara)'
+                  : '[Space] Library Desk (Talk to Sara)',
+              onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'sara' }),
+            });
           }
 
           // 10 Lore Bookshelves arranged across the library
@@ -3038,6 +3176,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               .setDepth(2.3 * TILE)
               .setInteractive({ useHandCursor: true });
             this.entityLayer.add(nestSpr);
+            this.coopNestSprites[idx] = nestSpr;
             this.solidBoxes.push({ minX: nx, maxX: nx + 1.0, minY: 1.3, maxY: 2.3 });
 
             const collect = () => {
@@ -3050,9 +3189,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 );
                 return;
               }
-              eggsCollectedNests.add(idx);
-              nestSpr.setTexture('nest_empty');
-              EventBus.emit(GameEvents.COLLECT_EGG);
+              EventBus.emit(GameEvents.COLLECT_EGG, { nestIdx: idx });
             };
             nestSpr.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
               if (isInputFocused) return;
@@ -3623,20 +3760,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             return false;
           }
         }
-        // Make solid animals (Serrano, cows, pigs, dogs, Emma) non-walkable without ever trapping the player
-        if (!ignoreAnimal) {
-          for (const a of this.farmAnimals) {
-            if (!a.sprite.visible || a.kind === 'chicken') continue;
-            const ar = a.kind === 'serrano' || a.kind === 'cow' ? 0.52 : a.kind === 'pig' ? 0.4 : 0.3;
-            const nextDist = Math.hypot(wx - a.x, wy - a.y);
-            if (nextDist < ar + 0.1) {
-              const currDist = Math.hypot(this.playerX - a.x, this.playerY - a.y);
-              // Always allow stepping away if already overlapping so the player can never get stuck
-              if (nextDist > currDist) continue;
-              return false;
-            }
-          }
-        } else {
+        // Animals do not block player movement so they never obstruct doors or narrow paths
+        if (ignoreAnimal) {
           // Moving animals should not walk onto the player's tile
           if (Math.hypot(wx - this.playerX, wy - this.playerY) < 0.55) {
             return false;
@@ -3845,6 +3970,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 if (!introGuestsSpawned) {
                   introGuestsSpawned = true;
                   introGuestsEntering = true;
+                  for (const gObj of this.introDoorGuide) gObj.destroy();
+                  this.introDoorGuide = [];
                   EventBus.emit(GameEvents.INTRO_DOOR_OPENED);
                   this.input?.keyboard?.resetKeys();
                   this.playerX = 10.5;
@@ -4671,9 +4798,15 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
     const onVirtualInteract = () => {
       scene.triggerInteract();
     };
+    const onEggHarvested = (payload?: { nestIdx?: number }) => {
+      if (typeof payload?.nestIdx === 'number') {
+        scene.markNestCollected(payload.nestIdx);
+      }
+    };
 
     EventBus.on(GameEvents.VIRTUAL_MOVE, onVirtualMove);
     EventBus.on(GameEvents.VIRTUAL_INTERACT, onVirtualInteract);
+    EventBus.on(GameEvents.EGG_HARVESTED, onEggHarvested);
     EventBus.on(GameEvents.PLAY_INTRO_EXIT, onPlayIntroExit);
     EventBus.on(GameEvents.SELECT_HOTBAR_ITEM, onSelectHotbarItem);
     EventBus.on(GameEvents.UPDATE_AVATAR, onUpdateAvatar);
@@ -4688,6 +4821,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
     return () => {
       EventBus.off(GameEvents.VIRTUAL_MOVE, onVirtualMove);
       EventBus.off(GameEvents.VIRTUAL_INTERACT, onVirtualInteract);
+      EventBus.off(GameEvents.EGG_HARVESTED, onEggHarvested);
       EventBus.off(GameEvents.PLAY_INTRO_EXIT, onPlayIntroExit);
       EventBus.off(GameEvents.SELECT_HOTBAR_ITEM, onSelectHotbarItem);
       EventBus.off(GameEvents.UPDATE_AVATAR, onUpdateAvatar);

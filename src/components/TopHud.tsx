@@ -7,6 +7,7 @@ import {
   Mail,
   Map as MapIcon,
   Maximize2,
+  Menu,
   MessageSquarePlus,
   Minimize2,
   User,
@@ -37,6 +38,7 @@ interface TopHudProps {
   onOpenMap: () => void;
   onOpenSuggestion: () => void;
   onOpenHelp: () => void;
+  onOpenMenu?: () => void;
   onUnsupportedFullscreen?: () => void;
   chapter1Completed?: boolean;
   onOpenChapter1Ending?: () => void;
@@ -79,6 +81,7 @@ export function TopHud({
   onOpenMap,
   onOpenSuggestion,
   onOpenHelp,
+  onOpenMenu,
   onUnsupportedFullscreen,
   chapter1Completed = false,
   onOpenChapter1Ending,
@@ -87,6 +90,21 @@ export function TopHud({
   const [isFullscreen, setIsFullscreen] = useState(
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
+  const [isPortraitMobile, setIsPortraitMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
+  );
+
+  useEffect(() => {
+    const updateOrientation = () => {
+      setIsPortraitMobile(window.innerHeight > window.innerWidth);
+    };
+    window.addEventListener('resize', updateOrientation);
+    window.addEventListener('orientationchange', updateOrientation);
+    return () => {
+      window.removeEventListener('resize', updateOrientation);
+      window.removeEventListener('orientationchange', updateOrientation);
+    };
+  }, []);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -120,6 +138,7 @@ export function TopHud({
       <div className={`pointer-events-auto flex flex-col ${isMobile ? 'gap-1' : 'gap-2'}`}>
         <div className={`flex items-center flex-wrap ${isMobile ? 'gap-1' : 'gap-2'}`}>
           <button
+            data-tutorial-target="profile"
             onClick={onOpenAvatar}
             className={`pixel-panel flex items-center font-bold cursor-pointer hover:bg-[#fae078] ${
               isMobile ? 'px-1.5 py-0.5 gap-1 text-[9px]' : 'px-3 py-1.5 gap-2 text-xs'
@@ -190,6 +209,17 @@ export function TopHud({
             )}
           </div>
 
+          {isMobile && !isPortraitMobile && onOpenMenu && (
+            <button
+              onClick={onOpenMenu}
+              className="pixel-btn p-1 cursor-pointer"
+              title={lang === 'pt-BR' ? 'Menu (Esc)' : 'Menu (Esc)'}
+              aria-label="Menu"
+            >
+              <Menu className="w-3 h-3 text-[#5a3d28]" />
+            </button>
+          )}
+
           {chapter1Completed && onOpenChapter1Ending && (
             <button
               onClick={onOpenChapter1Ending}
@@ -201,6 +231,7 @@ export function TopHud({
           )}
 
           <button
+            data-tutorial-target="map"
             onClick={onOpenMap}
             className={`pixel-btn flex items-center gap-1 font-bold cursor-pointer ${
               isMobile ? 'px-1.5 py-1 text-[10px]' : 'px-2.5 py-2 text-xs'
@@ -212,6 +243,7 @@ export function TopHud({
           </button>
 
           <button
+            data-tutorial-target="suggestion"
             onClick={onOpenSuggestion}
             className={`pixel-btn cursor-pointer ${isMobile ? 'p-1' : 'p-2'}`}
             title={lang === 'pt-BR' ? 'Enviar Sugestão' : 'Send Suggestion'}
@@ -220,6 +252,7 @@ export function TopHud({
           </button>
 
           <button
+            data-tutorial-target="help"
             onClick={onOpenHelp}
             className={`pixel-btn cursor-pointer ${isMobile ? 'p-1' : 'p-2'}`}
             title={lang === 'pt-BR' ? 'Comandos e Dicas (?)' : 'Controls & Tips (?)'}
@@ -261,6 +294,17 @@ export function TopHud({
             )}
           </button>
         </div>
+
+        {isMobile && isPortraitMobile && onOpenMenu && (
+          <button
+            onClick={onOpenMenu}
+            className="pixel-btn px-2 py-1 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+            title={lang === 'pt-BR' ? 'Menu (Esc)' : 'Menu (Esc)'}
+          >
+            <Menu className="w-3 h-3 text-[#5a3d28]" />
+            <span>Menu</span>
+          </button>
+        )}
 
         {mailQueue && mailQueue.length > 0 && mailDeliveredCount < mailQueue.length && (
           <div

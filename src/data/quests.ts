@@ -7,9 +7,9 @@ export function getNpcLocationHint(npcId: NpcId, lang: 'en' | 'pt-BR'): string {
     case 'bento':
       return isPt ? 'Cafeteria' : 'Coffee Shop';
     case 'marina':
-      return isPt ? 'Supermercado' : 'Supermarket';
+      return isPt ? 'Mercado' : 'Market';
     case 'clara':
-      return isPt ? 'Praça da Cidade' : 'Town Plaza';
+      return isPt ? 'Rua Principal' : 'Main Street';
     case 'lucas':
     case 'maya':
     case 'leo':
@@ -36,7 +36,7 @@ export function getNpcLocationHint(npcId: NpcId, lang: 'en' | 'pt-BR'): string {
     case 'arthur':
       return isPt ? 'Fazenda da Família' : 'Family Farm';
     case 'roberta':
-      return isPt ? 'Atelier de Arte' : 'Art Atelier';
+      return isPt ? 'Atelier' : 'Art Atelier';
     default:
       return isPt ? 'Cidade' : 'Town';
   }

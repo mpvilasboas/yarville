@@ -3112,3 +3112,68 @@ export function createDogBedSprite(variant: 'blue' | 'rose'): HTMLCanvasElement 
 
   return c;
 }
+
+/** 22x28 Wooden Wardrobe Sprite for NPC Houses */
+export function createWardrobeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(22, 28);
+  const out = '#3e2226';
+  const woodDark = '#6b3e2e';
+  const woodMid = '#8c5339';
+  const woodLight = '#ab6527';
+  const knob = '#fae078';
+
+  p(ctx, 1, 1, out, 20, 26);
+  p(ctx, 2, 2, woodDark, 18, 24);
+  // Top cornice
+  p(ctx, 1, 1, out, 20, 3);
+  p(ctx, 2, 2, woodLight, 18, 2);
+  // Left & right doors
+  p(ctx, 3, 5, woodMid, 7, 17);
+  p(ctx, 12, 5, woodMid, 7, 17);
+  p(ctx, 4, 6, woodLight, 5, 2);
+  p(ctx, 13, 6, woodLight, 5, 2);
+  // Center seam & brass knobs
+  p(ctx, 10, 5, out, 2, 17);
+  p(ctx, 8, 12, knob, 2, 2);
+  p(ctx, 12, 12, knob, 2, 2);
+  // Bottom drawer
+  p(ctx, 3, 23, woodMid, 16, 2);
+  p(ctx, 10, 23, knob, 2, 1);
+
+  return c;
+}
+
+/** 30x34 Tailor Shop Fitting Room / Wardrobe Booth Sprite */
+export function createFittingRoomSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(30, 34);
+  const out = '#3e2226';
+  const woodDark = '#6b3e2e';
+  const woodLight = '#cf9359';
+  const curtainDark = '#8b2938';
+  const curtainMid = '#bf3f4d';
+  const curtainLight = '#eb7a6c';
+  const mirror = '#bde4f4';
+
+  // Outer booth frame
+  p(ctx, 1, 1, out, 28, 32);
+  p(ctx, 2, 2, woodDark, 26, 30);
+  p(ctx, 2, 2, woodLight, 26, 3);
+  // Interior dark + mirror on left
+  p(ctx, 4, 6, '#2a1d24', 22, 25);
+  p(ctx, 6, 8, '#5f5a75', 8, 18);
+  p(ctx, 7, 9, mirror, 6, 16);
+  p(ctx, 8, 10, '#ffffff', 2, 6);
+  // Hanger + dress inside
+  p(ctx, 18, 9, '#fae078', 4, 1);
+  p(ctx, 17, 11, '#5da0c9', 6, 10);
+  p(ctx, 16, 16, '#5da0c9', 8, 6);
+  // Draped crimson curtain on right side
+  p(ctx, 19, 6, curtainDark, 7, 25);
+  p(ctx, 20, 6, curtainMid, 5, 24);
+  p(ctx, 21, 7, curtainLight, 2, 22);
+  p(ctx, 18, 17, '#fae078', 3, 2);
+  // Top rod
+  p(ctx, 3, 5, '#e2e8f0', 24, 1);
+
+  return c;
+}
