@@ -204,10 +204,10 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         : 'none';
       setFoldMode(nextFold);
 
-      const availW = Math.max(200, Math.min(960, vw - (isLandscapeMobile ? 52 : 44)));
+      const availW = Math.max(200, Math.min(960, vw - (isLandscapeMobile ? 76 : 64)));
       const availH = Math.max(
         120,
-        vh - (isLandscapeMobile ? 96 : isPortraitMobile ? 185 : 150)
+        vh - (isLandscapeMobile ? 104 : isPortraitMobile ? 188 : 150)
       );
       const targetW = nextFold === 'horizontal' ? HALF_STAGE_W : MAP_STAGE_W;
       const targetH = nextFold === 'vertical' ? HALF_STAGE_H : MAP_STAGE_H;
@@ -561,11 +561,11 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-1.5 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[96dvh] w-fit max-w-[calc(100vw-12px)] flex-col overflow-hidden rounded-xl border-4 bg-[#f4e7cb] p-2 shadow-[0_20px_55px_rgba(0,0,0,0.7)] sm:p-4"
+        className="relative flex max-h-[96dvh] w-fit max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl border-4 bg-[#f4e7cb] p-2.5 shadow-[0_20px_55px_rgba(0,0,0,0.7)] sm:p-3"
         style={{
           borderColor: seasonMeta.borderCol,
           backgroundImage: seasonMeta.paperBg,
@@ -592,13 +592,13 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             </div>
           </div>
 
-          {/* Inline compact toggle in landscape mobile so map gets full vertical space */}
+          {/* Inline equal-width toggle in landscape mobile */}
           {foldMode === 'vertical' && (
-            <div className="flex items-center gap-1">
+            <div className="grid grid-cols-2 gap-1.5 w-56 shrink-0">
               <button
                 type="button"
                 onClick={() => setMapHalf(0)}
-                className={`rounded border-2 px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                className={`rounded border-2 px-2 py-1 text-[10px] font-bold text-center whitespace-nowrap transition cursor-pointer ${
                   mapHalf === 0
                     ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
                     : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
@@ -609,7 +609,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               <button
                 type="button"
                 onClick={() => setMapHalf(1)}
-                className={`rounded border-2 px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                className={`rounded border-2 px-2 py-1 text-[10px] font-bold text-center whitespace-nowrap transition cursor-pointer ${
                   mapHalf === 1
                     ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
                     : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
@@ -629,30 +629,30 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           </button>
         </div>
 
-        {/* Folded Map Controls on Portrait Mobile (Left / Right) */}
+        {/* Folded Map Controls on Portrait Mobile (equal-width grid) */}
         {foldMode === 'horizontal' && (
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className="mb-1.5 grid grid-cols-2 gap-2 w-full">
             <button
               type="button"
               onClick={() => setMapHalf(0)}
-              className={`flex-1 rounded border-2 px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
+              className={`rounded border-2 px-2 py-1.5 text-[10px] font-bold text-center whitespace-nowrap transition cursor-pointer ${
                 mapHalf === 0
                   ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
                   : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
               }`}
             >
-              ◀ {isPt ? 'Lado Esquerdo (1/2)' : 'Left Side (1/2)'}
+              ◀ {isPt ? 'Esquerda (1/2)' : 'Left (1/2)'}
             </button>
             <button
               type="button"
               onClick={() => setMapHalf(1)}
-              className={`flex-1 rounded border-2 px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
+              className={`rounded border-2 px-2 py-1.5 text-[10px] font-bold text-center whitespace-nowrap transition cursor-pointer ${
                 mapHalf === 1
                   ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
                   : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
               }`}
             >
-              {isPt ? 'Lado Direito (2/2)' : 'Right Side (2/2)'} ▶
+              {isPt ? 'Direita (2/2)' : 'Right (2/2)'} ▶
             </button>
           </div>
         )}
