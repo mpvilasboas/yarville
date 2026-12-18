@@ -2539,7 +2539,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           const bushes = [
             [9, 12 + CY], [15, 13 + CY], [25, 13 + CY], [37, 13 + CY],
-            [9, 25 + CY], [14, 25 + CY], [17, 25 + CY], [23, 25 + CY], [30, 25 + CY], [37, 25 + CY], [44, 25 + CY],
+            [14, 25 + CY], [23, 25 + CY], [37, 25 + CY], [44, 25 + CY],
             [73, 44], [81, 44],
           ];
           for (const [bx, by] of bushes) {
