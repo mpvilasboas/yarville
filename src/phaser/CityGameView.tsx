@@ -1200,6 +1200,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         if (timeMinutes >= homeStart) {
           this.spawnNpc(npcId, cols / 2, rows / 2);
         }
+        this.addIndoorXmasTree(cols - 1.2, rows - 1.4);
+      }
+
+      private addIndoorXmasTree(gx: number, gy: number) {
+        if (!CHRISTMAS_THEME) return;
+        const xt = this.add
+          .image(gx * TILE, gy * TILE, 'xmas_tree')
+          .setOrigin(0.5, 0.92)
+          .setScale(0.82)
+          .setDepth(gy * TILE);
+        this.entityLayer.add(xt);
+        this.solidBoxes.push({ minX: gx - 0.55, maxX: gx + 0.55, minY: gy - 0.45, maxY: gy + 0.15 });
       }
 
       public markNestCollected(_nestIdx: number) {
@@ -1320,6 +1332,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           // Bed (vertical, headboard at top)
           const bed = this.add.image(1 * TILE, 0.3 * TILE, 'furn_bed').setOrigin(0, 0).setDepth(2 * TILE);
+          this.addIndoorXmasTree(12.2, 1.8);
           this.entityLayer.add(bed);
           this.solidBoxes.push({ minX: 1.1, maxX: 2.9, minY: 0.4, maxY: 2.2 });
           this.interactables.push({
@@ -1475,21 +1488,44 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             this.worldLayer.add(this.add.image(0, 0, bakedKey).setOrigin(0, 0));
 
             if (CHRISTMAS_THEME) {
-              // Just 2 centerpiece Christmas trees & 2 snowmen (instead of spamming trees everywhere)
-              const xmasTrees: Array<[number, number]> = [
-                [29.8, 31.0],
-                [14.2, 13.0],
-              ];
-              for (const [tx, ty] of xmasTrees) {
-                const xt = this.add
-                  .image(tx * TILE, ty * TILE, 'xmas_tree')
-                  .setOrigin(0.5, 0.92)
-                  .setDepth(ty * TILE);
-                this.entityLayer.add(xt);
+              // Giant centerpiece public Christmas Tree in the open plaza below the central sidewalk (between Sanduba parking & Hospital)
+              const px = 27.5 * TILE;
+              const py = 48.2 * TILE;
+              const plazaPad = this.add
+                .circle(px, py - 8, 38, 0xf8fafc, 0.65)
+                .setStrokeStyle(2, 0xcf9359)
+                .setDepth(10);
+              this.worldLayer.add(plazaPad);
+
+              const giantTree = this.add
+                .image(px, py, 'xmas_tree')
+                .setOrigin(0.5, 0.92)
+                .setScale(1.85)
+                .setDepth(py);
+              this.entityLayer.add(giantTree);
+              this.solidBoxes.push({ minX: 26.5, maxX: 28.5, minY: 46.8, maxY: 48.3 });
+
+              // Twinkling fairy lights ringing the giant tree plaza
+              const ringCols = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
+              for (let i = 0; i < 12; i++) {
+                const ang = (Math.PI * 2 * i) / 12;
+                const bx = px + Math.cos(ang) * 38;
+                const by = py - 8 + Math.sin(ang) * 38;
+                const bulb = this.add.rectangle(bx, by, 4, 4, ringCols[i % ringCols.length]).setDepth(py + 2);
+                this.entityLayer.add(bulb);
+                this.tweens.add({
+                  targets: bulb,
+                  alpha: { from: 0.35, to: 1 },
+                  duration: 450 + (i % 4) * 160,
+                  yoyo: true,
+                  repeat: -1,
+                });
               }
+
+              // Two cozy snowmen flanking the giant tree plaza (not scattered on the street)
               const snowmen: Array<[number, number]> = [
-                [14.6, 31.8],
-                [46.8, 31.8],
+                [24.9, 48.0],
+                [30.1, 48.0],
               ];
               for (const [sx, sy] of snowmen) {
                 const sm = this.add
@@ -1498,6 +1534,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                   .setDepth(sy * TILE);
                 this.entityLayer.add(sm);
               }
+
               // Twinkling Christmas garland lights along main avenue sidewalk
               const lightColors = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
               for (let lx = 8; lx <= 78; lx += 2) {
@@ -2719,6 +2756,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (timeMinutes < 1140) {
             this.spawnNpc('bento', 7.5, 1.7, 1140);
           }
+          this.addIndoorXmasTree(14.2, 2.2);
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'supermarket') {
@@ -2838,6 +2876,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (timeMinutes < 1080) {
             this.spawnNpc('marina', 9.0, 1.5);
           }
+          this.addIndoorXmasTree(1.6, 11.4);
           this.playerX = 9.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'office') {
@@ -2921,6 +2960,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               });
             }
           }
+          this.addIndoorXmasTree(1.6, 2.0);
           this.playerX = 9.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'tailor_shop') {
@@ -2982,6 +3022,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             prompt: currentLang === 'pt-BR' ? '[Espaço] Comprar Roupas com Gina' : '[Space] Buy Outfits from Gina',
             onInteract: () => EventBus.emit(GameEvents.OPEN_TAILOR_SHOP),
           });
+          this.addIndoorXmasTree(12.6, 2.0);
           this.playerX = 7.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'construction_shop') {
@@ -3050,6 +3091,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'rufus' }),
             });
           }
+          this.addIndoorXmasTree(1.8, 9.6);
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'post_office') {
@@ -3108,6 +3150,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 : '[Space] Talk to Jairo (Post Office)',
             onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'claud' }),
           });
+          this.addIndoorXmasTree(12.6, 8.6);
           this.playerX = 7.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'library') {
@@ -3186,6 +3229,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           this.placeFurnitureItem({ instanceId: 'lib_rug', itemId: 'tapete_cozy', gridX: 8, gridY: 6, rotation: 0 });
           this.placeFurnitureItem({ instanceId: 'lib_tbl', itemId: 'mesa_madeira', gridX: 8, gridY: 7, rotation: 0 });
+          this.addIndoorXmasTree(16.4, 2.0);
           this.playerX = 9.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'farmhouse') {
@@ -3589,6 +3633,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               waitTimer: 0.8,
             });
           }
+          this.addIndoorXmasTree(14.5, 8.6);
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'mechanic_shop') {

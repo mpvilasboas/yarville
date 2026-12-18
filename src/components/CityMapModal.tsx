@@ -593,20 +593,26 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         ctx.fillRect(bx + bw / 2 - 2, by + bh - 15, 4, 3);
       }
 
-      // Just 2 centerpiece Christmas trees on the map (Main Avenue & Mayor's Farm)
-      for (const [tx, ty] of [
-        [29.8, 31.0],
-        [14.2, 13.0],
-      ]) {
-        const px = tx * TILE;
-        const py = ty * TILE;
-        ctx.fillStyle = '#166534';
-        ctx.fillRect(px - 7, py - 14, 14, 14);
-        ctx.fillStyle = '#22c55e';
-        ctx.fillRect(px - 5, py - 20, 10, 8);
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(px - 2, py - 24, 4, 4);
-      }
+      // Giant public Christmas Tree marker in the plaza below the central sidewalk
+      const tx = 27.5;
+      const ty = 48.2;
+      const px = tx * TILE;
+      const py = ty * TILE;
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.beginPath();
+      ctx.arc(px, py - 8, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(px - 11, py - 20, 22, 18);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(px - 8, py - 30, 16, 12);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(px - 3, py - 36, 6, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(px - 6, py - 14, 4, 4);
+      ctx.fillRect(px + 3, py - 18, 4, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px - 2, py - 24, 4, 4);
     }
 
     // Seasonal parchment tint overlay
@@ -784,6 +790,17 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                   {isPt ? lbl.labelPt : lbl.labelEn}
                 </div>
               ))}
+              {CHRISTMAS_THEME && (
+                <div
+                  style={{
+                    left: `${(27.5 / MAP_COLS) * 100}%`,
+                    top: `${(49.6 / MAP_ROWS) * 100}%`,
+                  }}
+                  className="font-sans pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border border-red-700 bg-[#fee2e2] px-1.5 py-[2px] text-[10px] font-bold leading-none text-red-900 shadow-sm"
+                >
+                  🎄 {isPt ? 'Árvore de Natal' : 'Christmas Tree'}
+                </div>
+              )}
 
               {/* Compass Rose (bottom-right corner) */}
               <div className="font-sans pointer-events-none absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#5a3d28] bg-[#f4e7cb]/92 text-[10px] font-extrabold text-[#3d2614] shadow-md">
