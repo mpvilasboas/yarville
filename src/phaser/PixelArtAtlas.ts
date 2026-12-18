@@ -472,56 +472,155 @@ export function createCityBuildingSprite(
   const [c, ctx] = createPixelCanvas(w, h);
 
   const roofH = Math.floor(h * 0.44);
-  // Roof with sel-out and shingle bands
-  p(ctx, 0, 0, roofRamp[0], w, roofH);
-  p(ctx, 1, 1, roofRamp[2], w - 2, roofH - 3);
-  p(ctx, 2, 2, roofRamp[3], w - 4, 3);
-  for (let ry = 6; ry < roofH - 3; ry += 4) {
-    p(ctx, 2, ry, roofRamp[1], w - 4, 1);
+
+  // Subtle cozy chimney on houses (buildings without storefront awning)
+  if (!awningRamp && w >= 48) {
+    const chX = w - 16;
+    p(ctx, chX, 0, RAMP.wood[0], 7, 8);
+    p(ctx, chX + 1, 1, RAMP.brick[1], 5, 6);
+    p(ctx, chX + 1, 1, RAMP.brick[2], 3, 2);
+    p(ctx, chX - 1, 0, RAMP.sidewalk[1], 9, 2);
+    p(ctx, chX, 0, RAMP.sidewalk[3], 7, 1);
   }
+
+  // Refined Roof with staggered shingles, ridge cap & overhang shadow
+  p(ctx, 0, 1, roofRamp[0], w, roofH - 1);
+  p(ctx, 1, 2, roofRamp[2], w - 2, roofH - 4);
+  // Crisp sunlit ridge cap along the very top
+  p(ctx, 1, 1, roofRamp[3], w - 2, 2);
+  p(ctx, 2, 2, roofRamp[3], w - 4, 1);
+  // Staggered delicate roof shingles
+  for (let ry = 4; ry < roofH - 3; ry += 4) {
+    const rowIdx = Math.floor((ry - 4) / 4);
+    const offset = (rowIdx % 2) * 3;
+    p(ctx, 2, ry + 3, roofRamp[1], w - 4, 1);
+    for (let rx = 2 + offset; rx < w - 5; rx += 6) {
+      p(ctx, rx, ry, roofRamp[1], 1, 3);
+      if ((rx + ry) % 12 < 6) {
+        p(ctx, rx + 2, ry + 1, roofRamp[3], 2, 1);
+      }
+    }
+  }
+  // Eaves trim + scalloped bottom lip
   p(ctx, 0, roofH - 2, roofRamp[0], w, 2);
+  for (let ex = 1; ex < w - 2; ex += 4) {
+    p(ctx, ex, roofH - 2, roofRamp[1], 2, 1);
+  }
 
   // Brick / Plaster Walls
   p(ctx, 1, roofH, wallRamp[0], w - 2, h - roofH);
   p(ctx, 2, roofH, wallRamp[2], w - 4, h - roofH - 1);
-  p(ctx, 2, h - 4, wallRamp[1], w - 4, 3);
-  // Brick cluster texture
-  for (let by = roofH + 3; by < h - 6; by += 5) {
-    for (let bx = 4 + (by % 2) * 3; bx < w - 8; bx += 10) {
-      p(ctx, bx, by, wallRamp[1], 3, 2);
-      p(ctx, bx + 4, by + 1, wallRamp[3], 2, 1);
+
+  // Soft eaves shadow cast onto top of the wall
+  p(ctx, 2, roofH, wallRamp[1], w - 4, 2);
+
+  // Delicate architectural corner quoins (left & right vertical stone trim)
+  for (let qy = roofH + 2; qy < h - 5; qy += 4) {
+    const qw = ((qy - roofH) / 4) % 2 === 0 ? 3 : 2;
+    p(ctx, 2, qy, wallRamp[3], qw, 3);
+    p(ctx, w - 2 - qw, qy, wallRamp[3], qw, 3);
+    p(ctx, 2, qy + 2, wallRamp[1], qw, 1);
+    p(ctx, w - 2 - qw, qy + 2, wallRamp[1], qw, 1);
+  }
+
+  // Subtle refined brick / plaster texture clusters
+  for (let by = roofH + 4; by < h - 7; by += 5) {
+    for (let bx = 6 + ((by - roofH) % 2) * 3; bx < w - 8; bx += 9) {
+      p(ctx, bx, by, wallRamp[1], 3, 1);
+      p(ctx, bx + 4, by + 2, wallRamp[3], 2, 1);
     }
   }
 
-  // Front Door (centered at bottom)
+  // Stone foundation plinth at bottom
+  p(ctx, 2, h - 4, RAMP.sidewalk[0], w - 4, 4);
+  p(ctx, 2, h - 3, RAMP.sidewalk[1], w - 4, 2);
+  p(ctx, 2, h - 4, RAMP.sidewalk[2], w - 4, 1);
+  for (let sx = 4; sx < w - 5; sx += 7) {
+    p(ctx, sx, h - 3, RAMP.sidewalk[0], 1, 2);
+  }
+
+  // Refined Front Door (centered at bottom)
   const doorX = Math.floor(w / 2) - 6;
   const doorY = h - 16;
-  p(ctx, doorX - 1, doorY - 1, RAMP.wood[0], 14, 17);
-  p(ctx, doorX, doorY, RAMP.wood[2], 12, 16);
-  p(ctx, doorX + 1, doorY + 1, RAMP.wood[3], 4, 14);
-  p(ctx, doorX + 9, doorY + 8, RAMP.gold[3], 2, 2);
+  // Subtle wood casing frame & lintel
+  p(ctx, doorX - 2, doorY - 2, RAMP.wood[0], 16, 2);
+  p(ctx, doorX - 1, doorY - 1, RAMP.wood[3], 14, 1);
+  p(ctx, doorX - 1, doorY, RAMP.wood[0], 14, 16);
+  // Warm wood door base
+  p(ctx, doorX, doorY, RAMP.wood[2], 12, 15);
+  p(ctx, doorX, doorY, RAMP.wood[1], 12, 1);
+  // Recessed decorative panels
+  p(ctx, doorX + 2, doorY + 2, RAMP.wood[1], 8, 5);
+  p(ctx, doorX + 3, doorY + 3, RAMP.wood[3], 6, 3);
+  p(ctx, doorX + 2, doorY + 9, RAMP.wood[1], 8, 4);
+  p(ctx, doorX + 3, doorY + 10, RAMP.wood[3], 6, 2);
+  // Soft left highlight strip & brass doorknob with keyhole
+  p(ctx, doorX + 1, doorY + 1, RAMP.wood[3], 1, 13);
+  p(ctx, doorX + 9, doorY + 8, RAMP.gold[2], 2, 2);
+  p(ctx, doorX + 9, doorY + 8, RAMP.gold[3], 1, 1);
 
-  // Glowing Windows
-  const drawWin = (wx: number, wy: number) => {
-    p(ctx, wx - 1, wy - 1, RAMP.wood[0], 10, 10);
-    p(ctx, wx, wy, RAMP.glass[2], 8, 8);
-    p(ctx, wx + 1, wy + 1, RAMP.glass[3], 3, 3);
-    p(ctx, wx + 4, wy, RAMP.wood[0], 1, 8);
-    p(ctx, wx, wy + 4, RAMP.wood[0], 8, 1);
-  };
+  // Tiny brass wall lantern next to the front door
   if (w >= 48) {
-    drawWin(6, roofH + 5);
-    drawWin(w - 14, roofH + 5);
+    const lx = doorX - 4;
+    const ly = doorY + 3;
+    p(ctx, lx, ly - 1, RAMP.asphalt[0], 2, 1);
+    p(ctx, lx, ly, RAMP.gold[3], 2, 2);
+    p(ctx, lx, ly + 2, RAMP.asphalt[0], 2, 1);
   }
 
-  // Optional striped storefront awning (makes shops recognizable without text tags)
+  // Storybook Framed Windows with sills, shutters (on houses) & tiny flower boxes
+  const drawWin = (wx: number, wy: number) => {
+    // Cozy shutters on non-awning houses
+    if (!awningRamp) {
+      p(ctx, wx - 3, wy, roofRamp[1], 2, 8);
+      p(ctx, wx - 2, wy + 1, roofRamp[2], 1, 6);
+      p(ctx, wx + 9, wy, roofRamp[1], 2, 8);
+      p(ctx, wx + 9, wy + 1, roofRamp[2], 1, 6);
+    }
+    // Outer wood frame
+    p(ctx, wx - 1, wy - 1, RAMP.wood[0], 10, 10);
+    // Gradient glass pane with crisp diagonal glint
+    p(ctx, wx, wy, RAMP.glass[1], 8, 8);
+    p(ctx, wx, wy, RAMP.glass[2], 6, 6);
+    p(ctx, wx + 1, wy + 1, RAMP.glass[3], 3, 2);
+    p(ctx, wx + 1, wy + 3, RAMP.glass[3], 1, 1);
+    // Delicate cross mullions
+    p(ctx, wx + 4, wy, RAMP.wood[0], 1, 8);
+    p(ctx, wx, wy + 4, RAMP.wood[0], 8, 1);
+    // Wooden window sill
+    p(ctx, wx - 2, wy + 9, RAMP.wood[0], 12, 2);
+    p(ctx, wx - 1, wy + 9, RAMP.wood[3], 10, 1);
+    // Delicate tiny flower box below sill on houses
+    if (!awningRamp) {
+      p(ctx, wx, wy + 11, RAMP.wood[1], 8, 2);
+      p(ctx, wx + 1, wy + 10, RAMP.foliage[2], 6, 1);
+      p(ctx, wx + 1, wy + 10, '#f472b6', 1, 1);
+      p(ctx, wx + 4, wy + 10, '#fde047', 1, 1);
+      p(ctx, wx + 6, wy + 10, '#fb7185', 1, 1);
+    }
+  };
+  if (w >= 48) {
+    const winY = awningRamp ? roofH + 8 : roofH + 5;
+    drawWin(6, winY);
+    drawWin(w - 14, winY);
+  }
+
+  // Optional striped storefront awning with fabric shadow & scalloped edge
   if (awningRamp) {
     const awY = roofH + 1;
+    // Soft cast shadow beneath awning
+    p(ctx, 4, awY + 5, wallRamp[1], w - 8, 2);
     for (let ax = 4; ax < w - 4; ax += 4) {
-      const col = (ax / 4) % 2 === 0 ? awningRamp[2] : RAMP.plaster[3];
+      const isMain = (ax / 4) % 2 === 0;
+      const col = isMain ? awningRamp[2] : RAMP.plaster[3];
+      const shade = isMain ? awningRamp[1] : RAMP.sidewalk[2];
       p(ctx, ax, awY, col, 4, 4);
-      p(ctx, ax, awY + 4, awningRamp[0], 4, 1);
+      p(ctx, ax, awY + 3, shade, 4, 1);
+      // Scalloped curved fringe lip
+      p(ctx, ax + 1, awY + 4, isMain ? awningRamp[0] : RAMP.sidewalk[1], 2, 1);
     }
+    p(ctx, 3, awY, awningRamp[0], 1, 4);
+    p(ctx, w - 4, awY, awningRamp[0], 1, 4);
   }
 
   return c;
