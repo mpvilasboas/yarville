@@ -154,8 +154,8 @@ async function run() {
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
     await sleep(1400);
 
-    // Clear any saved state, seed a test session if AuthScreen is active, and reload cleanly
-    await evalJs(`localStorage.clear(); localStorage.setItem('yarville_auth_session', JSON.stringify({ email: 'e2e@yarville.test', username: 'E2EPlayer', token: 'e2e-local-token' }));`);
+    // Clear any saved state, force deterministic pt-BR locale, seed a test session if AuthScreen is active, and reload cleanly
+    await evalJs(`localStorage.clear(); localStorage.setItem('yarville_lang', 'pt-BR'); localStorage.setItem('yarville_auth_session', JSON.stringify({ email: 'e2e@yarville.test', username: 'E2EPlayer', token: 'e2e-local-token' }));`);
     await cdp.send('Page.reload', {});
     await sleep(1200);
 
