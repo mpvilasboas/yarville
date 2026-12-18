@@ -181,7 +181,6 @@ type FoldMode = 'none' | 'horizontal' | 'vertical';
 export const CityMapModal: React.FC<CityMapModalProps> = ({
   lang,
   season,
-  currentLocation = 'town',
   currentChapter,
   onClose,
 }) => {
@@ -205,10 +204,10 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         : 'none';
       setFoldMode(nextFold);
 
-      const availW = Math.max(220, Math.min(960, vw - (isLandscapeMobile ? 28 : 40)));
+      const availW = Math.max(200, Math.min(960, vw - (isLandscapeMobile ? 52 : 44)));
       const availH = Math.max(
-        140,
-        vh - (isLandscapeMobile ? 84 : isPortraitMobile ? 185 : 150)
+        120,
+        vh - (isLandscapeMobile ? 96 : isPortraitMobile ? 185 : 150)
       );
       const targetW = nextFold === 'horizontal' ? HALF_STAGE_W : MAP_STAGE_W;
       const targetH = nextFold === 'vertical' ? HALF_STAGE_H : MAP_STAGE_H;
@@ -222,14 +221,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       window.visualViewport?.removeEventListener('resize', updateScale);
     };
   }, []);
-  const activeLabel = MAP_LABELS.find((l) => l.locations?.includes(currentLocation));
-  const locationName = activeLabel
-    ? isPt
-      ? activeLabel.labelPt
-      : activeLabel.labelEn
-    : isPt
-    ? 'Rua Principal'
-    : 'Main Street';
   const seasonMeta = SEASON_META[season] ?? SEASON_META.Primavera;
 
   useEffect(() => {
@@ -570,11 +561,11 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-1.5 backdrop-blur-[2px] sm:p-5"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[96dvh] w-fit max-w-[96vw] flex-col rounded-xl border-4 bg-[#f4e7cb] p-2 shadow-[0_20px_55px_rgba(0,0,0,0.7)] sm:p-4"
+        className="relative flex max-h-[96dvh] w-fit max-w-[calc(100vw-12px)] flex-col overflow-hidden rounded-xl border-4 bg-[#f4e7cb] p-2 shadow-[0_20px_55px_rgba(0,0,0,0.7)] sm:p-4"
         style={{
           borderColor: seasonMeta.borderCol,
           backgroundImage: seasonMeta.paperBg,
@@ -592,9 +583,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold ${seasonMeta.badgeCls}`}>
                 <span>{seasonMeta.icon}</span>
                 <span>{isPt ? seasonMeta.labelPt : seasonMeta.labelEn}</span>
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#8c6b43] bg-[#fbf3df] px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold text-[#3d2614]">
-                <span>{isPt ? `Local: ${locationName}` : `At: ${locationName}`}</span>
               </span>
               {foldMode === 'none' && (
                 <span className="hidden sm:inline text-xs font-medium text-[#6e4e2e]">
@@ -723,25 +711,18 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#5a3d28]/15 shadow-[0_0_8px_rgba(90,61,40,0.2)]" />
 
               {/* Place Name Labels */}
-              {MAP_LABELS.map((lbl) => {
-                const isCurrent = lbl.locations?.includes(currentLocation);
-                return (
-                  <div
-                    key={lbl.id}
-                    style={{
-                      left: `${(lbl.x / MAP_COLS) * 100}%`,
-                      top: `${(lbl.y / MAP_ROWS) * 100}%`,
-                    }}
-                    className={`font-sans pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1.5 py-[2px] text-[10px] font-bold leading-none shadow-sm ${
-                      isCurrent
-                        ? 'z-20 border-2 border-[#dc2626] bg-[#fef08a] text-[#7f1d1d]'
-                        : 'z-10 border border-[#5a3d28]/80 bg-[#fbf3df]/92 text-[#2f1d0e]'
-                    }`}
-                  >
-                    {isPt ? lbl.labelPt : lbl.labelEn}
-                  </div>
-                );
-              })}
+              {MAP_LABELS.map((lbl) => (
+                <div
+                  key={lbl.id}
+                  style={{
+                    left: `${(lbl.x / MAP_COLS) * 100}%`,
+                    top: `${(lbl.y / MAP_ROWS) * 100}%`,
+                  }}
+                  className="font-sans pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border border-[#5a3d28]/80 bg-[#fbf3df]/92 px-1.5 py-[2px] text-[10px] font-bold leading-none text-[#2f1d0e] shadow-sm"
+                >
+                  {isPt ? lbl.labelPt : lbl.labelEn}
+                </div>
+              ))}
 
               {/* Compass Rose (bottom-right corner) */}
               <div className="font-sans pointer-events-none absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#5a3d28] bg-[#f4e7cb]/92 text-[10px] font-extrabold text-[#3d2614] shadow-md">
