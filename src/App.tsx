@@ -2068,7 +2068,13 @@ export function App() {
         </div>
       ) : null}
 
-      {interactionPrompt && saveState.tutorialDismissed && (
+      {interactionPrompt &&
+        welcomeIntroPhase === 'none' &&
+        !(
+          !saveState.tutorialDismissed &&
+          ((!saveState.introCompleted && !introTutorialSeen && !introDoorOpened && !isIntroCutsceneOpen) ||
+            (saveState.introCompleted && !waitingIntroExit))
+        ) && (
         <div
           className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-20 pixel-panel-dark font-bold text-center ${
             isMobileDevice
@@ -2098,7 +2104,12 @@ export function App() {
       />
 
       {isMobileDevice &&
-        saveState.tutorialDismissed &&
+        welcomeIntroPhase === 'none' &&
+        !(
+          !saveState.tutorialDismissed &&
+          ((!saveState.introCompleted && !introTutorialSeen && !introDoorOpened && !isIntroCutsceneOpen) ||
+            (saveState.introCompleted && !waitingIntroExit))
+        ) &&
         !isShopOpen &&
         !isAvatarOpen &&
         !isInventoryOpen &&
@@ -2111,6 +2122,7 @@ export function App() {
         !isCafeMenuOpen &&
         !isPauseOpen &&
         !isConsoleOpen &&
+        !farmMinigame &&
         !dialogue &&
         !activeJob && (
           <MobileControls lang={lang} interactionPrompt={interactionPrompt} />
