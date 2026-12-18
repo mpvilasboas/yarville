@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
+import { CHRISTMAS_THEME } from '../config/theme';
 import {
   FURNITURE_CATALOG,
   SURFACE_CATALOG,
@@ -1465,58 +1466,54 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 }
               }
             }
-            // Christmas test overlay: soft snowy blanket across Yarville
-            if (bCtx) {
-              bCtx.fillStyle = 'rgba(235, 246, 255, 0.42)';
+            // Christmas test overlay: soft snowy blanket across Yarville (revert cleanly via CHRISTMAS_THEME = false)
+            if (CHRISTMAS_THEME && bCtx) {
+              bCtx.fillStyle = 'rgba(235, 246, 255, 0.44)';
               bCtx.fillRect(0, 0, bakedW, bakedH);
             }
             bakedTex?.refresh();
             this.worldLayer.add(this.add.image(0, 0, bakedKey).setOrigin(0, 0));
 
-            // Festive Christmas Trees & Snowmen around Yarville (test branch preview)
-            const xmasTrees: Array<[number, number]> = [
-              [16.0, 31.4],
-              [29.8, 31.0],
-              [45.5, 31.4],
-              [72.2, 31.4],
-              [14.2, 13.0],
-              [76.2, 54.5],
-            ];
-            for (const [tx, ty] of xmasTrees) {
-              const xt = this.add
-                .image(tx * TILE, ty * TILE, 'xmas_tree')
-                .setOrigin(0.5, 0.92)
-                .setDepth(ty * TILE);
-              this.entityLayer.add(xt);
-            }
-            const snowmen: Array<[number, number]> = [
-              [14.6, 31.8],
-              [25.6, 31.8],
-              [46.8, 31.8],
-              [12.8, 13.3],
-            ];
-            for (const [sx, sy] of snowmen) {
-              const sm = this.add
-                .image(sx * TILE, sy * TILE, 'xmas_snowman')
-                .setOrigin(0.5, 0.9)
-                .setDepth(sy * TILE);
-              this.entityLayer.add(sm);
-            }
-            // Twinkling Christmas light bulbs along the main avenue sidewalk
-            const lightColors = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
-            for (let lx = 8; lx <= 78; lx += 2) {
-              const col = lightColors[lx % lightColors.length];
-              const bulb = this.add
-                .rectangle(lx * TILE, (14.4 + CY) * TILE, 3, 3, col)
-                .setDepth(500);
-              this.worldLayer.add(bulb);
-              this.tweens.add({
-                targets: bulb,
-                alpha: { from: 0.35, to: 1 },
-                duration: 500 + (lx % 5) * 180,
-                yoyo: true,
-                repeat: -1,
-              });
+            if (CHRISTMAS_THEME) {
+              // Just 2 centerpiece Christmas trees & 2 snowmen (instead of spamming trees everywhere)
+              const xmasTrees: Array<[number, number]> = [
+                [29.8, 31.0],
+                [14.2, 13.0],
+              ];
+              for (const [tx, ty] of xmasTrees) {
+                const xt = this.add
+                  .image(tx * TILE, ty * TILE, 'xmas_tree')
+                  .setOrigin(0.5, 0.92)
+                  .setDepth(ty * TILE);
+                this.entityLayer.add(xt);
+              }
+              const snowmen: Array<[number, number]> = [
+                [14.6, 31.8],
+                [46.8, 31.8],
+              ];
+              for (const [sx, sy] of snowmen) {
+                const sm = this.add
+                  .image(sx * TILE, sy * TILE, 'xmas_snowman')
+                  .setOrigin(0.5, 0.9)
+                  .setDepth(sy * TILE);
+                this.entityLayer.add(sm);
+              }
+              // Twinkling Christmas garland lights along main avenue sidewalk
+              const lightColors = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
+              for (let lx = 8; lx <= 78; lx += 2) {
+                const col = lightColors[lx % lightColors.length];
+                const bulb = this.add
+                  .rectangle(lx * TILE, (14.4 + CY) * TILE, 3, 3, col)
+                  .setDepth(500);
+                this.worldLayer.add(bulb);
+                this.tweens.add({
+                  targets: bulb,
+                  alpha: { from: 0.35, to: 1 },
+                  duration: 500 + (lx % 5) * 180,
+                  yoyo: true,
+                  repeat: -1,
+                });
+              }
             }
           }
 
@@ -1566,6 +1563,58 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               .setStrokeStyle(1, 0x3e2226)
               .setOrigin(0, 0);
             this.worldLayer.add(mat);
+
+            // Personalized Christmas decorations on EVERY house & shop!
+            if (CHRISTMAS_THEME) {
+              const bLeft = b.gx * TILE;
+              const bTop = b.gy * TILE;
+              const bW = b.w * TILE;
+              const bBottom = (b.gy + b.h) * TILE;
+              const roofDepth = bBottom + 10;
+
+              // Frosted snow blanket along the roof ridge
+              const snowRoof = this.add
+                .rectangle(bLeft + 2, bTop + 1, bW - 4, 6, 0xf8fafc, 0.92)
+                .setOrigin(0, 0)
+                .setDepth(roofDepth);
+              const snowLip = this.add
+                .rectangle(bLeft + 4, bTop + 7, bW - 8, 2, 0xe2e8f0, 0.8)
+                .setOrigin(0, 0)
+                .setDepth(roofDepth);
+              this.entityLayer.add([snowRoof, snowLip]);
+
+              // Twinkling string of Christmas lights along each building's eaves
+              const eveColors = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
+              for (let bx = bLeft + 6; bx < bLeft + bW - 4; bx += 8) {
+                const col = eveColors[Math.floor((bx + b.gy * 7) / 8) % eveColors.length];
+                const bulb = this.add
+                  .rectangle(bx, bTop + 16, 3, 3, col)
+                  .setDepth(roofDepth + 1);
+                this.entityLayer.add(bulb);
+                this.tweens.add({
+                  targets: bulb,
+                  alpha: { from: 0.3, to: 1 },
+                  duration: 480 + ((bx * 13) % 5) * 140,
+                  yoyo: true,
+                  repeat: -1,
+                });
+              }
+
+              // Cozy Christmas Wreath with red ribbon bow above every front door
+              const wx = bLeft + bW / 2;
+              const wy = bBottom - 16;
+              const wreathOuter = this.add
+                .circle(wx, wy, 4.5, 0x166534)
+                .setStrokeStyle(1, 0x14532d)
+                .setDepth(roofDepth + 2);
+              const wreathHole = this.add
+                .circle(wx, wy, 1.8, 0x6b3e2e)
+                .setDepth(roofDepth + 3);
+              const bow = this.add
+                .rectangle(wx, wy - 4, 4, 2, 0xef4444)
+                .setDepth(roofDepth + 4);
+              this.entityLayer.add([wreathOuter, wreathHole, bow]);
+            }
           }
 
           // Pixel-Art Signs outside all Commercial Buildings in town
@@ -1650,10 +1699,36 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           // 1. Small Kids' Football Field (gx: 33..45, gy: 19..25) - completely walkable, no interaction
           for (let fx = 33; fx <= 45; fx++) {
-            const stripeColor = fx % 2 === 0 ? 0x469848 : 0x52a854;
+            const stripeColor = CHRISTMAS_THEME
+              ? fx % 2 === 0
+                ? 0xdbeafe
+                : 0xeef6ff
+              : fx % 2 === 0
+              ? 0x469848
+              : 0x52a854;
             this.worldLayer.add(
               this.add.rectangle(fx * TILE, 19 * TILE, TILE, 7 * TILE, stripeColor).setOrigin(0, 0)
             );
+          }
+          if (CHRISTMAS_THEME) {
+            // Subtle green turf peeking through snow patches on the football pitch
+            const pitchSnowPatches = this.add.graphics();
+            pitchSnowPatches.fillStyle(0x469848, 0.35);
+            pitchSnowPatches.fillEllipse(36.5 * TILE, 21.2 * TILE, 34, 18);
+            pitchSnowPatches.fillEllipse(42.2 * TILE, 23.6 * TILE, 42, 20);
+            pitchSnowPatches.fillEllipse(39.5 * TILE, 22.5 * TILE, 26, 26);
+            this.worldLayer.add(pitchSnowPatches);
+            // Red/white candy-cane corner flags
+            for (const [cx, cy] of [
+              [33.4, 19.4],
+              [45.6, 19.4],
+              [33.4, 25.6],
+              [45.6, 25.6],
+            ]) {
+              const flagPole = this.add.rectangle(cx * TILE, cy * TILE, 2, 10, 0xffffff).setDepth(cy * TILE);
+              const flagTop = this.add.rectangle(cx * TILE + 3, cy * TILE - 3, 5, 4, 0xef4444).setDepth(cy * TILE + 1);
+              this.entityLayer.add([flagPole, flagTop]);
+            }
           }
           const pitchGfx = this.add.graphics();
           pitchGfx.lineStyle(1.5, 0xf4f7f2, 0.9);
@@ -1698,6 +1773,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             .setStrokeStyle(1.5, 0xf5f2eb)
             .setOrigin(0, 0);
           this.worldLayer.add(poolRim);
+          if (CHRISTMAS_THEME) {
+            // Frosty winter sheen across the swimming pool + festive corner lights
+            this.worldLayer.add(
+              this.add.rectangle(51 * TILE, 21 * TILE, 8 * TILE, 3 * TILE, 0xe0f2fe, 0.42).setOrigin(0, 0)
+            );
+            const poolCols = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
+            for (let lx = 50; lx <= 60; lx += 2) {
+              const bTop = this.add.rectangle(lx * TILE, 19.2 * TILE, 3, 3, poolCols[lx % 4]).setDepth(600);
+              const bBot = this.add.rectangle(lx * TILE, 25.2 * TILE, 3, 3, poolCols[(lx + 1) % 4]).setDepth(600);
+              this.entityLayer.add([bTop, bBot]);
+            }
+          }
           this.solidBoxes.push({ minX: 51, maxX: 59, minY: 21, maxY: 24 });
 
           addFenceTile(49, 19, 'tl');
@@ -4717,7 +4804,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.dayNightOverlay.setVisible(false);
         }
 
-        if (currentLocation === 'town') {
+        if (CHRISTMAS_THEME && currentLocation === 'town') {
           this.rainGraphics.clear();
           this.rainGraphics.setVisible(true);
           // Gentle falling Christmas snowflakes across Yarville
@@ -4730,6 +4817,19 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             }
             this.rainGraphics.fillStyle(0xffffff, 0.85);
             this.rainGraphics.fillRect(Math.round(drop.x), Math.round(drop.y), 2.5, 2.5);
+          }
+        } else if (!CHRISTMAS_THEME && weather === 'Chuvoso' && currentLocation === 'town') {
+          this.rainGraphics.clear();
+          this.rainGraphics.setVisible(true);
+          this.rainGraphics.lineStyle(1, 0x5da0c9, 0.7);
+          for (const drop of this.rainDrops) {
+            drop.y += dt * 240;
+            drop.x -= dt * 40;
+            if (drop.y > 1080) {
+              drop.y = 0;
+              drop.x = Math.random() * 1920;
+            }
+            this.rainGraphics.lineBetween(drop.x, drop.y, drop.x - 2, drop.y + 6);
           }
         } else if (this.rainGraphics.visible) {
           this.rainGraphics.clear();
