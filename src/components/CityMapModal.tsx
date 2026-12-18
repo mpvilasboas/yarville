@@ -560,12 +560,23 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       ctx.fillStyle = 'rgba(235, 246, 255, 0.45)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Snowy football field with green grass patches peeking through
-      ctx.fillStyle = 'rgba(238, 246, 255, 0.78)';
-      ctx.fillRect(33 * TILE, 19 * TILE, 12 * TILE, 7 * TILE);
-      ctx.fillStyle = 'rgba(45, 122, 54, 0.35)';
-      ctx.fillRect(35 * TILE, 20.5 * TILE, 2.5 * TILE, 1.5 * TILE);
-      ctx.fillRect(41 * TILE, 22.5 * TILE, 2.5 * TILE, 1.5 * TILE);
+      // Frosted football field with delicate white snow mounds along corners & touchlines
+      const mapDrifts: Array<[number, number, number, number]> = [
+        [34.3, 19.9, 13, 6],
+        [44.2, 19.8, 14, 6],
+        [34.6, 25.0, 12, 5],
+        [44.0, 24.9, 15, 6],
+        [38.8, 19.6, 10, 4],
+        [40.6, 25.3, 11, 4.5],
+        [36.8, 22.8, 8, 3.5],
+        [42.1, 21.7, 7.5, 3],
+      ];
+      for (const [dx, dy, rx, ry] of mapDrifts) {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+        ctx.beginPath();
+        ctx.ellipse(dx * TILE, dy * TILE, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Icy winter sheen on Swimming Pool & Padel Court
       ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';

@@ -1724,8 +1724,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           for (let fx = 33; fx <= 45; fx++) {
             const stripeColor = CHRISTMAS_THEME
               ? fx % 2 === 0
-                ? 0xdbeafe
-                : 0xeef6ff
+                ? 0x7cb083
+                : 0x89bc90
               : fx % 2 === 0
               ? 0x469848
               : 0x52a854;
@@ -1734,13 +1734,34 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             );
           }
           if (CHRISTMAS_THEME) {
-            // Subtle green turf peeking through snow patches on the football pitch
-            const pitchSnowPatches = this.add.graphics();
-            pitchSnowPatches.fillStyle(0x469848, 0.35);
-            pitchSnowPatches.fillEllipse(36.5 * TILE, 21.2 * TILE, 34, 18);
-            pitchSnowPatches.fillEllipse(42.2 * TILE, 23.6 * TILE, 42, 20);
-            pitchSnowPatches.fillEllipse(39.5 * TILE, 22.5 * TILE, 26, 26);
-            this.worldLayer.add(pitchSnowPatches);
+            // Delicate layered snow mounds/drifts resting softly on the frosted green pitch
+            const snowMounds = this.add.graphics();
+            const drifts: Array<[number, number, number, number]> = [
+              [34.3, 19.9, 26, 11], // top-left corner drift
+              [35.2, 20.1, 14, 7],
+              [44.2, 19.8, 28, 12], // top-right corner drift
+              [43.1, 20.2, 13, 6],
+              [34.6, 25.0, 24, 10], // bottom-left corner drift
+              [44.0, 24.9, 30, 12], // bottom-right corner drift
+              [38.8, 19.6, 20, 8],  // north touchline drift
+              [40.6, 25.3, 22, 9],  // south touchline drift
+              [36.8, 22.8, 16, 7],  // small delicate mid-left drift
+              [42.1, 21.7, 15, 6],  // small delicate mid-right drift
+            ];
+            for (const [dx, dy, dw, dh] of drifts) {
+              const mx = dx * TILE;
+              const my = dy * TILE;
+              // Soft cool blue-gray shadow underneath each snow mound
+              snowMounds.fillStyle(0xcbd5e1, 0.72);
+              snowMounds.fillEllipse(mx, my + 2, dw, dh);
+              // Crisp white snow body
+              snowMounds.fillStyle(0xf1f5f9, 0.92);
+              snowMounds.fillEllipse(mx, my, dw - 2, dh - 1);
+              // Delicate sunlit snow crest highlight
+              snowMounds.fillStyle(0xffffff, 0.95);
+              snowMounds.fillEllipse(mx - 1, my - dh * 0.14, dw * 0.58, dh * 0.48);
+            }
+            this.worldLayer.add(snowMounds);
             // Red/white candy-cane corner flags
             for (const [cx, cy] of [
               [33.4, 19.4],
