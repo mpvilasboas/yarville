@@ -174,6 +174,9 @@ const MAP_LABELS: MapLabel[] = [
 const MAP_STAGE_W = 960;
 const MAP_STAGE_H = Math.round((MAP_STAGE_W * MAP_ROWS) / MAP_COLS);
 const HALF_STAGE_W = MAP_STAGE_W / 2;
+const HALF_STAGE_H = Math.round(MAP_STAGE_H / 2);
+
+type FoldMode = 'none' | 'horizontal' | 'vertical';
 
 export const CityMapModal: React.FC<CityMapModalProps> = ({
   lang,
@@ -184,21 +187,31 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
   const isPt = lang === 'pt-BR';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [stageScale, setStageScale] = useState(1);
-  const [isMobileView, setIsMobileView] = useState(false);
-  const [mapSide, setMapSide] = useState<'west' | 'east'>('west');
-  const touchStartXRef = useRef<number | null>(null);
+  const [foldMode, setFoldMode] = useState<FoldMode>('none');
+  const [mapHalf, setMapHalf] = useState<0 | 1>(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const updateScale = () => {
       const vw = window.visualViewport?.width ?? window.innerWidth;
       const vh = window.visualViewport?.height ?? window.innerHeight;
-      const mobile = vw < 768 || vh < 520;
-      setIsMobileView(mobile);
       const isLandscapeMobile = vh < 520;
-      const availW = Math.max(220, Math.min(960, vw - 40));
-      const availH = Math.max(140, vh - (isLandscapeMobile ? 128 : mobile ? 185 : 150));
-      const targetW = mobile ? HALF_STAGE_W : MAP_STAGE_W;
-      setStageScale(Math.min(1, availW / targetW, availH / MAP_STAGE_H));
+      const isPortraitMobile = !isLandscapeMobile && vw < 768;
+      const nextFold: FoldMode = isLandscapeMobile
+        ? 'vertical'
+        : isPortraitMobile
+        ? 'horizontal'
+        : 'none';
+      setFoldMode(nextFold);
+
+      const availW = Math.max(220, Math.min(960, vw - (isLandscapeMobile ? 28 : 40)));
+      const availH = Math.max(
+        140,
+        vh - (isLandscapeMobile ? 84 : isPortraitMobile ? 185 : 150)
+      );
+      const targetW = nextFold === 'horizontal' ? HALF_STAGE_W : MAP_STAGE_W;
+      const targetH = nextFold === 'vertical' ? HALF_STAGE_H : MAP_STAGE_H;
+      setStageScale(Math.min(1, availW / targetW, availH / targetH));
     };
     updateScale();
     window.addEventListener('resize', updateScale);
@@ -560,24 +573,53 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="mb-1.5 sm:mb-2 flex items-center justify-between gap-2 border-b-2 border-[#8c6b43]/40 pb-1 sm:pb-1.5">
+        <div className="mb-1 sm:mb-2 flex items-center justify-between gap-2 border-b-2 border-[#8c6b43]/40 pb-1">
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className="text-base sm:text-2xl">🗺️</span>
-            <div>
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h2 className="font-serif text-xs sm:text-xl font-bold tracking-wide text-[#3d2614]">
-                  {isPt ? 'Mapa de Yarville' : 'Map of Yarville'}
-                </h2>
-                <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold ${seasonMeta.badgeCls}`}>
-                  <span>{seasonMeta.icon}</span>
-                  <span>{isPt ? seasonMeta.labelPt : seasonMeta.labelEn}</span>
+            <span className="text-base sm:text-xl">🗺️</span>
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 className="font-serif text-xs sm:text-lg font-bold tracking-wide text-[#3d2614]">
+                {isPt ? 'Mapa de Yarville' : 'Map of Yarville'}
+              </h2>
+              <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold ${seasonMeta.badgeCls}`}>
+                <span>{seasonMeta.icon}</span>
+                <span>{isPt ? seasonMeta.labelPt : seasonMeta.labelEn}</span>
+              </span>
+              {foldMode === 'none' && (
+                <span className="hidden sm:inline text-xs font-medium text-[#6e4e2e]">
+                  • {isPt ? `Capítulo ${currentChapter}` : `Chapter ${currentChapter}`}
                 </span>
-              </div>
-              <p className="hidden sm:block text-xs font-medium text-[#6e4e2e]">
-                {isPt ? `Capítulo ${currentChapter}` : `Chapter ${currentChapter}`}
-              </p>
+              )}
             </div>
           </div>
+
+          {/* Inline compact toggle in landscape mobile so map gets full vertical space */}
+          {foldMode === 'vertical' && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setMapHalf(0)}
+                className={`rounded border-2 px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                  mapHalf === 0
+                    ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
+                    : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
+                }`}
+              >
+                ▲ {isPt ? 'Norte (1/2)' : 'North (1/2)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapHalf(1)}
+                className={`rounded border-2 px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                  mapHalf === 1
+                    ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
+                    : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
+                }`}
+              >
+                ▼ {isPt ? 'Sul (2/2)' : 'South (2/2)'}
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={onClose}
@@ -587,14 +629,14 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           </button>
         </div>
 
-        {/* Folded Map Controls on Mobile */}
-        {isMobileView && (
+        {/* Folded Map Controls on Portrait Mobile (Left / Right) */}
+        {foldMode === 'horizontal' && (
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setMapSide('west')}
+              onClick={() => setMapHalf(0)}
               className={`flex-1 rounded border-2 px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
-                mapSide === 'west'
+                mapHalf === 0
                   ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
                   : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
               }`}
@@ -603,9 +645,9 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setMapSide('east')}
+              onClick={() => setMapHalf(1)}
               className={`flex-1 rounded border-2 px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
-                mapSide === 'east'
+                mapHalf === 1
                   ? 'border-[#3d2614] bg-[#fae078] text-[#3d2614]'
                   : 'border-[#8c6b43] bg-[#e6cf9f]/70 text-[#5a3d28]'
               }`}
@@ -615,27 +657,35 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           </div>
         )}
 
-        {/* Proportionally Scaled Map Stage (folded 2-half swipeable map on mobile, full map on desktop) */}
+        {/* Proportionally Scaled Map Stage (folded left/right in portrait, top/bottom in landscape, full on desktop) */}
         <div
-          className="mx-auto overflow-hidden rounded-lg border-2 border-[#6e4e2e] shadow-inner touch-pan-y"
+          className="mx-auto overflow-hidden rounded-lg border-2 border-[#6e4e2e] shadow-inner touch-none"
           onTouchStart={(e) => {
-            if (!isMobileView) return;
-            touchStartXRef.current = e.touches[0]?.clientX ?? null;
+            if (foldMode === 'none') return;
+            const t = e.touches[0];
+            if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
           }}
           onTouchEnd={(e) => {
-            if (!isMobileView || touchStartXRef.current === null) return;
-            const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
-            const dx = endX - touchStartXRef.current;
-            touchStartXRef.current = null;
-            if (dx < -35) setMapSide('east');
-            else if (dx > 35) setMapSide('west');
+            if (foldMode === 'none' || !touchStartRef.current) return;
+            const t = e.changedTouches[0];
+            if (!t) return;
+            const dx = t.clientX - touchStartRef.current.x;
+            const dy = t.clientY - touchStartRef.current.y;
+            touchStartRef.current = null;
+            if (foldMode === 'horizontal') {
+              if (dx < -35) setMapHalf(1);
+              else if (dx > 35) setMapHalf(0);
+            } else if (foldMode === 'vertical') {
+              if (dy < -30) setMapHalf(1);
+              else if (dy > 30) setMapHalf(0);
+            }
           }}
         >
           <div
             className="relative overflow-hidden"
             style={{
-              width: Math.round((isMobileView ? HALF_STAGE_W : MAP_STAGE_W) * stageScale),
-              height: Math.round(MAP_STAGE_H * stageScale),
+              width: Math.round((foldMode === 'horizontal' ? HALF_STAGE_W : MAP_STAGE_W) * stageScale),
+              height: Math.round((foldMode === 'vertical' ? HALF_STAGE_H : MAP_STAGE_H) * stageScale),
             }}
           >
             <div
@@ -643,9 +693,9 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               style={{
                 width: MAP_STAGE_W,
                 height: MAP_STAGE_H,
-                transform: `scale(${stageScale}) translateX(${
-                  isMobileView && mapSide === 'east' ? -HALF_STAGE_W : 0
-                }px)`,
+                transform: `scale(${stageScale}) translate(${
+                  foldMode === 'horizontal' && mapHalf === 1 ? -HALF_STAGE_W : 0
+                }px, ${foldMode === 'vertical' && mapHalf === 1 ? -HALF_STAGE_H : 0}px)`,
               }}
             >
               <canvas
@@ -687,19 +737,25 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="mt-1.5 flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-[#5a3d28]">
+        <div className="mt-1 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-medium text-[#5a3d28]">
           <span>
-            {isMobileView
+            {foldMode === 'horizontal'
               ? isPt
-                ? '⇄ Arraste o mapa para o lado para ver a outra metade'
-                : '⇄ Swipe the map sideways to see the other half'
+                ? '⇄ Arraste para o lado para ver a outra metade'
+                : '⇄ Swipe sideways to see the other half'
+              : foldMode === 'vertical'
+              ? isPt
+                ? '⇅ Arraste para cima/baixo ou toque em Norte / Sul'
+                : '⇅ Swipe up/down or tap North / South'
               : isPt
               ? 'Mapa completo de Yarville'
               : 'Full map of Yarville'}
           </span>
-          <span className="hidden sm:inline">
-            {isPt ? 'Pressione M ou Esc para fechar' : 'Press M or Esc to close'}
-          </span>
+          {foldMode === 'none' && (
+            <span className="hidden sm:inline">
+              {isPt ? 'Pressione M ou Esc para fechar' : 'Press M or Esc to close'}
+            </span>
+          )}
         </div>
       </div>
     </div>
