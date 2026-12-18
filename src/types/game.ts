@@ -63,7 +63,7 @@ export type HairStyleId = 'curto' | 'franja' | 'longo' | 'moicano' | 'coque';
 export type BeardStyleId = 'none' | 'stubble' | 'full' | 'goatee';
 export type BottomStyleId = 'pants' | 'skirt';
 export type PlayerGender = 'male' | 'female';
-export type HatStyleId = 'none' | 'bone' | 'gorro';
+export type HatStyleId = 'none' | 'bone' | 'gorro' | 'natal';
 export type GlassesStyleId = 'none' | 'redondo' | 'quadrado';
 export type CoatStyleId = 'none' | 'jaqueta' | 'sobretudo';
 
@@ -283,5 +283,6 @@ export interface PlayerSaveState {
   npcRelations: Record<NpcId, NpcRelation>;
   currentQuestIndex: number;
   completedQuests: string[];
+  xmasGiftedNpcs?: NpcId[];
   tutorialDismissed: boolean;
 }

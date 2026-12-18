@@ -706,6 +706,13 @@ export class AssetRegistry {
     } else if (avatar.hat === 'gorro') {
       px(ctx, ox + 3, oy + 1, 10, 3, avatar.hatColor);
       px(ctx, ox + 7, oy + 0, 2, 1, '#ffffff');
+    } else if (avatar.hat === 'natal') {
+      // Santa hat: fluffy white brim, red conical crown, drooping tip & white pom-pom
+      px(ctx, ox + 3, oy + 3, 10, 2, '#f8fafc');
+      px(ctx, ox + 4, oy + 1, 8, 2, '#dc2626');
+      px(ctx, ox + 5, oy + 0, 5, 1, '#ef4444');
+      px(ctx, ox + 10, oy + 1, 2, 2, '#dc2626');
+      px(ctx, ox + 11, oy + 3, 2, 2, '#ffffff');
     }
   }
 }

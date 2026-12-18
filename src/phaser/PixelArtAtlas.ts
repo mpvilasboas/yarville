@@ -1,3 +1,4 @@
+import { CHRISTMAS_THEME } from '../config/theme';
 import type { AvatarAppearance, Direction, NpcId } from '../types/game';
 
 /**
@@ -176,9 +177,28 @@ export function createTileFloorTile(): HTMLCanvasElement {
   return c;
 }
 
-/** 16x16 Hue-Shifted Park Lake Water Tile */
+/** 16x16 Hue-Shifted Park Lake Water Tile (frozen ice in Christmas/winter theme) */
 export function createWaterTile(isShoreEdge = false): HTMLCanvasElement {
   const [c, ctx] = createPixelCanvas(16, 16);
+  if (CHRISTMAS_THEME) {
+    // Frosted frozen lake ice
+    p(ctx, 0, 0, '#bae6fd', 16, 16);
+    p(ctx, 0, 0, '#e0f2fe', 8, 8);
+    p(ctx, 8, 8, '#a5d8fa', 8, 8);
+    // Crisp ice surface shine & subtle cracks
+    p(ctx, 2, 3, '#f0f9ff', 5, 1);
+    p(ctx, 3, 2, '#ffffff', 3, 1);
+    p(ctx, 9, 10, '#f0f9ff', 4, 1);
+    p(ctx, 5, 7, '#7dd3fc', 3, 1);
+    p(ctx, 7, 8, '#7dd3fc', 1, 2);
+    p(ctx, 11, 3, '#f8fafc', 3, 1);
+    p(ctx, 1, 12, '#93c5fd', 4, 1);
+    if (isShoreEdge) {
+      p(ctx, 0, 0, '#e2e8f0', 16, 2);
+      p(ctx, 0, 0, '#f8fafc', 16, 1);
+    }
+    return c;
+  }
   const [g0, g1, g2, g3] = RAMP.glass;
   p(ctx, 0, 0, g1, 16, 16);
   p(ctx, 2, 3, g2, 5, 1);
@@ -452,56 +472,155 @@ export function createCityBuildingSprite(
   const [c, ctx] = createPixelCanvas(w, h);
 
   const roofH = Math.floor(h * 0.44);
-  // Roof with sel-out and shingle bands
-  p(ctx, 0, 0, roofRamp[0], w, roofH);
-  p(ctx, 1, 1, roofRamp[2], w - 2, roofH - 3);
-  p(ctx, 2, 2, roofRamp[3], w - 4, 3);
-  for (let ry = 6; ry < roofH - 3; ry += 4) {
-    p(ctx, 2, ry, roofRamp[1], w - 4, 1);
+
+  // Subtle cozy chimney on houses (buildings without storefront awning)
+  if (!awningRamp && w >= 48) {
+    const chX = w - 16;
+    p(ctx, chX, 0, RAMP.wood[0], 7, 8);
+    p(ctx, chX + 1, 1, RAMP.brick[1], 5, 6);
+    p(ctx, chX + 1, 1, RAMP.brick[2], 3, 2);
+    p(ctx, chX - 1, 0, RAMP.sidewalk[1], 9, 2);
+    p(ctx, chX, 0, RAMP.sidewalk[3], 7, 1);
   }
+
+  // Refined Roof with staggered shingles, ridge cap & overhang shadow
+  p(ctx, 0, 1, roofRamp[0], w, roofH - 1);
+  p(ctx, 1, 2, roofRamp[2], w - 2, roofH - 4);
+  // Crisp sunlit ridge cap along the very top
+  p(ctx, 1, 1, roofRamp[3], w - 2, 2);
+  p(ctx, 2, 2, roofRamp[3], w - 4, 1);
+  // Staggered delicate roof shingles
+  for (let ry = 4; ry < roofH - 3; ry += 4) {
+    const rowIdx = Math.floor((ry - 4) / 4);
+    const offset = (rowIdx % 2) * 3;
+    p(ctx, 2, ry + 3, roofRamp[1], w - 4, 1);
+    for (let rx = 2 + offset; rx < w - 5; rx += 6) {
+      p(ctx, rx, ry, roofRamp[1], 1, 3);
+      if ((rx + ry) % 12 < 6) {
+        p(ctx, rx + 2, ry + 1, roofRamp[3], 2, 1);
+      }
+    }
+  }
+  // Eaves trim + scalloped bottom lip
   p(ctx, 0, roofH - 2, roofRamp[0], w, 2);
+  for (let ex = 1; ex < w - 2; ex += 4) {
+    p(ctx, ex, roofH - 2, roofRamp[1], 2, 1);
+  }
 
   // Brick / Plaster Walls
   p(ctx, 1, roofH, wallRamp[0], w - 2, h - roofH);
   p(ctx, 2, roofH, wallRamp[2], w - 4, h - roofH - 1);
-  p(ctx, 2, h - 4, wallRamp[1], w - 4, 3);
-  // Brick cluster texture
-  for (let by = roofH + 3; by < h - 6; by += 5) {
-    for (let bx = 4 + (by % 2) * 3; bx < w - 8; bx += 10) {
-      p(ctx, bx, by, wallRamp[1], 3, 2);
-      p(ctx, bx + 4, by + 1, wallRamp[3], 2, 1);
+
+  // Soft eaves shadow cast onto top of the wall
+  p(ctx, 2, roofH, wallRamp[1], w - 4, 2);
+
+  // Delicate architectural corner quoins (left & right vertical stone trim)
+  for (let qy = roofH + 2; qy < h - 5; qy += 4) {
+    const qw = ((qy - roofH) / 4) % 2 === 0 ? 3 : 2;
+    p(ctx, 2, qy, wallRamp[3], qw, 3);
+    p(ctx, w - 2 - qw, qy, wallRamp[3], qw, 3);
+    p(ctx, 2, qy + 2, wallRamp[1], qw, 1);
+    p(ctx, w - 2 - qw, qy + 2, wallRamp[1], qw, 1);
+  }
+
+  // Subtle refined brick / plaster texture clusters
+  for (let by = roofH + 4; by < h - 7; by += 5) {
+    for (let bx = 6 + ((by - roofH) % 2) * 3; bx < w - 8; bx += 9) {
+      p(ctx, bx, by, wallRamp[1], 3, 1);
+      p(ctx, bx + 4, by + 2, wallRamp[3], 2, 1);
     }
   }
 
-  // Front Door (centered at bottom)
+  // Stone foundation plinth at bottom
+  p(ctx, 2, h - 4, RAMP.sidewalk[0], w - 4, 4);
+  p(ctx, 2, h - 3, RAMP.sidewalk[1], w - 4, 2);
+  p(ctx, 2, h - 4, RAMP.sidewalk[2], w - 4, 1);
+  for (let sx = 4; sx < w - 5; sx += 7) {
+    p(ctx, sx, h - 3, RAMP.sidewalk[0], 1, 2);
+  }
+
+  // Refined Front Door (centered at bottom)
   const doorX = Math.floor(w / 2) - 6;
   const doorY = h - 16;
-  p(ctx, doorX - 1, doorY - 1, RAMP.wood[0], 14, 17);
-  p(ctx, doorX, doorY, RAMP.wood[2], 12, 16);
-  p(ctx, doorX + 1, doorY + 1, RAMP.wood[3], 4, 14);
-  p(ctx, doorX + 9, doorY + 8, RAMP.gold[3], 2, 2);
+  // Subtle wood casing frame & lintel
+  p(ctx, doorX - 2, doorY - 2, RAMP.wood[0], 16, 2);
+  p(ctx, doorX - 1, doorY - 1, RAMP.wood[3], 14, 1);
+  p(ctx, doorX - 1, doorY, RAMP.wood[0], 14, 16);
+  // Warm wood door base
+  p(ctx, doorX, doorY, RAMP.wood[2], 12, 15);
+  p(ctx, doorX, doorY, RAMP.wood[1], 12, 1);
+  // Recessed decorative panels
+  p(ctx, doorX + 2, doorY + 2, RAMP.wood[1], 8, 5);
+  p(ctx, doorX + 3, doorY + 3, RAMP.wood[3], 6, 3);
+  p(ctx, doorX + 2, doorY + 9, RAMP.wood[1], 8, 4);
+  p(ctx, doorX + 3, doorY + 10, RAMP.wood[3], 6, 2);
+  // Soft left highlight strip & brass doorknob with keyhole
+  p(ctx, doorX + 1, doorY + 1, RAMP.wood[3], 1, 13);
+  p(ctx, doorX + 9, doorY + 8, RAMP.gold[2], 2, 2);
+  p(ctx, doorX + 9, doorY + 8, RAMP.gold[3], 1, 1);
 
-  // Glowing Windows
-  const drawWin = (wx: number, wy: number) => {
-    p(ctx, wx - 1, wy - 1, RAMP.wood[0], 10, 10);
-    p(ctx, wx, wy, RAMP.glass[2], 8, 8);
-    p(ctx, wx + 1, wy + 1, RAMP.glass[3], 3, 3);
-    p(ctx, wx + 4, wy, RAMP.wood[0], 1, 8);
-    p(ctx, wx, wy + 4, RAMP.wood[0], 8, 1);
-  };
+  // Tiny brass wall lantern next to the front door
   if (w >= 48) {
-    drawWin(6, roofH + 5);
-    drawWin(w - 14, roofH + 5);
+    const lx = doorX - 4;
+    const ly = doorY + 3;
+    p(ctx, lx, ly - 1, RAMP.asphalt[0], 2, 1);
+    p(ctx, lx, ly, RAMP.gold[3], 2, 2);
+    p(ctx, lx, ly + 2, RAMP.asphalt[0], 2, 1);
   }
 
-  // Optional striped storefront awning (makes shops recognizable without text tags)
+  // Storybook Framed Windows with sills, shutters (on houses) & tiny flower boxes
+  const drawWin = (wx: number, wy: number) => {
+    // Cozy shutters on non-awning houses
+    if (!awningRamp) {
+      p(ctx, wx - 3, wy, roofRamp[1], 2, 8);
+      p(ctx, wx - 2, wy + 1, roofRamp[2], 1, 6);
+      p(ctx, wx + 9, wy, roofRamp[1], 2, 8);
+      p(ctx, wx + 9, wy + 1, roofRamp[2], 1, 6);
+    }
+    // Outer wood frame
+    p(ctx, wx - 1, wy - 1, RAMP.wood[0], 10, 10);
+    // Gradient glass pane with crisp diagonal glint
+    p(ctx, wx, wy, RAMP.glass[1], 8, 8);
+    p(ctx, wx, wy, RAMP.glass[2], 6, 6);
+    p(ctx, wx + 1, wy + 1, RAMP.glass[3], 3, 2);
+    p(ctx, wx + 1, wy + 3, RAMP.glass[3], 1, 1);
+    // Delicate cross mullions
+    p(ctx, wx + 4, wy, RAMP.wood[0], 1, 8);
+    p(ctx, wx, wy + 4, RAMP.wood[0], 8, 1);
+    // Wooden window sill
+    p(ctx, wx - 2, wy + 9, RAMP.wood[0], 12, 2);
+    p(ctx, wx - 1, wy + 9, RAMP.wood[3], 10, 1);
+    // Delicate tiny flower box below sill on houses
+    if (!awningRamp) {
+      p(ctx, wx, wy + 11, RAMP.wood[1], 8, 2);
+      p(ctx, wx + 1, wy + 10, RAMP.foliage[2], 6, 1);
+      p(ctx, wx + 1, wy + 10, '#f472b6', 1, 1);
+      p(ctx, wx + 4, wy + 10, '#fde047', 1, 1);
+      p(ctx, wx + 6, wy + 10, '#fb7185', 1, 1);
+    }
+  };
+  if (w >= 48) {
+    const winY = awningRamp ? roofH + 8 : roofH + 5;
+    drawWin(6, winY);
+    drawWin(w - 14, winY);
+  }
+
+  // Optional striped storefront awning with fabric shadow & scalloped edge
   if (awningRamp) {
     const awY = roofH + 1;
+    // Soft cast shadow beneath awning
+    p(ctx, 4, awY + 5, wallRamp[1], w - 8, 2);
     for (let ax = 4; ax < w - 4; ax += 4) {
-      const col = (ax / 4) % 2 === 0 ? awningRamp[2] : RAMP.plaster[3];
+      const isMain = (ax / 4) % 2 === 0;
+      const col = isMain ? awningRamp[2] : RAMP.plaster[3];
+      const shade = isMain ? awningRamp[1] : RAMP.sidewalk[2];
       p(ctx, ax, awY, col, 4, 4);
-      p(ctx, ax, awY + 4, awningRamp[0], 4, 1);
+      p(ctx, ax, awY + 3, shade, 4, 1);
+      // Scalloped curved fringe lip
+      p(ctx, ax + 1, awY + 4, isMain ? awningRamp[0] : RAMP.sidewalk[1], 2, 1);
     }
+    p(ctx, 3, awY, awningRamp[0], 1, 4);
+    p(ctx, w - 4, awY, awningRamp[0], 1, 4);
   }
 
   return c;
@@ -1430,10 +1549,20 @@ export function createLogPileSprite(): HTMLCanvasElement {
   return c;
 }
 
-/** 16x16 Pond Water Tile with Visible Swimming Fish */
+/** 16x16 Pond Water Tile with Visible Swimming Fish (frozen cracks during winter theme) */
 export function createWaterFishTile(): HTMLCanvasElement {
   const c = createWaterTile(false);
   const ctx = c.getContext('2d')!;
+  if (CHRISTMAS_THEME) {
+    // Diagonal ice glare & crystalline frost fracture instead of swimming fish
+    p(ctx, 4, 4, '#ffffff', 1, 1);
+    p(ctx, 5, 5, '#f0f9ff', 1, 1);
+    p(ctx, 6, 6, '#e0f2fe', 2, 1);
+    p(ctx, 8, 7, '#7dd3fc', 2, 1);
+    p(ctx, 10, 8, '#7dd3fc', 1, 2);
+    p(ctx, 7, 10, '#f8fafc', 3, 1);
+    return c;
+  }
   p(ctx, 5, 7, RAMP.gold[2], 4, 2);
   p(ctx, 9, 6, RAMP.gold[1], 2, 4);
   p(ctx, 6, 7, RAMP.gold[3], 2, 1);
@@ -1696,7 +1825,14 @@ export function createCharacterSprite(
     }
 
     // Side-profile Hat with directional visor
-    if (appearance.hat !== 'none') {
+    if (appearance.hat === 'natal') {
+      // Santa hat side profile
+      p(ctx, 4, 4 + bob, '#f8fafc', 8, 1);
+      p(ctx, 4, 2 + bob, '#dc2626', 8, 2);
+      p(ctx, 5, 1 + bob, '#ef4444', 5, 1);
+      p(ctx, isLeft ? 10 : 3, 2 + bob, '#dc2626', 3, 2);
+      p(ctx, isLeft ? 12 : 2, 3 + bob, '#ffffff', 2, 2);
+    } else if (appearance.hat !== 'none') {
       p(ctx, 4, 2 + bob, hat[0], 8, 3);
       p(ctx, 5, 3 + bob, hat[2], 6, 2);
       if (appearance.hat === 'bone') {
@@ -1812,7 +1948,14 @@ export function createCharacterSprite(
   }
 
   // Hat
-  if (appearance.hat !== 'none') {
+  if (appearance.hat === 'natal') {
+    // Festive Santa hat (front & back)
+    p(ctx, 3, 4 + bob, '#f8fafc', 10, 1);
+    p(ctx, 4, 2 + bob, '#dc2626', 8, 2);
+    p(ctx, 5, 1 + bob, '#ef4444', 5, 1);
+    p(ctx, 10, 2 + bob, '#dc2626', 2, 2);
+    p(ctx, 11, 3 + bob, '#ffffff', 2, 2);
+  } else if (appearance.hat !== 'none') {
     p(ctx, 4, 2 + bob, hat[0], 8, 3);
     p(ctx, 5, 3 + bob, hat[2], 6, 2);
     if (appearance.hat === 'bone') {
@@ -2531,6 +2674,21 @@ export function createDogSprite(dogId: 'capitu' | 'megan' | 'illa_maria', dir: '
     p(ctx, fx(14, 1), 7, '#f472b6', 1, 1);
   }
 
+  // Christmas Santa coat & tiny Santa hat for all 3 dogs (Capitu, Megan & Illa Maria)
+  if (CHRISTMAS_THEME) {
+    // Festive red Santa coat with white trim on back
+    p(ctx, fx(5, 6), 8, '#dc2626', 6, 3);
+    p(ctx, fx(5, 6), 10, '#f8fafc', 6, 1);
+    p(ctx, fx(10, 1), 8, '#facc15', 1, 2); // tiny gold buckle
+    // Tiny red Santa hat with white brim & pom-pom
+    const hx = dogId === 'capitu' ? 10 : dogId === 'megan' ? 10 : 10;
+    const hy = dogId === 'capitu' ? 1 : dogId === 'megan' ? 1 : 0;
+    p(ctx, fx(hx, 5), hy + 1, '#f8fafc', 5, 1);
+    p(ctx, fx(hx, 4), hy, '#dc2626', 4, 1);
+    p(ctx, fx(hx + 1, 2), Math.max(0, hy - 1), '#dc2626', 2, 1);
+    p(ctx, fx(hx - 1, 2), hy, '#f8fafc', 2, 1);
+  }
+
   return c;
 }
 
@@ -2756,6 +2914,16 @@ export function createCatSprite(): HTMLCanvasElement {
   // Tiny pink nose
   p(ctx, 10, 7, '#f472b6', 2, 1);
 
+  if (CHRISTMAS_THEME) {
+    // Festive red collar scarf + tiny Santa hat with white pom-pom for Emma
+    p(ctx, 6, 9, '#dc2626', 6, 2);
+    p(ctx, 9, 10, '#facc15', 2, 1);
+    p(ctx, 7, 2, '#f8fafc', 7, 1);
+    p(ctx, 8, 1, '#dc2626', 5, 1);
+    p(ctx, 9, 0, '#dc2626', 3, 1);
+    p(ctx, 12, 0, '#f8fafc', 2, 2);
+  }
+
   return c;
 }
 
@@ -2811,11 +2979,80 @@ export function createHorseSprite(dir: 'left' | 'right'): HTMLCanvasElement {
   p(ctx, fx(21, 1), 2, '#f5ebe0', 1, 2);
   p(ctx, fx(20, 1), 3, '#111827', 1, 1);
 
+  if (CHRISTMAS_THEME) {
+    // Reindeer antlers on Serrano!
+    p(ctx, fx(19, 1), 0, '#78350f', 1, 2);
+    p(ctx, fx(21, 1), 0, '#78350f', 1, 2);
+    p(ctx, fx(18, 3), 0, '#d97706', 3, 1);
+    // Glowing red Rudolph nose!
+    p(ctx, fx(24, 2), 4, '#ef4444', 2, 2);
+    p(ctx, fx(24, 1), 4, '#fca5a5', 1, 1);
+    // Festive red & gold reindeer harness/blanket
+    p(ctx, fx(8, 6), 8, '#dc2626', 6, 5);
+    p(ctx, fx(8, 6), 12, '#facc15', 6, 1);
+    p(ctx, fx(8, 6), 8, '#f8fafc', 6, 1);
+    p(ctx, fx(17, 2), 6, '#dc2626', 2, 4);
+    p(ctx, fx(18, 1), 8, '#facc15', 1, 1); // golden jingle bell
+  }
+
   return c;
 }
 
 /** 44x22 Silver Pickup Truck Sprite (Ford Ranger Prata) */
 export function createPickupTruckSprite(): HTMLCanvasElement {
+  if (CHRISTMAS_THEME) {
+    // Festive Santa's Sleigh (Trenó do Papai Noel) replacing Claudir's pickup truck for Christmas!
+    const [c, ctx] = createPixelCanvas(44, 22);
+    const out = '#3e2226';
+    const redDark = '#991b1b';
+    const redMid = '#dc2626';
+    const redLight = '#ef4444';
+    const goldDark = '#b45309';
+    const gold = '#facc15';
+    const goldLight = '#fef08a';
+
+    // Ground shadow
+    p(ctx, 2, 18, 'rgba(0,0,0,0.28)', 40, 3);
+
+    // Golden curved sleigh runners
+    p(ctx, 2, 17, goldDark, 38, 2);
+    p(ctx, 3, 17, gold, 36, 1);
+    p(ctx, 38, 13, gold, 3, 5);
+    p(ctx, 36, 12, goldLight, 3, 2);
+    p(ctx, 10, 14, goldDark, 2, 4);
+    p(ctx, 29, 14, goldDark, 2, 4);
+
+    // Piles of wrapped Christmas gifts in the back
+    p(ctx, 7, 3, '#166534', 8, 7);
+    p(ctx, 10, 3, gold, 2, 7);
+    p(ctx, 7, 6, gold, 8, 1);
+
+    p(ctx, 16, 4, '#2563eb', 7, 6);
+    p(ctx, 19, 4, '#f8fafc', 1, 6);
+    p(ctx, 16, 7, '#f8fafc', 7, 1);
+
+    p(ctx, 11, 1, '#a855f7', 5, 4);
+    p(ctx, 13, 1, '#fef08a', 1, 4);
+
+    // Velvet red sleigh body
+    p(ctx, 3, 7, out, 35, 9);
+    p(ctx, 4, 8, redDark, 33, 7);
+    p(ctx, 4, 8, redMid, 32, 5);
+    p(ctx, 5, 9, redLight, 26, 2);
+    // High curved backrest & front dashboard
+    p(ctx, 2, 4, out, 5, 6);
+    p(ctx, 3, 5, redMid, 3, 5);
+    p(ctx, 32, 5, out, 7, 5);
+    p(ctx, 33, 6, redMid, 5, 4);
+    // Gold trim along the sleigh edge
+    p(ctx, 3, 8, gold, 34, 1);
+    p(ctx, 4, 14, gold, 32, 1);
+    // Front lantern glow
+    p(ctx, 39, 9, '#fef08a', 2, 2);
+
+    return c;
+  }
+
   const [c, ctx] = createPixelCanvas(44, 22);
   const out = '#1e293b';
   const silverDark = '#64748b';
@@ -3174,6 +3411,310 @@ export function createFittingRoomSprite(): HTMLCanvasElement {
   p(ctx, 18, 17, '#fae078', 3, 2);
   // Top rod
   p(ctx, 3, 5, '#e2e8f0', 24, 1);
+
+  return c;
+}
+
+/** 40x52 Decorated Christmas Tree Sprite with Snow, Ornaments, Star & Gifts */
+export function createChristmasTreeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(40, 52);
+  const out = '#1e2136';
+  const pineDark = '#14532d';
+  const pineMid = '#166534';
+  const pineLight = '#22c55e';
+  const snow = '#f8fafc';
+  const snowShade = '#cbd5e1';
+
+  // Trunk
+  p(ctx, 16, 40, '#3e2226', 8, 9);
+  p(ctx, 17, 40, '#6b3e2e', 6, 8);
+
+  // Tier 3 (bottom)
+  p(ctx, 4, 30, out, 32, 12);
+  p(ctx, 6, 31, pineDark, 28, 10);
+  p(ctx, 7, 31, pineMid, 26, 7);
+  p(ctx, 8, 39, snowShade, 24, 2);
+  p(ctx, 7, 38, snow, 8, 2);
+  p(ctx, 25, 38, snow, 8, 2);
+
+  // Tier 2 (middle)
+  p(ctx, 8, 20, out, 24, 12);
+  p(ctx, 10, 21, pineDark, 20, 10);
+  p(ctx, 11, 21, pineMid, 18, 7);
+  p(ctx, 10, 28, snow, 7, 2);
+  p(ctx, 23, 28, snow, 7, 2);
+
+  // Tier 1 (top)
+  p(ctx, 12, 10, out, 16, 12);
+  p(ctx, 14, 11, pineDark, 12, 10);
+  p(ctx, 15, 11, pineMid, 10, 7);
+  p(ctx, 16, 11, pineLight, 4, 3);
+  p(ctx, 14, 18, snow, 5, 2);
+  p(ctx, 21, 18, snow, 5, 2);
+
+  // Glowing golden star on top
+  p(ctx, 18, 2, '#f59e0b', 4, 8);
+  p(ctx, 16, 4, '#f59e0b', 8, 4);
+  p(ctx, 18, 3, '#fef08a', 4, 6);
+  p(ctx, 17, 5, '#fef08a', 6, 2);
+
+  // Red, gold & cyan ornaments
+  const ornaments: Array<[number, number, string]> = [
+    [16, 15, '#ef4444'],
+    [22, 16, '#fde047'],
+    [13, 24, '#38bdf8'],
+    [20, 23, '#ef4444'],
+    [25, 25, '#fde047'],
+    [10, 34, '#ef4444'],
+    [17, 35, '#fde047'],
+    [23, 33, '#38bdf8'],
+    [28, 35, '#ef4444'],
+  ];
+  for (const [ox, oy, col] of ornaments) {
+    p(ctx, ox, oy, col, 3, 3);
+    p(ctx, ox, oy, '#ffffff', 1, 1);
+  }
+
+  // Wrapped presents under the tree
+  p(ctx, 6, 42, '#3e2226', 9, 8);
+  p(ctx, 7, 43, '#dc2626', 7, 6);
+  p(ctx, 10, 43, '#fde047', 1, 6);
+  p(ctx, 7, 45, '#fde047', 7, 1);
+
+  p(ctx, 25, 43, '#3e2226', 9, 7);
+  p(ctx, 26, 44, '#2563eb', 7, 5);
+  p(ctx, 29, 44, '#ffffff', 1, 5);
+  p(ctx, 26, 46, '#ffffff', 7, 1);
+
+  return c;
+}
+
+/** 64x92 Delicate High-Detail Giant Public Christmas Tree Sprite (native 1:1 pixels) */
+export function createGiantChristmasTreeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(64, 92);
+  const cx = 32;
+  const out = '#0f2419';
+  const pineDeep = '#0f3d21';
+  const pineDark = '#14532d';
+  const pineMid = '#166534';
+  const pineLight = '#22c55e';
+  const pineHi = '#4ade80';
+  const snow = '#f8fafc';
+  const snowShade = '#cbd5e1';
+
+  // Soft ground shadow beneath the tree & gifts
+  p(ctx, 12, 82, '#0f241944', 40, 6);
+  p(ctx, 16, 80, '#0f241955', 32, 2);
+  p(ctx, 16, 88, '#0f241933', 32, 2);
+
+  // Textured wooden trunk
+  p(ctx, cx - 4, 71, '#3e2226', 8, 13);
+  p(ctx, cx - 3, 71, '#6b3e2e', 6, 12);
+  p(ctx, cx - 2, 72, '#8c5a3c', 2, 10);
+  p(ctx, cx + 1, 74, '#4a2920', 1, 8);
+
+  // Helper to draw a delicately tapered serrated pine bough tier
+  const drawTier = (topY: number, height: number, topHalfW: number, botHalfW: number) => {
+    for (let dy = 0; dy < height; dy++) {
+      const t = height > 1 ? dy / (height - 1) : 1;
+      const baseHalf = Math.round(topHalfW + (botHalfW - topHalfW) * t);
+      const isBottom = dy === height - 1;
+      const isNearBottom = dy >= height - 2;
+      const y = topY + dy;
+
+      // Subtle outer dark outline
+      p(ctx, cx - baseHalf - 1, y, out, (baseHalf + 1) * 2, 1);
+
+      // Serrated dark-green body
+      p(ctx, cx - baseHalf, y, isBottom ? out : pineDeep, baseHalf * 2, 1);
+
+      if (!isBottom) {
+        // Layered mid pine tone
+        const midHalf = Math.max(1, baseHalf - 1);
+        p(ctx, cx - midHalf, y, pineDark, midHalf * 2, 1);
+
+        // Lighter lit crown section slightly offset to top-left
+        if (midHalf >= 2) {
+          p(ctx, cx - midHalf + 1, y, pineMid, Math.max(1, midHalf * 2 - 3), 1);
+        }
+        if (dy < height - 3 && midHalf >= 3) {
+          p(ctx, cx - midHalf + 2, y, pineLight, Math.max(1, Math.floor(midHalf * 0.75)), 1);
+        }
+        if (dy < 3 && midHalf >= 4) {
+          p(ctx, cx - midHalf + 2, y, pineHi, Math.max(1, Math.floor(midHalf * 0.35)), 1);
+        }
+
+        // Delicate needle notches along the lower edge for organic feathery look
+        if (isNearBottom) {
+          for (let nx = -baseHalf + 2; nx < baseHalf - 1; nx += 4) {
+            p(ctx, cx + nx, y, pineDeep, 1, 1);
+          }
+          // Soft snow dust on alternating branch tips
+          for (let sx = -baseHalf + 1; sx < baseHalf - 2; sx += 5) {
+            p(ctx, cx + sx, y - 1, snow, 2, 1);
+            p(ctx, cx + sx, y, snowShade, 2, 1);
+          }
+          p(ctx, cx - baseHalf, y - 1, snow, 2, 1);
+          p(ctx, cx + baseHalf - 2, y - 1, snow, 2, 1);
+        }
+      }
+    }
+  };
+
+  // 5 finely tapered conical tiers (bottom to top so upper tiers overlap cleanly)
+  drawTier(59, 15, 16, 26); // Tier 5 (wide lush base)
+  drawTier(47, 14, 12, 22); // Tier 4
+  drawTier(35, 14, 8, 17);  // Tier 3
+  drawTier(24, 13, 5, 13);  // Tier 2
+  drawTier(14, 12, 1, 9);   // Tier 1 (delicate spire)
+
+  // Curved golden tinsel garlands draped across each tier
+  const drawGarland = (yStart: number, halfW: number, sag: number, color: string, hi: string) => {
+    for (let x = -halfW; x <= halfW; x++) {
+      const norm = x / Math.max(1, halfW);
+      const gy = Math.round(yStart + (1 - norm * norm) * sag);
+      p(ctx, cx + x, gy, color, 1, 1);
+      if (Math.abs(x) % 3 === 0) {
+        p(ctx, cx + x, gy, hi, 1, 1);
+      }
+    }
+  };
+  drawGarland(21, 7, 2, '#d97706', '#fef08a');
+  drawGarland(31, 10, 3, '#d97706', '#fef08a');
+  drawGarland(42, 14, 3, '#d97706', '#fef08a');
+  drawGarland(53, 18, 4, '#d97706', '#fef08a');
+  drawGarland(65, 22, 4, '#d97706', '#fef08a');
+
+  // Delicate 2x2 glossy ornaments
+  const ornaments: Array<[number, number, string]> = [
+    [cx - 3, 20, '#ef4444'],
+    [cx + 3, 21, '#fde047'],
+    [cx - 7, 29, '#38bdf8'],
+    [cx + 1, 28, '#ec4899'],
+    [cx + 7, 30, '#ef4444'],
+    [cx - 11, 40, '#fde047'],
+    [cx - 4, 39, '#ef4444'],
+    [cx + 4, 41, '#38bdf8'],
+    [cx + 11, 40, '#fde047'],
+    [cx - 14, 51, '#ec4899'],
+    [cx - 6, 52, '#38bdf8'],
+    [cx + 2, 50, '#ef4444'],
+    [cx + 10, 52, '#fde047'],
+    [cx + 15, 53, '#38bdf8'],
+    [cx - 18, 64, '#ef4444'],
+    [cx - 10, 66, '#fde047'],
+    [cx - 2, 63, '#38bdf8'],
+    [cx + 6, 65, '#ec4899'],
+    [cx + 14, 64, '#ef4444'],
+    [cx + 19, 67, '#fde047'],
+  ];
+  for (const [ox, oy, col] of ornaments) {
+    p(ctx, ox, oy, col, 2, 2);
+    p(ctx, ox, oy, '#ffffff', 1, 1);
+  }
+
+  // Tiny warm fairy lights scattered across the pine
+  const lights: Array<[number, number]> = [
+    [cx, 17],
+    [cx - 4, 24],
+    [cx + 5, 25],
+    [cx - 9, 34],
+    [cx + 8, 35],
+    [cx - 1, 36],
+    [cx - 13, 45],
+    [cx - 2, 46],
+    [cx + 9, 46],
+    [cx - 16, 58],
+    [cx - 7, 57],
+    [cx + 5, 58],
+    [cx + 14, 59],
+    [cx - 20, 70],
+    [cx - 6, 70],
+    [cx + 9, 70],
+    [cx + 20, 69],
+  ];
+  for (const [lx, ly] of lights) {
+    p(ctx, lx, ly, '#fef9c3', 1, 1);
+  }
+
+  // Detailed golden Star of Bethlehem at the crown with soft glow
+  p(ctx, cx - 1, 3, '#fde04766', 2, 11);
+  p(ctx, cx - 5, 7, '#fde04766', 10, 3);
+  p(ctx, cx - 1, 4, '#f59e0b', 2, 9);
+  p(ctx, cx - 4, 7, '#f59e0b', 8, 2);
+  p(ctx, cx - 2, 6, '#f59e0b', 4, 4);
+  p(ctx, cx - 1, 5, '#fef08a', 2, 6);
+  p(ctx, cx - 3, 7, '#fef08a', 6, 2);
+  p(ctx, cx, 7, '#ffffff', 1, 1);
+
+  // 4 cozy wrapped presents tucked delicately around the trunk
+  // Gift 1 (far left - crimson & gold)
+  p(ctx, 13, 76, '#3e2226', 9, 9);
+  p(ctx, 14, 77, '#dc2626', 7, 7);
+  p(ctx, 17, 77, '#fde047', 1, 7);
+  p(ctx, 14, 80, '#fde047', 7, 1);
+  p(ctx, 16, 75, '#fde047', 3, 1);
+
+  // Gift 2 (inner left - royal blue & white)
+  p(ctx, 21, 79, '#1e2136', 8, 7);
+  p(ctx, 22, 80, '#2563eb', 6, 5);
+  p(ctx, 24, 80, '#ffffff', 1, 5);
+  p(ctx, 22, 82, '#ffffff', 6, 1);
+  p(ctx, 23, 78, '#ffffff', 3, 1);
+
+  // Gift 3 (inner right - emerald & red)
+  p(ctx, 35, 79, '#1e2136', 8, 7);
+  p(ctx, 36, 80, '#16a34a', 6, 5);
+  p(ctx, 38, 80, '#ef4444', 1, 5);
+  p(ctx, 36, 82, '#ef4444', 6, 1);
+  p(ctx, 37, 78, '#ef4444', 3, 1);
+
+  // Gift 4 (far right - purple & gold)
+  p(ctx, 42, 76, '#2a1d24', 9, 9);
+  p(ctx, 43, 77, '#9333ea', 7, 7);
+  p(ctx, 46, 77, '#fde047', 1, 7);
+  p(ctx, 43, 80, '#fde047', 7, 1);
+  p(ctx, 45, 75, '#fde047', 3, 1);
+
+  return c;
+}
+
+/** 22x28 Cozy Pixel-Art Snowman Sprite */
+export function createSnowmanSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(22, 28);
+  const out = '#334155';
+  const snow = '#f8fafc';
+  const shade = '#cbd5e1';
+
+  // Bottom snowball
+  p(ctx, 4, 15, out, 14, 12);
+  p(ctx, 5, 16, shade, 12, 10);
+  p(ctx, 5, 16, snow, 10, 8);
+  // Coal buttons
+  p(ctx, 10, 18, '#0f172a', 2, 2);
+  p(ctx, 10, 22, '#0f172a', 2, 2);
+
+  // Stick arms
+  p(ctx, 1, 16, '#6b3e2e', 3, 2);
+  p(ctx, 18, 16, '#6b3e2e', 3, 2);
+
+  // Head snowball
+  p(ctx, 6, 7, out, 10, 9);
+  p(ctx, 7, 8, shade, 8, 7);
+  p(ctx, 7, 8, snow, 7, 6);
+  // Eyes & carrot nose
+  p(ctx, 9, 10, '#0f172a', 1, 2);
+  p(ctx, 13, 10, '#0f172a', 1, 2);
+  p(ctx, 11, 11, '#f97316', 4, 2);
+
+  // Red scarf
+  p(ctx, 6, 15, '#dc2626', 10, 2);
+  p(ctx, 13, 17, '#b91c1c', 2, 4);
+
+  // Top hat with red band
+  p(ctx, 5, 6, '#0f172a', 12, 2);
+  p(ctx, 7, 1, '#0f172a', 8, 5);
+  p(ctx, 7, 5, '#dc2626', 8, 1);
 
   return c;
 }

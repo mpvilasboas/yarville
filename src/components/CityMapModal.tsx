@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { CHRISTMAS_THEME } from '../config/theme';
 import type { Language } from '../i18n/translations';
 import {
   createChickenSprite,
@@ -554,6 +555,73 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       }
     }
 
+    // Christmas snowy parchment overlay + custom roof/field decorations on every building
+    if (CHRISTMAS_THEME) {
+      ctx.fillStyle = 'rgba(235, 246, 255, 0.45)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Frosted football field with delicate white snow mounds along corners & touchlines
+      const mapDrifts: Array<[number, number, number, number]> = [
+        [34.3, 19.9, 13, 6],
+        [44.2, 19.8, 14, 6],
+        [34.6, 25.0, 12, 5],
+        [44.0, 24.9, 15, 6],
+        [38.8, 19.6, 10, 4],
+        [40.6, 25.3, 11, 4.5],
+        [36.8, 22.8, 8, 3.5],
+        [42.1, 21.7, 7.5, 3],
+      ];
+      for (const [dx, dy, rx, ry] of mapDrifts) {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+        ctx.beginPath();
+        ctx.ellipse(dx * TILE, dy * TILE, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Icy winter sheen on Swimming Pool & Padel Court
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.fillRect(49 * TILE, 19 * TILE, 12 * TILE, 7 * TILE);
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.38)';
+      ctx.fillRect(65 * TILE, 20 * TILE, 10 * TILE, 5 * TILE);
+
+      // Snowy roofs + twinkling string lights + wreath dot on EVERY building
+      const bulbCols = ['#ef4444', '#fde047', '#22c55e', '#38bdf8'];
+      for (const b of buildings) {
+        const bx = b.gx * TILE;
+        const by = b.gy * TILE;
+        const bw = b.img.width;
+        const bh = b.img.height;
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+        ctx.fillRect(bx + 2, by + 1, bw - 4, 6);
+        for (let lx = bx + 6; lx < bx + bw - 4; lx += 8) {
+          ctx.fillStyle = bulbCols[Math.floor((lx + by) / 8) % bulbCols.length];
+          ctx.fillRect(lx, by + 11, 3, 3);
+        }
+        // Wreath centered on door
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(bx + bw / 2 - 3, by + bh - 11, 6, 6);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(bx + bw / 2 - 2, by + bh - 12, 4, 2);
+      }
+
+      // Giant public Christmas Tree marker in the plaza below the central sidewalk
+      const tx = 27.5;
+      const ty = 48.2;
+      const px = tx * TILE;
+      const py = ty * TILE;
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(px - 11, py - 20, 22, 18);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(px - 8, py - 30, 16, 12);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(px - 3, py - 36, 6, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(px - 6, py - 14, 4, 4);
+      ctx.fillRect(px + 3, py - 18, 4, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px - 2, py - 24, 4, 4);
+    }
+
     // Seasonal parchment tint overlay
     ctx.fillStyle = seasonMeta.overlayTint;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -580,6 +648,12 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               <h2 className="font-serif text-xs sm:text-lg font-bold tracking-wide text-[#3d2614]">
                 {isPt ? 'Mapa de Yarville' : 'Map of Yarville'}
               </h2>
+              {CHRISTMAS_THEME && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-red-600 bg-red-100 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold text-red-900">
+                  <span>🎄</span>
+                  <span>{isPt ? 'Especial de Natal' : 'Christmas Edition'}</span>
+                </span>
+              )}
               <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold ${seasonMeta.badgeCls}`}>
                 <span>{seasonMeta.icon}</span>
                 <span>{isPt ? seasonMeta.labelPt : seasonMeta.labelEn}</span>
@@ -723,6 +797,17 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                   {isPt ? lbl.labelPt : lbl.labelEn}
                 </div>
               ))}
+              {CHRISTMAS_THEME && (
+                <div
+                  style={{
+                    left: `${(27.5 / MAP_COLS) * 100}%`,
+                    top: `${(49.6 / MAP_ROWS) * 100}%`,
+                  }}
+                  className="font-sans pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border border-red-700 bg-[#fee2e2] px-1.5 py-[2px] text-[10px] font-bold leading-none text-red-900 shadow-sm"
+                >
+                  🎄 {isPt ? 'Árvore de Natal' : 'Christmas Tree'}
+                </div>
+              )}
 
               {/* Compass Rose (bottom-right corner) */}
               <div className="font-sans pointer-events-none absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#5a3d28] bg-[#f4e7cb]/92 text-[10px] font-extrabold text-[#3d2614] shadow-md">

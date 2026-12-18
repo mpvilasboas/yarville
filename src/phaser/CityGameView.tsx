@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
+import { CHRISTMAS_THEME } from '../config/theme';
 import {
   FURNITURE_CATALOG,
   SURFACE_CATALOG,
@@ -47,6 +48,8 @@ import {
   createCafeTableSprite,
   createCharacterSprite,
   createChickenSprite,
+  createChristmasTreeSprite,
+  createGiantChristmasTreeSprite,
   createCityBuildingSprite,
   createCoffeeBushSprite,
   createCoffeeGrinderSprite,
@@ -86,6 +89,7 @@ import {
   createSidewalkTile,
   createSignSprite,
   createSleepingCharacterSprite,
+  createSnowmanSprite,
   createSwineResearchSprite,
   createTailorMannequinSprite,
   createTileFloorTile,
@@ -404,6 +408,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       private playerY = 5.0;
       private playerDir: Direction = 'down';
       private walkTime = 0;
+      private iceVelX = 0;
+      private iceVelY = 0;
       private playerBubbleTimer = 0;
       private lastPrompt: string | null = null;
 
@@ -561,6 +567,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.registerCanvasTex('tailor_mannequin', createTailorMannequinSprite());
         this.registerCanvasTex('tailor_fitting_room', createFittingRoomSprite());
         this.registerCanvasTex('furn_wardrobe', createWardrobeSprite());
+        this.registerCanvasTex('xmas_tree', createChristmasTreeSprite());
+        this.registerCanvasTex('xmas_tree_giant', createGiantChristmasTreeSprite());
+        this.registerCanvasTex('xmas_snowman', createSnowmanSprite());
         this.registerCanvasTex('sewing_table', createSewingTableSprite());
         this.registerCanvasTex('lumber_rack', createLumberRackSprite());
         this.registerCanvasTex('workbench', createWorkbenchSprite());
@@ -1195,6 +1204,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         if (timeMinutes >= homeStart) {
           this.spawnNpc(npcId, cols / 2, rows / 2);
         }
+        this.addIndoorXmasTree(cols - 1.2, rows - 1.4);
+      }
+
+      private addIndoorXmasTree(gx: number, gy: number) {
+        if (!CHRISTMAS_THEME) return;
+        const xt = this.add
+          .image(gx * TILE, gy * TILE, 'xmas_tree')
+          .setOrigin(0.5, 0.92)
+          .setScale(0.82)
+          .setDepth(gy * TILE);
+        this.entityLayer.add(xt);
+        this.solidBoxes.push({ minX: gx - 0.55, maxX: gx + 0.55, minY: gy - 0.45, maxY: gy + 0.15 });
       }
 
       public markNestCollected(_nestIdx: number) {
@@ -1315,6 +1336,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           // Bed (vertical, headboard at top)
           const bed = this.add.image(1 * TILE, 0.3 * TILE, 'furn_bed').setOrigin(0, 0).setDepth(2 * TILE);
+          this.addIndoorXmasTree(12.2, 1.8);
           this.entityLayer.add(bed);
           this.solidBoxes.push({ minX: 1.1, maxX: 2.9, minY: 0.4, maxY: 2.2 });
           this.interactables.push({
@@ -1461,8 +1483,56 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 }
               }
             }
+            // Christmas test overlay: soft snowy blanket across Yarville (revert cleanly via CHRISTMAS_THEME = false)
+            if (CHRISTMAS_THEME && bCtx) {
+              bCtx.fillStyle = 'rgba(235, 246, 255, 0.44)';
+              bCtx.fillRect(0, 0, bakedW, bakedH);
+            }
             bakedTex?.refresh();
             this.worldLayer.add(this.add.image(0, 0, bakedKey).setOrigin(0, 0));
+
+            if (CHRISTMAS_THEME) {
+              // Giant centerpiece public Christmas Tree in the open plaza below the central sidewalk (between Sanduba parking & Hospital)
+              const px = 27.5 * TILE;
+              const py = 48.2 * TILE;
+
+              const giantTree = this.add
+                .image(px, py, 'xmas_tree_giant')
+                .setOrigin(0.5, 0.92)
+                .setDepth(py);
+              this.entityLayer.add(giantTree);
+              this.solidBoxes.push({ minX: 26.5, maxX: 28.5, minY: 46.8, maxY: 48.3 });
+
+              // Two cozy snowmen flanking the giant tree (not scattered on the street)
+              const snowmen: Array<[number, number]> = [
+                [24.9, 48.0],
+                [30.1, 48.0],
+              ];
+              for (const [sx, sy] of snowmen) {
+                const sm = this.add
+                  .image(sx * TILE, sy * TILE, 'xmas_snowman')
+                  .setOrigin(0.5, 0.9)
+                  .setDepth(sy * TILE);
+                this.entityLayer.add(sm);
+              }
+
+              // Twinkling Christmas garland lights along main avenue sidewalk
+              const lightColors = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
+              for (let lx = 8; lx <= 78; lx += 2) {
+                const col = lightColors[lx % lightColors.length];
+                const bulb = this.add
+                  .rectangle(lx * TILE, (14.4 + CY) * TILE, 3, 3, col)
+                  .setDepth(500);
+                this.worldLayer.add(bulb);
+                this.tweens.add({
+                  targets: bulb,
+                  alpha: { from: 0.35, to: 1 },
+                  duration: 500 + (lx % 5) * 180,
+                  yoyo: true,
+                  repeat: -1,
+                });
+              }
+            }
           }
 
           const buildings: Array<{ gx: number; gy: number; w: number; h: number; tex: string; target: GameLocation }> = [
@@ -1485,6 +1555,130 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             { gx: 64, gy: 23 + CY, w: 3, h: 3, tex: 'bldg_npc_0', target: 'npc_house_gina' },
           ];
 
+          // Reusable delicate Christmas exterior decorator matching the giant central tree
+          const addDelicateBuildingXmasDecor = (
+            bLeft: number,
+            bTop: number,
+            bW: number,
+            bBottom: number,
+            seed: number,
+          ) => {
+            if (!CHRISTMAS_THEME) return;
+            const roofDepth = bBottom + 10;
+            const g = this.add.graphics().setDepth(roofDepth);
+
+            // 1. Organic scalloped snow drift along the roof (layered shadow + body + highlight)
+            g.fillStyle(0xcbd5e1, 0.85);
+            g.fillRect(bLeft + 2, bTop + 4, bW - 4, 3);
+            for (let sx = bLeft + 4; sx < bLeft + bW - 4; sx += 7) {
+              const wave = Math.sin((sx + seed * 11) * 0.25) > 0 ? 2 : 1;
+              g.fillRect(sx, bTop + 6, 5, wave);
+            }
+            g.fillStyle(0xf1f5f9, 0.96);
+            g.fillRect(bLeft + 2, bTop + 1, bW - 4, 4);
+            for (let sx = bLeft + 3; sx < bLeft + bW - 5; sx += 6) {
+              const drop = (sx + seed * 5) % 12 < 6 ? 2 : 1;
+              g.fillRect(sx, bTop + 4, 4, drop);
+            }
+            g.fillStyle(0xffffff, 0.98);
+            g.fillRect(bLeft + 3, bTop + 1, bW - 6, 2);
+
+            // Tiny delicate icicles hanging beneath the snow eaves
+            for (let ix = bLeft + 8; ix < bLeft + bW - 8; ix += 14) {
+              const h = (ix + seed) % 3 === 0 ? 4 : 3;
+              g.fillStyle(0xe0f2fe, 0.9);
+              g.fillRect(ix, bTop + 7, 1, h);
+              g.fillStyle(0xffffff, 0.95);
+              g.fillRect(ix, bTop + 7, 1, 1);
+            }
+
+            // 2. Draped evergreen pine garland across the eaves (curved swags!)
+            const eaveY = bTop + 16;
+            const numSwags = Math.max(2, Math.round(bW / 24));
+            const swagW = (bW - 6) / numSwags;
+            for (let s = 0; s < numSwags; s++) {
+              const x0 = bLeft + 3 + s * swagW;
+              for (let dx = 0; dx <= swagW; dx += 1) {
+                const t = dx / swagW;
+                const sag = Math.sin(t * Math.PI) * 3.2;
+                const gx = Math.round(x0 + dx);
+                const gy = Math.round(eaveY + sag);
+                g.fillStyle(0x0f3d21, 0.95);
+                g.fillRect(gx, gy - 1, 1, 3);
+                g.fillStyle(0x166534, 0.95);
+                g.fillRect(gx, gy, 1, 2);
+                if (dx % 3 === 0) {
+                  g.fillStyle(0x22c55e, 0.85);
+                  g.fillRect(gx, gy, 1, 1);
+                }
+              }
+              if (s > 0) {
+                const bx = Math.round(x0);
+                g.fillStyle(0xdc2626, 0.95);
+                g.fillRect(bx - 2, eaveY - 1, 4, 2);
+                g.fillStyle(0xfef08a, 0.9);
+                g.fillRect(bx, eaveY, 1, 1);
+              }
+            }
+
+            // 3. Delicate 2x2 twinkling fairy lights nestled in the garland
+            const eveColors = [0xfef08a, 0xef4444, 0x38bdf8, 0x4ade80];
+            for (let i = 0; i < numSwags * 2; i++) {
+              const t = (i + 0.5) / (numSwags * 2);
+              const bx = bLeft + 4 + t * (bW - 8);
+              const localT = (t * numSwags) % 1;
+              const by = eaveY + Math.sin(localT * Math.PI) * 3.2 + 1;
+              const col = eveColors[(i + seed) % eveColors.length];
+              const bulb = this.add.rectangle(bx, by, 2, 2, col).setDepth(roofDepth + 2);
+              this.entityLayer.add(bulb);
+              this.tweens.add({
+                targets: bulb,
+                alpha: { from: 0.3, to: 1 },
+                duration: 520 + ((i * 97 + seed * 43) % 5) * 160,
+                yoyo: true,
+                repeat: -1,
+              });
+            }
+
+            // 4. Delicate layered pixel-art Christmas Wreath centered on the front door
+            const wx = Math.round(bLeft + bW / 2);
+            const wy = Math.round(bBottom - 9);
+            g.fillStyle(0x0f3d21, 1);
+            g.fillRect(wx - 4, wy - 3, 8, 6);
+            g.fillRect(wx - 3, wy - 4, 6, 8);
+            g.fillStyle(0x166534, 1);
+            g.fillRect(wx - 3, wy - 2, 6, 4);
+            g.fillRect(wx - 2, wy - 3, 4, 6);
+            g.fillStyle(0x22c55e, 1);
+            g.fillRect(wx - 3, wy - 1, 1, 1);
+            g.fillRect(wx + 2, wy - 1, 1, 1);
+            g.fillRect(wx - 1, wy - 3, 1, 1);
+            g.fillRect(wx + 1, wy + 2, 1, 1);
+            g.fillStyle(0x6b3e2e, 1);
+            g.fillRect(wx - 1, wy - 1, 2, 2);
+            g.fillStyle(0xef4444, 1);
+            g.fillRect(wx - 3, wy + 1, 1, 1);
+            g.fillRect(wx + 2, wy + 1, 1, 1);
+            g.fillRect(wx + 2, wy - 2, 1, 1);
+            g.fillStyle(0xdc2626, 1);
+            g.fillRect(wx - 2, wy - 4, 4, 2);
+            g.fillStyle(0xef4444, 1);
+            g.fillRect(wx - 2, wy - 4, 1, 1);
+            g.fillRect(wx + 1, wy - 4, 1, 1);
+            g.fillStyle(0xfef08a, 1);
+            g.fillRect(wx, wy - 3, 1, 1);
+
+            // Subtle snow pillows tucked at the bottom corners of the building
+            g.fillStyle(0xe2e8f0, 0.78);
+            g.fillRect(bLeft - 1, bBottom - 2, 6, 3);
+            g.fillRect(bLeft + bW - 5, bBottom - 2, 6, 3);
+            g.fillStyle(0xffffff, 0.9);
+            g.fillRect(bLeft, bBottom - 3, 4, 2);
+            g.fillRect(bLeft + bW - 4, bBottom - 3, 4, 2);
+
+            this.entityLayer.add(g);
+          };
+
           // Clean sidewalks wrapping neatly around houses right up to every front door + flower gardens!
           for (const b of buildings) {
             const doorCx = Math.floor(b.gx + b.w / 2);
@@ -1502,8 +1696,10 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               for (let sx = sideX; sx <= doorCx; sx++) {
                 this.worldLayer.add(this.add.image(sx * TILE, doorFrontY * TILE, 'sidewalk').setOrigin(0, 0));
               }
-              for (let fx = b.gx; fx < b.gx + b.w; fx++) {
-                this.worldLayer.add(this.add.image(fx * TILE, (b.gy - 1) * TILE, 'grass_2').setOrigin(0, 0));
+              if (!CHRISTMAS_THEME) {
+                for (let fx = b.gx; fx < b.gx + b.w; fx++) {
+                  this.worldLayer.add(this.add.image(fx * TILE, (b.gy - 1) * TILE, 'grass_2').setOrigin(0, 0));
+                }
               }
             }
             const mat = this.add
@@ -1511,6 +1707,14 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               .setStrokeStyle(1, 0x3e2226)
               .setOrigin(0, 0);
             this.worldLayer.add(mat);
+
+            addDelicateBuildingXmasDecor(
+              b.gx * TILE,
+              b.gy * TILE,
+              b.w * TILE,
+              (b.gy + b.h) * TILE,
+              b.gx + b.gy * 3,
+            );
           }
 
           // Pixel-Art Signs outside all Commercial Buildings in town
@@ -1537,6 +1741,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           // 1. Farmhouse (enterable, gx: 3..7, gy: 3..6)
           const farmhouse = this.add.image(3 * TILE, 3 * TILE, 'bldg_farmhouse').setOrigin(0, 0).setDepth(6 * TILE);
           this.entityLayer.add(farmhouse);
+          addDelicateBuildingXmasDecor(3 * TILE, 3 * TILE, 4 * TILE, 6 * TILE, 17);
           this.solidBoxes.push({ minX: 3.1, maxX: 6.9, minY: 3.5, maxY: 5.9 });
           this.doorTriggers.push({ x: 5.0, y: 6.1, radius: 0.78, target: 'farmhouse' });
           this.worldLayer.add(
@@ -1546,6 +1751,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           // 2. Chicken Coop (enterable, gx: 8..11, gy: 3..5)
           const coop = this.add.image(8 * TILE, 3 * TILE, 'bldg_coop').setOrigin(0, 0).setDepth(5 * TILE);
           this.entityLayer.add(coop);
+          addDelicateBuildingXmasDecor(8 * TILE, 3 * TILE, 3 * TILE, 5 * TILE, 29);
           this.solidBoxes.push({ minX: 8.1, maxX: 10.9, minY: 3.3, maxY: 4.9 });
           this.doorTriggers.push({ x: 9.5, y: 5.1, radius: 0.78, target: 'chicken_coop' });
           this.worldLayer.add(
@@ -1595,10 +1801,57 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           // 1. Small Kids' Football Field (gx: 33..45, gy: 19..25) - completely walkable, no interaction
           for (let fx = 33; fx <= 45; fx++) {
-            const stripeColor = fx % 2 === 0 ? 0x469848 : 0x52a854;
+            const stripeColor = CHRISTMAS_THEME
+              ? fx % 2 === 0
+                ? 0x7cb083
+                : 0x89bc90
+              : fx % 2 === 0
+              ? 0x469848
+              : 0x52a854;
             this.worldLayer.add(
               this.add.rectangle(fx * TILE, 19 * TILE, TILE, 7 * TILE, stripeColor).setOrigin(0, 0)
             );
+          }
+          if (CHRISTMAS_THEME) {
+            // Delicate layered snow mounds/drifts resting softly on the frosted green pitch
+            const snowMounds = this.add.graphics();
+            const drifts: Array<[number, number, number, number]> = [
+              [34.3, 19.9, 26, 11], // top-left corner drift
+              [35.2, 20.1, 14, 7],
+              [44.2, 19.8, 28, 12], // top-right corner drift
+              [43.1, 20.2, 13, 6],
+              [34.6, 25.0, 24, 10], // bottom-left corner drift
+              [44.0, 24.9, 30, 12], // bottom-right corner drift
+              [38.8, 19.6, 20, 8],  // north touchline drift
+              [40.6, 25.3, 22, 9],  // south touchline drift
+              [36.8, 22.8, 16, 7],  // small delicate mid-left drift
+              [42.1, 21.7, 15, 6],  // small delicate mid-right drift
+            ];
+            for (const [dx, dy, dw, dh] of drifts) {
+              const mx = dx * TILE;
+              const my = dy * TILE;
+              // Soft cool blue-gray shadow underneath each snow mound
+              snowMounds.fillStyle(0xcbd5e1, 0.72);
+              snowMounds.fillEllipse(mx, my + 2, dw, dh);
+              // Crisp white snow body
+              snowMounds.fillStyle(0xf1f5f9, 0.92);
+              snowMounds.fillEllipse(mx, my, dw - 2, dh - 1);
+              // Delicate sunlit snow crest highlight
+              snowMounds.fillStyle(0xffffff, 0.95);
+              snowMounds.fillEllipse(mx - 1, my - dh * 0.14, dw * 0.58, dh * 0.48);
+            }
+            this.worldLayer.add(snowMounds);
+            // Red/white candy-cane corner flags
+            for (const [cx, cy] of [
+              [33.4, 19.4],
+              [45.6, 19.4],
+              [33.4, 25.6],
+              [45.6, 25.6],
+            ]) {
+              const flagPole = this.add.rectangle(cx * TILE, cy * TILE, 2, 10, 0xffffff).setDepth(cy * TILE);
+              const flagTop = this.add.rectangle(cx * TILE + 3, cy * TILE - 3, 5, 4, 0xef4444).setDepth(cy * TILE + 1);
+              this.entityLayer.add([flagPole, flagTop]);
+            }
           }
           const pitchGfx = this.add.graphics();
           pitchGfx.lineStyle(1.5, 0xf4f7f2, 0.9);
@@ -1643,6 +1896,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             .setStrokeStyle(1.5, 0xf5f2eb)
             .setOrigin(0, 0);
           this.worldLayer.add(poolRim);
+          if (CHRISTMAS_THEME) {
+            // Frosty winter sheen across the swimming pool + festive corner lights
+            this.worldLayer.add(
+              this.add.rectangle(51 * TILE, 21 * TILE, 8 * TILE, 3 * TILE, 0xe0f2fe, 0.42).setOrigin(0, 0)
+            );
+            const poolCols = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
+            for (let lx = 50; lx <= 60; lx += 2) {
+              const bTop = this.add.rectangle(lx * TILE, 19.2 * TILE, 3, 3, poolCols[lx % 4]).setDepth(600);
+              const bBot = this.add.rectangle(lx * TILE, 25.2 * TILE, 3, 3, poolCols[(lx + 1) % 4]).setDepth(600);
+              this.entityLayer.add([bTop, bBot]);
+            }
+          }
           this.solidBoxes.push({ minX: 51, maxX: 59, minY: 21, maxY: 24 });
 
           addFenceTile(49, 19, 'tl');
@@ -1668,8 +1933,25 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             x: 55.0,
             y: 25.6,
             radius: 1.5,
-            prompt: currentLang === 'pt-BR' ? '[Espaço] Nadar na Piscina ($2 / 1h)' : '[Space] Swim in Pool ($2 / 1h)',
-            onInteract: () => EventBus.emit(GameEvents.SWIM_IN_POOL),
+            prompt: CHRISTMAS_THEME
+              ? currentLang === 'pt-BR'
+                ? '[Espaço] Piscina Municipal (Fechada)'
+                : '[Space] Municipal Pool (Closed)'
+              : currentLang === 'pt-BR'
+                ? '[Espaço] Nadar na Piscina ($2 / 1h)'
+                : '[Space] Swim in Pool ($2 / 1h)',
+            onInteract: () => {
+              if (CHRISTMAS_THEME) {
+                EventBus.emit(
+                  GameEvents.SHOW_TOAST,
+                  currentLang === 'pt-BR'
+                    ? 'A piscina municipal está fechada por conta do gelo nesta temporada de inverno!'
+                    : 'The municipal pool is closed due to ice this winter season!',
+                );
+                return;
+              }
+              EventBus.emit(GameEvents.SWIM_IN_POOL);
+            },
           });
 
           // 3. Paddle (Padel) Court (gx: 65..75, gy: 20..25) - glass/frame walls tight to court lines, open at both sides of the net
@@ -1939,14 +2221,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             });
           }
 
-          // Small Fish Pond at NW Farm (gx: 3..6, gy: 8..9)
+          // Small Fish Pond at NW Farm (gx: 3..6, gy: 8..9) — walkable frozen ice during winter theme
           for (let wy = 8; wy <= 9; wy++) {
             for (let wx = 3; wx <= 6; wx++) {
               const key = wy === 8 ? 'water_edge' : (wx + wy) % 2 === 0 ? 'water_fish' : 'water';
               this.worldLayer.add(this.add.image(wx * TILE, wy * TILE, key).setOrigin(0, 0));
             }
           }
-          this.solidBoxes.push({ minX: 3, maxX: 7, minY: 8, maxY: 10 });
+          if (!CHRISTMAS_THEME) {
+            this.solidBoxes.push({ minX: 3, maxX: 7, minY: 8, maxY: 10 });
+          }
           this.interactables.push({
             x: 7.4,
             y: 8.8,
@@ -2129,7 +2413,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               this.worldLayer.add(this.add.image(wx * TILE, wy * TILE, key).setOrigin(0, 0));
             }
           }
-          this.solidBoxes.push({ minX: 74, maxX: 81, minY: 45, maxY: 50 });
+          if (!CHRISTMAS_THEME) {
+            this.solidBoxes.push({ minX: 74, maxX: 81, minY: 45, maxY: 50 });
+          }
           this.interactables.push({
             x: 73.5,
             y: 46.5,
@@ -2376,7 +2662,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           const bushes = [
             [9, 12 + CY], [15, 13 + CY], [25, 13 + CY], [37, 13 + CY],
-            [9, 25 + CY], [14, 25 + CY], [17, 25 + CY], [23, 25 + CY], [30, 25 + CY], [37, 25 + CY], [44, 25 + CY],
+            [14, 25 + CY], [23, 25 + CY], [37, 25 + CY], [44, 25 + CY],
             [73, 44], [81, 44],
           ];
           for (const [bx, by] of bushes) {
@@ -2577,6 +2863,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (timeMinutes < 1140) {
             this.spawnNpc('bento', 7.5, 1.7, 1140);
           }
+          this.addIndoorXmasTree(14.2, 2.2);
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'supermarket') {
@@ -2696,6 +2983,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           if (timeMinutes < 1080) {
             this.spawnNpc('marina', 9.0, 1.5);
           }
+          this.addIndoorXmasTree(1.6, 11.4);
           this.playerX = 9.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'office') {
@@ -2779,6 +3067,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               });
             }
           }
+          this.addIndoorXmasTree(1.6, 2.0);
           this.playerX = 9.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'tailor_shop') {
@@ -2840,6 +3129,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             prompt: currentLang === 'pt-BR' ? '[Espaço] Comprar Roupas com Gina' : '[Space] Buy Outfits from Gina',
             onInteract: () => EventBus.emit(GameEvents.OPEN_TAILOR_SHOP),
           });
+          this.addIndoorXmasTree(12.6, 2.0);
           this.playerX = 7.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'construction_shop') {
@@ -2908,6 +3198,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'rufus' }),
             });
           }
+          this.addIndoorXmasTree(1.8, 9.6);
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'post_office') {
@@ -2966,6 +3257,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 : '[Space] Talk to Jairo (Post Office)',
             onInteract: () => EventBus.emit(GameEvents.OPEN_NPC_DIALOGUE, { npcId: 'claud' }),
           });
+          this.addIndoorXmasTree(12.6, 8.6);
           this.playerX = 7.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'library') {
@@ -3044,6 +3336,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
 
           this.placeFurnitureItem({ instanceId: 'lib_rug', itemId: 'tapete_cozy', gridX: 8, gridY: 6, rotation: 0 });
           this.placeFurnitureItem({ instanceId: 'lib_tbl', itemId: 'mesa_madeira', gridX: 8, gridY: 7, rotation: 0 });
+          this.addIndoorXmasTree(16.4, 2.0);
           this.playerX = 9.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'farmhouse') {
@@ -3447,6 +3740,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               waitTimer: 0.8,
             });
           }
+          this.addIndoorXmasTree(14.5, 8.6);
           this.playerX = 8.5;
           this.playerY = this.mapRows - 1.5;
         } else if (loc === 'mechanic_shop') {
@@ -3890,27 +4184,85 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           }
         }
 
+        const onFrozenIce =
+          CHRISTMAS_THEME &&
+          currentLocation === 'town' &&
+          ((this.playerX >= 74 && this.playerX <= 81 && this.playerY >= 45 && this.playerY <= 50) ||
+            (this.playerX >= 3 && this.playerX <= 7 && this.playerY >= 8 && this.playerY <= 10));
+
+        const baseSpeed = bikeOwned && currentLocation === 'town' ? 6.8 : 4.6;
         const isMoving = mx !== 0 || my !== 0;
-        if (isMoving) {
-          const len = Math.hypot(mx, my);
-          const dx = mx / len;
-          const dy = my / len;
-          if (Math.abs(dx) > Math.abs(dy)) {
-            this.playerDir = dx < 0 ? 'left' : 'right';
+
+        if (onFrozenIce) {
+          const iceMaxSpeed = baseSpeed * 1.15;
+          if (isMoving) {
+            const len = Math.hypot(mx, my);
+            const dx = mx / len;
+            const dy = my / len;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              this.playerDir = dx < 0 ? 'left' : 'right';
+            } else {
+              this.playerDir = dy < 0 ? 'up' : 'down';
+            }
+            const accel = 9.5 * dt;
+            this.iceVelX += dx * accel;
+            this.iceVelY += dy * accel;
+            const vLen = Math.hypot(this.iceVelX, this.iceVelY);
+            if (vLen > iceMaxSpeed) {
+              this.iceVelX = (this.iceVelX / vLen) * iceMaxSpeed;
+              this.iceVelY = (this.iceVelY / vLen) * iceMaxSpeed;
+            }
+            this.walkTime += dt * 6;
           } else {
-            this.playerDir = dy < 0 ? 'up' : 'down';
+            // Smooth low-friction glide when releasing movement keys on ice
+            const friction = Math.pow(0.28, dt);
+            this.iceVelX *= friction;
+            this.iceVelY *= friction;
+            if (Math.abs(this.iceVelX) < 0.08) this.iceVelX = 0;
+            if (Math.abs(this.iceVelY) < 0.08) this.iceVelY = 0;
           }
-          const speed = (bikeOwned && currentLocation === 'town' ? 6.8 : 4.6) * dt;
-          const nx = this.playerX + dx * speed;
-          const ny = this.playerY + dy * speed;
-          if (this.isWalkable(nx, this.playerY)) this.playerX = nx;
-          if (this.isWalkable(this.playerX, ny)) this.playerY = ny;
-          this.playerX = Math.max(0.45, Math.min(this.mapCols - 0.45, this.playerX));
-          this.playerY = Math.max(0.45, Math.min(this.mapRows - 0.45, this.playerY));
-          this.walkTime += dt * 9;
+
+          if (this.iceVelX !== 0 || this.iceVelY !== 0) {
+            const nx = this.playerX + this.iceVelX * dt;
+            const ny = this.playerY + this.iceVelY * dt;
+            if (this.isWalkable(nx, this.playerY)) {
+              this.playerX = nx;
+            } else {
+              this.iceVelX = 0;
+            }
+            if (this.isWalkable(this.playerX, ny)) {
+              this.playerY = ny;
+            } else {
+              this.iceVelY = 0;
+            }
+            this.playerX = Math.max(0.45, Math.min(this.mapCols - 0.45, this.playerX));
+            this.playerY = Math.max(0.45, Math.min(this.mapRows - 0.45, this.playerY));
+          }
+        } else {
+          this.iceVelX = 0;
+          this.iceVelY = 0;
+          if (isMoving) {
+            const len = Math.hypot(mx, my);
+            const dx = mx / len;
+            const dy = my / len;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              this.playerDir = dx < 0 ? 'left' : 'right';
+            } else {
+              this.playerDir = dy < 0 ? 'up' : 'down';
+            }
+            const speed = baseSpeed * dt;
+            const nx = this.playerX + dx * speed;
+            const ny = this.playerY + dy * speed;
+            if (this.isWalkable(nx, this.playerY)) this.playerX = nx;
+            if (this.isWalkable(this.playerX, ny)) this.playerY = ny;
+            this.playerX = Math.max(0.45, Math.min(this.mapCols - 0.45, this.playerX));
+            this.playerY = Math.max(0.45, Math.min(this.mapRows - 0.45, this.playerY));
+            this.walkTime += dt * 9;
+          }
         }
 
-        const frame = isMoving ? (Math.floor(this.walkTime) % 2 === 0 ? 1 : 2) : 0;
+        const isSliding = onFrozenIce && !isMoving && Math.hypot(this.iceVelX, this.iceVelY) > 0.15;
+        const frame = isMoving && !isSliding ? (Math.floor(this.walkTime) % 2 === 0 ? 1 : 2) : 0;
         const playerTex = `char_player_${this.playerDir}_${frame}`;
         if (this.playerSprite.texture.key !== playerTex) {
           this.playerSprite.setTexture(playerTex);
@@ -4301,8 +4653,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           }
         }
 
-        // Water fish-jumping & splash ripple FX on Mirror Lake & Farm Pond
-        if (currentLocation === 'town') {
+        // Water fish-jumping & splash ripple FX on Mirror Lake & Farm Pond (paused when lakes are frozen)
+        if (currentLocation === 'town' && !CHRISTMAS_THEME) {
           fishJumpTimer -= dt;
           if (fishJumpTimer <= 0) {
             fishJumpTimer = 1.8 + Math.random() * 1.8;
@@ -4662,7 +5014,21 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.dayNightOverlay.setVisible(false);
         }
 
-        if (weather === 'Chuvoso' && currentLocation === 'town') {
+        if (CHRISTMAS_THEME && currentLocation === 'town') {
+          this.rainGraphics.clear();
+          this.rainGraphics.setVisible(true);
+          // Gentle falling Christmas snowflakes across Yarville
+          for (const drop of this.rainDrops) {
+            drop.y += dt * 42;
+            drop.x += Math.sin(time * 0.001 + drop.y * 0.02) * dt * 18;
+            if (drop.y > 1080) {
+              drop.y = 0;
+              drop.x = Math.random() * 1920;
+            }
+            this.rainGraphics.fillStyle(0xffffff, 0.85);
+            this.rainGraphics.fillRect(Math.round(drop.x), Math.round(drop.y), 2.5, 2.5);
+          }
+        } else if (!CHRISTMAS_THEME && weather === 'Chuvoso' && currentLocation === 'town') {
           this.rainGraphics.clear();
           this.rainGraphics.setVisible(true);
           this.rainGraphics.lineStyle(1, 0x5da0c9, 0.7);

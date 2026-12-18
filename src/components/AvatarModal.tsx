@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, User, X } from 'lucide-react';
+import { CHRISTMAS_THEME } from '../config/theme';
 import {
   CLOTHING_CATALOG,
   HAIR_PALETTE,
@@ -376,6 +377,17 @@ export function AvatarModal({
                     >
                       {lang === 'pt-BR' ? 'Nenhum' : 'None'}
                     </button>
+                    {CHRISTMAS_THEME && (
+                      <button
+                        type="button"
+                        onClick={() => setDraft({ ...draft, hat: 'natal' })}
+                        className={`px-2.5 py-1 text-[11px] border-2 border-[#3e2226] font-bold cursor-pointer ${
+                          draft.hat === 'natal' ? 'bg-[#fae078]' : 'bg-[#cf9359]/35'
+                        }`}
+                      >
+                        {lang === 'pt-BR' ? '🎅 Chapéu de Natal' : '🎅 Santa Hat'}
+                      </button>
+                    )}
                     {hatOptions.map((h) => (
                       <button
                         key={h.id}

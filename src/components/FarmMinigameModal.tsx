@@ -541,17 +541,17 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#1e2136]/65 p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#1e2136]/65 p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="pixel-panel w-full max-w-lg p-4 flex flex-col gap-3"
+        className="pixel-panel w-full max-w-lg max-h-[96dvh] p-2.5 sm:p-4 flex flex-col gap-2 sm:gap-3 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b-2 border-[#cf9359] pb-2">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">{mode === 'milk' ? '🥛' : '🥚'}</span>
-            <h2 className="font-pixel-title font-bold text-xs text-[#3e2226]">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-[#cf9359] pb-1.5 sm:pb-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="text-base sm:text-lg">{mode === 'milk' ? '🥛' : '🥚'}</span>
+            <h2 className="font-pixel-title font-bold text-[10px] sm:text-xs text-[#3e2226] truncate">
               {mode === 'milk'
                 ? isPt
                   ? 'Ordenha da Fazenda'
@@ -562,12 +562,12 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
             </h2>
           </div>
           {mode === 'egg' && eggStep === 'play' && (
-            <div className="bg-[#fae078] border-2 border-[#3e2226] px-2.5 py-0.5 text-xs font-bold text-[#3e2226]">
-              {isPt ? `Ovos pegos: ${eggsCaught}/${EGGS_TARGET}` : `Eggs caught: ${eggsCaught}/${EGGS_TARGET}`}
+            <div className="bg-[#fae078] border-2 border-[#3e2226] px-2 py-0.5 text-[10px] sm:text-xs font-bold text-[#3e2226] shrink-0">
+              {isPt ? `Ovos: ${eggsCaught}/${EGGS_TARGET}` : `Eggs: ${eggsCaught}/${EGGS_TARGET}`}
             </div>
           )}
-          <button onClick={onClose} className="pixel-btn p-1.5 cursor-pointer">
-            <X className="w-4 h-4" />
+          <button onClick={onClose} className="pixel-btn p-1 sm:p-1.5 cursor-pointer shrink-0">
+            <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
 
@@ -634,18 +634,18 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2.5">
-            <div className="w-full flex items-center justify-between gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] px-3 py-1.5">
-              <span className="font-pixel-body text-xs text-[#3e2226]">
+          <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 min-h-0 flex-1 overflow-hidden">
+            <div className="w-full flex items-center justify-between gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] px-2.5 py-1 shrink-0">
+              <span className="font-pixel-body text-[10px] sm:text-xs text-[#3e2226] leading-tight">
                 {isPt
-                  ? 'Aperte Espaço quando o ovo passar no pontinho verde!'
-                  : 'Press Space when the egg passes the green dot!'}
+                  ? 'Toque / Espaço no pontinho verde!'
+                  : 'Tap / Space on the green dot!'}
               </span>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
                 {Array.from({ length: EGGS_TARGET }).map((_, idx) => (
                   <span
                     key={idx}
-                    className={`w-5 h-5 border border-[#3e2226] flex items-center justify-center text-xs ${
+                    className={`w-4 h-4 sm:w-5 sm:h-5 border border-[#3e2226] flex items-center justify-center text-[10px] sm:text-xs ${
                       idx < eggsCaught ? 'bg-[#92c956]' : 'bg-[#f5eedc] opacity-50'
                     }`}
                   >
@@ -654,16 +654,18 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
                 ))}
               </div>
             </div>
-            <canvas
-              ref={canvasRef}
-              width={CANVAS_W}
-              height={CANVAS_H}
-              onClick={handleCatchEggAttempt}
-              className="w-full max-w-[440px] border-2 border-[#3e2226] cursor-pointer"
-              style={{ imageRendering: 'pixelated' }}
-            />
-            <div className="w-full flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#6b3e2e]">
+            <div className="w-full flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+              <canvas
+                ref={canvasRef}
+                width={CANVAS_W}
+                height={CANVAS_H}
+                onClick={handleCatchEggAttempt}
+                className="max-w-full max-h-[54dvh] sm:max-h-[60dvh] h-auto w-auto border-2 border-[#3e2226] cursor-pointer touch-manipulation"
+                style={{ imageRendering: 'pixelated', aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
+              />
+            </div>
+            <div className="w-full flex items-center justify-between gap-2 shrink-0">
+              <span className="text-[10px] sm:text-xs font-bold text-[#6b3e2e] leading-tight">
                 {finished
                   ? isPt
                     ? '🎉 Todos os 6 ovos colhidos!'
@@ -684,9 +686,9 @@ export function FarmMinigameModal({ lang, mode, onComplete, onClose }: FarmMinig
                 type="button"
                 onClick={handleCatchEggAttempt}
                 disabled={finished}
-                className="pixel-btn px-4 py-2 text-xs font-bold cursor-pointer bg-[#fae078] shrink-0"
+                className="pixel-btn px-3 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-xs font-bold cursor-pointer bg-[#fae078] shrink-0 touch-manipulation"
               >
-                {isPt ? '[Espaço] Pegar Ovo!' : '[Space] Catch Egg!'}
+                {isPt ? 'Pegar Ovo!' : 'Catch Egg!'}
               </button>
             </div>
           </div>
