@@ -49,6 +49,7 @@ import {
   createCharacterSprite,
   createChickenSprite,
   createChristmasTreeSprite,
+  createGiantChristmasTreeSprite,
   createCityBuildingSprite,
   createCoffeeBushSprite,
   createCoffeeGrinderSprite,
@@ -565,6 +566,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.registerCanvasTex('tailor_fitting_room', createFittingRoomSprite());
         this.registerCanvasTex('furn_wardrobe', createWardrobeSprite());
         this.registerCanvasTex('xmas_tree', createChristmasTreeSprite());
+        this.registerCanvasTex('xmas_tree_giant', createGiantChristmasTreeSprite());
         this.registerCanvasTex('xmas_snowman', createSnowmanSprite());
         this.registerCanvasTex('sewing_table', createSewingTableSprite());
         this.registerCanvasTex('lumber_rack', createLumberRackSprite());
@@ -1493,9 +1495,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               const py = 48.2 * TILE;
 
               const giantTree = this.add
-                .image(px, py, 'xmas_tree')
+                .image(px, py, 'xmas_tree_giant')
                 .setOrigin(0.5, 0.92)
-                .setScale(1.85)
                 .setDepth(py);
               this.entityLayer.add(giantTree);
               this.solidBoxes.push({ minX: 26.5, maxX: 28.5, minY: 46.8, maxY: 48.3 });

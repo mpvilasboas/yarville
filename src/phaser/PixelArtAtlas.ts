@@ -3390,6 +3390,196 @@ export function createChristmasTreeSprite(): HTMLCanvasElement {
   return c;
 }
 
+/** 64x92 Delicate High-Detail Giant Public Christmas Tree Sprite (native 1:1 pixels) */
+export function createGiantChristmasTreeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(64, 92);
+  const cx = 32;
+  const out = '#0f2419';
+  const pineDeep = '#0f3d21';
+  const pineDark = '#14532d';
+  const pineMid = '#166534';
+  const pineLight = '#22c55e';
+  const pineHi = '#4ade80';
+  const snow = '#f8fafc';
+  const snowShade = '#cbd5e1';
+
+  // Soft ground shadow beneath the tree & gifts
+  p(ctx, 12, 82, '#0f241944', 40, 6);
+  p(ctx, 16, 80, '#0f241955', 32, 2);
+  p(ctx, 16, 88, '#0f241933', 32, 2);
+
+  // Textured wooden trunk
+  p(ctx, cx - 4, 71, '#3e2226', 8, 13);
+  p(ctx, cx - 3, 71, '#6b3e2e', 6, 12);
+  p(ctx, cx - 2, 72, '#8c5a3c', 2, 10);
+  p(ctx, cx + 1, 74, '#4a2920', 1, 8);
+
+  // Helper to draw a delicately tapered serrated pine bough tier
+  const drawTier = (topY: number, height: number, topHalfW: number, botHalfW: number) => {
+    for (let dy = 0; dy < height; dy++) {
+      const t = height > 1 ? dy / (height - 1) : 1;
+      const baseHalf = Math.round(topHalfW + (botHalfW - topHalfW) * t);
+      const isBottom = dy === height - 1;
+      const isNearBottom = dy >= height - 2;
+      const y = topY + dy;
+
+      // Subtle outer dark outline
+      p(ctx, cx - baseHalf - 1, y, out, (baseHalf + 1) * 2, 1);
+
+      // Serrated dark-green body
+      p(ctx, cx - baseHalf, y, isBottom ? out : pineDeep, baseHalf * 2, 1);
+
+      if (!isBottom) {
+        // Layered mid pine tone
+        const midHalf = Math.max(1, baseHalf - 1);
+        p(ctx, cx - midHalf, y, pineDark, midHalf * 2, 1);
+
+        // Lighter lit crown section slightly offset to top-left
+        if (midHalf >= 2) {
+          p(ctx, cx - midHalf + 1, y, pineMid, Math.max(1, midHalf * 2 - 3), 1);
+        }
+        if (dy < height - 3 && midHalf >= 3) {
+          p(ctx, cx - midHalf + 2, y, pineLight, Math.max(1, Math.floor(midHalf * 0.75)), 1);
+        }
+        if (dy < 3 && midHalf >= 4) {
+          p(ctx, cx - midHalf + 2, y, pineHi, Math.max(1, Math.floor(midHalf * 0.35)), 1);
+        }
+
+        // Delicate needle notches along the lower edge for organic feathery look
+        if (isNearBottom) {
+          for (let nx = -baseHalf + 2; nx < baseHalf - 1; nx += 4) {
+            p(ctx, cx + nx, y, pineDeep, 1, 1);
+          }
+          // Soft snow dust on alternating branch tips
+          for (let sx = -baseHalf + 1; sx < baseHalf - 2; sx += 5) {
+            p(ctx, cx + sx, y - 1, snow, 2, 1);
+            p(ctx, cx + sx, y, snowShade, 2, 1);
+          }
+          p(ctx, cx - baseHalf, y - 1, snow, 2, 1);
+          p(ctx, cx + baseHalf - 2, y - 1, snow, 2, 1);
+        }
+      }
+    }
+  };
+
+  // 5 finely tapered conical tiers (bottom to top so upper tiers overlap cleanly)
+  drawTier(59, 15, 16, 26); // Tier 5 (wide lush base)
+  drawTier(47, 14, 12, 22); // Tier 4
+  drawTier(35, 14, 8, 17);  // Tier 3
+  drawTier(24, 13, 5, 13);  // Tier 2
+  drawTier(14, 12, 1, 9);   // Tier 1 (delicate spire)
+
+  // Curved golden tinsel garlands draped across each tier
+  const drawGarland = (yStart: number, halfW: number, sag: number, color: string, hi: string) => {
+    for (let x = -halfW; x <= halfW; x++) {
+      const norm = x / Math.max(1, halfW);
+      const gy = Math.round(yStart + (1 - norm * norm) * sag);
+      p(ctx, cx + x, gy, color, 1, 1);
+      if (Math.abs(x) % 3 === 0) {
+        p(ctx, cx + x, gy, hi, 1, 1);
+      }
+    }
+  };
+  drawGarland(21, 7, 2, '#d97706', '#fef08a');
+  drawGarland(31, 10, 3, '#d97706', '#fef08a');
+  drawGarland(42, 14, 3, '#d97706', '#fef08a');
+  drawGarland(53, 18, 4, '#d97706', '#fef08a');
+  drawGarland(65, 22, 4, '#d97706', '#fef08a');
+
+  // Delicate 2x2 glossy ornaments
+  const ornaments: Array<[number, number, string]> = [
+    [cx - 3, 20, '#ef4444'],
+    [cx + 3, 21, '#fde047'],
+    [cx - 7, 29, '#38bdf8'],
+    [cx + 1, 28, '#ec4899'],
+    [cx + 7, 30, '#ef4444'],
+    [cx - 11, 40, '#fde047'],
+    [cx - 4, 39, '#ef4444'],
+    [cx + 4, 41, '#38bdf8'],
+    [cx + 11, 40, '#fde047'],
+    [cx - 14, 51, '#ec4899'],
+    [cx - 6, 52, '#38bdf8'],
+    [cx + 2, 50, '#ef4444'],
+    [cx + 10, 52, '#fde047'],
+    [cx + 15, 53, '#38bdf8'],
+    [cx - 18, 64, '#ef4444'],
+    [cx - 10, 66, '#fde047'],
+    [cx - 2, 63, '#38bdf8'],
+    [cx + 6, 65, '#ec4899'],
+    [cx + 14, 64, '#ef4444'],
+    [cx + 19, 67, '#fde047'],
+  ];
+  for (const [ox, oy, col] of ornaments) {
+    p(ctx, ox, oy, col, 2, 2);
+    p(ctx, ox, oy, '#ffffff', 1, 1);
+  }
+
+  // Tiny warm fairy lights scattered across the pine
+  const lights: Array<[number, number]> = [
+    [cx, 17],
+    [cx - 4, 24],
+    [cx + 5, 25],
+    [cx - 9, 34],
+    [cx + 8, 35],
+    [cx - 1, 36],
+    [cx - 13, 45],
+    [cx - 2, 46],
+    [cx + 9, 46],
+    [cx - 16, 58],
+    [cx - 7, 57],
+    [cx + 5, 58],
+    [cx + 14, 59],
+    [cx - 20, 70],
+    [cx - 6, 70],
+    [cx + 9, 70],
+    [cx + 20, 69],
+  ];
+  for (const [lx, ly] of lights) {
+    p(ctx, lx, ly, '#fef9c3', 1, 1);
+  }
+
+  // Detailed golden Star of Bethlehem at the crown with soft glow
+  p(ctx, cx - 1, 3, '#fde04766', 2, 11);
+  p(ctx, cx - 5, 7, '#fde04766', 10, 3);
+  p(ctx, cx - 1, 4, '#f59e0b', 2, 9);
+  p(ctx, cx - 4, 7, '#f59e0b', 8, 2);
+  p(ctx, cx - 2, 6, '#f59e0b', 4, 4);
+  p(ctx, cx - 1, 5, '#fef08a', 2, 6);
+  p(ctx, cx - 3, 7, '#fef08a', 6, 2);
+  p(ctx, cx, 7, '#ffffff', 1, 1);
+
+  // 4 cozy wrapped presents tucked delicately around the trunk
+  // Gift 1 (far left - crimson & gold)
+  p(ctx, 13, 76, '#3e2226', 9, 9);
+  p(ctx, 14, 77, '#dc2626', 7, 7);
+  p(ctx, 17, 77, '#fde047', 1, 7);
+  p(ctx, 14, 80, '#fde047', 7, 1);
+  p(ctx, 16, 75, '#fde047', 3, 1);
+
+  // Gift 2 (inner left - royal blue & white)
+  p(ctx, 21, 79, '#1e2136', 8, 7);
+  p(ctx, 22, 80, '#2563eb', 6, 5);
+  p(ctx, 24, 80, '#ffffff', 1, 5);
+  p(ctx, 22, 82, '#ffffff', 6, 1);
+  p(ctx, 23, 78, '#ffffff', 3, 1);
+
+  // Gift 3 (inner right - emerald & red)
+  p(ctx, 35, 79, '#1e2136', 8, 7);
+  p(ctx, 36, 80, '#16a34a', 6, 5);
+  p(ctx, 38, 80, '#ef4444', 1, 5);
+  p(ctx, 36, 82, '#ef4444', 6, 1);
+  p(ctx, 37, 78, '#ef4444', 3, 1);
+
+  // Gift 4 (far right - purple & gold)
+  p(ctx, 42, 76, '#2a1d24', 9, 9);
+  p(ctx, 43, 77, '#9333ea', 7, 7);
+  p(ctx, 46, 77, '#fde047', 1, 7);
+  p(ctx, 43, 80, '#fde047', 7, 1);
+  p(ctx, 45, 75, '#fde047', 3, 1);
+
+  return c;
+}
+
 /** 22x28 Cozy Pixel-Art Snowman Sprite */
 export function createSnowmanSprite(): HTMLCanvasElement {
   const [c, ctx] = createPixelCanvas(22, 28);
