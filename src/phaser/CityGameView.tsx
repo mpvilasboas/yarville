@@ -408,6 +408,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
       private playerY = 5.0;
       private playerDir: Direction = 'down';
       private walkTime = 0;
+      private iceVelX = 0;
+      private iceVelY = 0;
       private playerBubbleTimer = 0;
       private lastPrompt: string | null = null;
 
@@ -1831,8 +1833,25 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             x: 55.0,
             y: 25.6,
             radius: 1.5,
-            prompt: currentLang === 'pt-BR' ? '[Espaço] Nadar na Piscina ($2 / 1h)' : '[Space] Swim in Pool ($2 / 1h)',
-            onInteract: () => EventBus.emit(GameEvents.SWIM_IN_POOL),
+            prompt: CHRISTMAS_THEME
+              ? currentLang === 'pt-BR'
+                ? '[Espaço] Piscina Municipal (Fechada)'
+                : '[Space] Municipal Pool (Closed)'
+              : currentLang === 'pt-BR'
+                ? '[Espaço] Nadar na Piscina ($2 / 1h)'
+                : '[Space] Swim in Pool ($2 / 1h)',
+            onInteract: () => {
+              if (CHRISTMAS_THEME) {
+                EventBus.emit(
+                  GameEvents.SHOW_TOAST,
+                  currentLang === 'pt-BR'
+                    ? 'A piscina municipal está fechada por conta do gelo nesta temporada de inverno!'
+                    : 'The municipal pool is closed due to ice this winter season!',
+                );
+                return;
+              }
+              EventBus.emit(GameEvents.SWIM_IN_POOL);
+            },
           });
 
           // 3. Paddle (Padel) Court (gx: 65..75, gy: 20..25) - glass/frame walls tight to court lines, open at both sides of the net
@@ -2102,14 +2121,16 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             });
           }
 
-          // Small Fish Pond at NW Farm (gx: 3..6, gy: 8..9)
+          // Small Fish Pond at NW Farm (gx: 3..6, gy: 8..9) — walkable frozen ice during winter theme
           for (let wy = 8; wy <= 9; wy++) {
             for (let wx = 3; wx <= 6; wx++) {
               const key = wy === 8 ? 'water_edge' : (wx + wy) % 2 === 0 ? 'water_fish' : 'water';
               this.worldLayer.add(this.add.image(wx * TILE, wy * TILE, key).setOrigin(0, 0));
             }
           }
-          this.solidBoxes.push({ minX: 3, maxX: 7, minY: 8, maxY: 10 });
+          if (!CHRISTMAS_THEME) {
+            this.solidBoxes.push({ minX: 3, maxX: 7, minY: 8, maxY: 10 });
+          }
           this.interactables.push({
             x: 7.4,
             y: 8.8,
@@ -2292,7 +2313,9 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               this.worldLayer.add(this.add.image(wx * TILE, wy * TILE, key).setOrigin(0, 0));
             }
           }
-          this.solidBoxes.push({ minX: 74, maxX: 81, minY: 45, maxY: 50 });
+          if (!CHRISTMAS_THEME) {
+            this.solidBoxes.push({ minX: 74, maxX: 81, minY: 45, maxY: 50 });
+          }
           this.interactables.push({
             x: 73.5,
             y: 46.5,
@@ -4061,27 +4084,85 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           }
         }
 
+        const onFrozenIce =
+          CHRISTMAS_THEME &&
+          currentLocation === 'town' &&
+          ((this.playerX >= 74 && this.playerX <= 81 && this.playerY >= 45 && this.playerY <= 50) ||
+            (this.playerX >= 3 && this.playerX <= 7 && this.playerY >= 8 && this.playerY <= 10));
+
+        const baseSpeed = bikeOwned && currentLocation === 'town' ? 6.8 : 4.6;
         const isMoving = mx !== 0 || my !== 0;
-        if (isMoving) {
-          const len = Math.hypot(mx, my);
-          const dx = mx / len;
-          const dy = my / len;
-          if (Math.abs(dx) > Math.abs(dy)) {
-            this.playerDir = dx < 0 ? 'left' : 'right';
+
+        if (onFrozenIce) {
+          const iceMaxSpeed = baseSpeed * 1.15;
+          if (isMoving) {
+            const len = Math.hypot(mx, my);
+            const dx = mx / len;
+            const dy = my / len;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              this.playerDir = dx < 0 ? 'left' : 'right';
+            } else {
+              this.playerDir = dy < 0 ? 'up' : 'down';
+            }
+            const accel = 9.5 * dt;
+            this.iceVelX += dx * accel;
+            this.iceVelY += dy * accel;
+            const vLen = Math.hypot(this.iceVelX, this.iceVelY);
+            if (vLen > iceMaxSpeed) {
+              this.iceVelX = (this.iceVelX / vLen) * iceMaxSpeed;
+              this.iceVelY = (this.iceVelY / vLen) * iceMaxSpeed;
+            }
+            this.walkTime += dt * 6;
           } else {
-            this.playerDir = dy < 0 ? 'up' : 'down';
+            // Smooth low-friction glide when releasing movement keys on ice
+            const friction = Math.pow(0.28, dt);
+            this.iceVelX *= friction;
+            this.iceVelY *= friction;
+            if (Math.abs(this.iceVelX) < 0.08) this.iceVelX = 0;
+            if (Math.abs(this.iceVelY) < 0.08) this.iceVelY = 0;
           }
-          const speed = (bikeOwned && currentLocation === 'town' ? 6.8 : 4.6) * dt;
-          const nx = this.playerX + dx * speed;
-          const ny = this.playerY + dy * speed;
-          if (this.isWalkable(nx, this.playerY)) this.playerX = nx;
-          if (this.isWalkable(this.playerX, ny)) this.playerY = ny;
-          this.playerX = Math.max(0.45, Math.min(this.mapCols - 0.45, this.playerX));
-          this.playerY = Math.max(0.45, Math.min(this.mapRows - 0.45, this.playerY));
-          this.walkTime += dt * 9;
+
+          if (this.iceVelX !== 0 || this.iceVelY !== 0) {
+            const nx = this.playerX + this.iceVelX * dt;
+            const ny = this.playerY + this.iceVelY * dt;
+            if (this.isWalkable(nx, this.playerY)) {
+              this.playerX = nx;
+            } else {
+              this.iceVelX = 0;
+            }
+            if (this.isWalkable(this.playerX, ny)) {
+              this.playerY = ny;
+            } else {
+              this.iceVelY = 0;
+            }
+            this.playerX = Math.max(0.45, Math.min(this.mapCols - 0.45, this.playerX));
+            this.playerY = Math.max(0.45, Math.min(this.mapRows - 0.45, this.playerY));
+          }
+        } else {
+          this.iceVelX = 0;
+          this.iceVelY = 0;
+          if (isMoving) {
+            const len = Math.hypot(mx, my);
+            const dx = mx / len;
+            const dy = my / len;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              this.playerDir = dx < 0 ? 'left' : 'right';
+            } else {
+              this.playerDir = dy < 0 ? 'up' : 'down';
+            }
+            const speed = baseSpeed * dt;
+            const nx = this.playerX + dx * speed;
+            const ny = this.playerY + dy * speed;
+            if (this.isWalkable(nx, this.playerY)) this.playerX = nx;
+            if (this.isWalkable(this.playerX, ny)) this.playerY = ny;
+            this.playerX = Math.max(0.45, Math.min(this.mapCols - 0.45, this.playerX));
+            this.playerY = Math.max(0.45, Math.min(this.mapRows - 0.45, this.playerY));
+            this.walkTime += dt * 9;
+          }
         }
 
-        const frame = isMoving ? (Math.floor(this.walkTime) % 2 === 0 ? 1 : 2) : 0;
+        const isSliding = onFrozenIce && !isMoving && Math.hypot(this.iceVelX, this.iceVelY) > 0.15;
+        const frame = isMoving && !isSliding ? (Math.floor(this.walkTime) % 2 === 0 ? 1 : 2) : 0;
         const playerTex = `char_player_${this.playerDir}_${frame}`;
         if (this.playerSprite.texture.key !== playerTex) {
           this.playerSprite.setTexture(playerTex);
