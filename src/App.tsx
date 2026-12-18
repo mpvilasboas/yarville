@@ -1965,6 +1965,7 @@ export function App() {
         onOpenMap={() => setIsMapOpen(true)}
         onOpenSuggestion={() => setIsSuggestionOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
+        onOpenMenu={() => setIsPauseOpen(true)}
         chapter1Completed={(saveState.currentChapter ?? 1) >= 2}
         onOpenChapter1Ending={() => setIsChapter1EndingOpen(true)}
         onUnsupportedFullscreen={() =>

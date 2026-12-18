@@ -7,6 +7,7 @@ import {
   Mail,
   Map as MapIcon,
   Maximize2,
+  Menu,
   MessageSquarePlus,
   Minimize2,
   User,
@@ -37,6 +38,7 @@ interface TopHudProps {
   onOpenMap: () => void;
   onOpenSuggestion: () => void;
   onOpenHelp: () => void;
+  onOpenMenu?: () => void;
   onUnsupportedFullscreen?: () => void;
   chapter1Completed?: boolean;
   onOpenChapter1Ending?: () => void;
@@ -79,6 +81,7 @@ export function TopHud({
   onOpenMap,
   onOpenSuggestion,
   onOpenHelp,
+  onOpenMenu,
   onUnsupportedFullscreen,
   chapter1Completed = false,
   onOpenChapter1Ending,
@@ -87,6 +90,21 @@ export function TopHud({
   const [isFullscreen, setIsFullscreen] = useState(
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
+  const [isPortraitMobile, setIsPortraitMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
+  );
+
+  useEffect(() => {
+    const updateOrientation = () => {
+      setIsPortraitMobile(window.innerHeight > window.innerWidth);
+    };
+    window.addEventListener('resize', updateOrientation);
+    window.addEventListener('orientationchange', updateOrientation);
+    return () => {
+      window.removeEventListener('resize', updateOrientation);
+      window.removeEventListener('orientationchange', updateOrientation);
+    };
+  }, []);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -191,6 +209,17 @@ export function TopHud({
             )}
           </div>
 
+          {isMobile && !isPortraitMobile && onOpenMenu && (
+            <button
+              onClick={onOpenMenu}
+              className="pixel-btn p-1 cursor-pointer"
+              title={lang === 'pt-BR' ? 'Menu (Esc)' : 'Menu (Esc)'}
+              aria-label="Menu"
+            >
+              <Menu className="w-3 h-3 text-[#5a3d28]" />
+            </button>
+          )}
+
           {chapter1Completed && onOpenChapter1Ending && (
             <button
               onClick={onOpenChapter1Ending}
@@ -265,6 +294,17 @@ export function TopHud({
             )}
           </button>
         </div>
+
+        {isMobile && isPortraitMobile && onOpenMenu && (
+          <button
+            onClick={onOpenMenu}
+            className="pixel-btn px-2 py-1 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+            title={lang === 'pt-BR' ? 'Menu (Esc)' : 'Menu (Esc)'}
+          >
+            <Menu className="w-3 h-3 text-[#5a3d28]" />
+            <span>Menu</span>
+          </button>
+        )}
 
         {mailQueue && mailQueue.length > 0 && mailDeliveredCount < mailQueue.length && (
           <div
