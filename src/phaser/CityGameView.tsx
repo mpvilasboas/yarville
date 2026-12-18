@@ -1555,6 +1555,130 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
             { gx: 64, gy: 23 + CY, w: 3, h: 3, tex: 'bldg_npc_0', target: 'npc_house_gina' },
           ];
 
+          // Reusable delicate Christmas exterior decorator matching the giant central tree
+          const addDelicateBuildingXmasDecor = (
+            bLeft: number,
+            bTop: number,
+            bW: number,
+            bBottom: number,
+            seed: number,
+          ) => {
+            if (!CHRISTMAS_THEME) return;
+            const roofDepth = bBottom + 10;
+            const g = this.add.graphics().setDepth(roofDepth);
+
+            // 1. Organic scalloped snow drift along the roof (layered shadow + body + highlight)
+            g.fillStyle(0xcbd5e1, 0.85);
+            g.fillRect(bLeft + 2, bTop + 4, bW - 4, 3);
+            for (let sx = bLeft + 4; sx < bLeft + bW - 4; sx += 7) {
+              const wave = Math.sin((sx + seed * 11) * 0.25) > 0 ? 2 : 1;
+              g.fillRect(sx, bTop + 6, 5, wave);
+            }
+            g.fillStyle(0xf1f5f9, 0.96);
+            g.fillRect(bLeft + 2, bTop + 1, bW - 4, 4);
+            for (let sx = bLeft + 3; sx < bLeft + bW - 5; sx += 6) {
+              const drop = (sx + seed * 5) % 12 < 6 ? 2 : 1;
+              g.fillRect(sx, bTop + 4, 4, drop);
+            }
+            g.fillStyle(0xffffff, 0.98);
+            g.fillRect(bLeft + 3, bTop + 1, bW - 6, 2);
+
+            // Tiny delicate icicles hanging beneath the snow eaves
+            for (let ix = bLeft + 8; ix < bLeft + bW - 8; ix += 14) {
+              const h = (ix + seed) % 3 === 0 ? 4 : 3;
+              g.fillStyle(0xe0f2fe, 0.9);
+              g.fillRect(ix, bTop + 7, 1, h);
+              g.fillStyle(0xffffff, 0.95);
+              g.fillRect(ix, bTop + 7, 1, 1);
+            }
+
+            // 2. Draped evergreen pine garland across the eaves (curved swags!)
+            const eaveY = bTop + 16;
+            const numSwags = Math.max(2, Math.round(bW / 24));
+            const swagW = (bW - 6) / numSwags;
+            for (let s = 0; s < numSwags; s++) {
+              const x0 = bLeft + 3 + s * swagW;
+              for (let dx = 0; dx <= swagW; dx += 1) {
+                const t = dx / swagW;
+                const sag = Math.sin(t * Math.PI) * 3.2;
+                const gx = Math.round(x0 + dx);
+                const gy = Math.round(eaveY + sag);
+                g.fillStyle(0x0f3d21, 0.95);
+                g.fillRect(gx, gy - 1, 1, 3);
+                g.fillStyle(0x166534, 0.95);
+                g.fillRect(gx, gy, 1, 2);
+                if (dx % 3 === 0) {
+                  g.fillStyle(0x22c55e, 0.85);
+                  g.fillRect(gx, gy, 1, 1);
+                }
+              }
+              if (s > 0) {
+                const bx = Math.round(x0);
+                g.fillStyle(0xdc2626, 0.95);
+                g.fillRect(bx - 2, eaveY - 1, 4, 2);
+                g.fillStyle(0xfef08a, 0.9);
+                g.fillRect(bx, eaveY, 1, 1);
+              }
+            }
+
+            // 3. Delicate 2x2 twinkling fairy lights nestled in the garland
+            const eveColors = [0xfef08a, 0xef4444, 0x38bdf8, 0x4ade80];
+            for (let i = 0; i < numSwags * 2; i++) {
+              const t = (i + 0.5) / (numSwags * 2);
+              const bx = bLeft + 4 + t * (bW - 8);
+              const localT = (t * numSwags) % 1;
+              const by = eaveY + Math.sin(localT * Math.PI) * 3.2 + 1;
+              const col = eveColors[(i + seed) % eveColors.length];
+              const bulb = this.add.rectangle(bx, by, 2, 2, col).setDepth(roofDepth + 2);
+              this.entityLayer.add(bulb);
+              this.tweens.add({
+                targets: bulb,
+                alpha: { from: 0.3, to: 1 },
+                duration: 520 + ((i * 97 + seed * 43) % 5) * 160,
+                yoyo: true,
+                repeat: -1,
+              });
+            }
+
+            // 4. Delicate layered pixel-art Christmas Wreath centered on the front door
+            const wx = Math.round(bLeft + bW / 2);
+            const wy = Math.round(bBottom - 9);
+            g.fillStyle(0x0f3d21, 1);
+            g.fillRect(wx - 4, wy - 3, 8, 6);
+            g.fillRect(wx - 3, wy - 4, 6, 8);
+            g.fillStyle(0x166534, 1);
+            g.fillRect(wx - 3, wy - 2, 6, 4);
+            g.fillRect(wx - 2, wy - 3, 4, 6);
+            g.fillStyle(0x22c55e, 1);
+            g.fillRect(wx - 3, wy - 1, 1, 1);
+            g.fillRect(wx + 2, wy - 1, 1, 1);
+            g.fillRect(wx - 1, wy - 3, 1, 1);
+            g.fillRect(wx + 1, wy + 2, 1, 1);
+            g.fillStyle(0x6b3e2e, 1);
+            g.fillRect(wx - 1, wy - 1, 2, 2);
+            g.fillStyle(0xef4444, 1);
+            g.fillRect(wx - 3, wy + 1, 1, 1);
+            g.fillRect(wx + 2, wy + 1, 1, 1);
+            g.fillRect(wx + 2, wy - 2, 1, 1);
+            g.fillStyle(0xdc2626, 1);
+            g.fillRect(wx - 2, wy - 4, 4, 2);
+            g.fillStyle(0xef4444, 1);
+            g.fillRect(wx - 2, wy - 4, 1, 1);
+            g.fillRect(wx + 1, wy - 4, 1, 1);
+            g.fillStyle(0xfef08a, 1);
+            g.fillRect(wx, wy - 3, 1, 1);
+
+            // Subtle snow pillows tucked at the bottom corners of the building
+            g.fillStyle(0xe2e8f0, 0.78);
+            g.fillRect(bLeft - 1, bBottom - 2, 6, 3);
+            g.fillRect(bLeft + bW - 5, bBottom - 2, 6, 3);
+            g.fillStyle(0xffffff, 0.9);
+            g.fillRect(bLeft, bBottom - 3, 4, 2);
+            g.fillRect(bLeft + bW - 4, bBottom - 3, 4, 2);
+
+            this.entityLayer.add(g);
+          };
+
           // Clean sidewalks wrapping neatly around houses right up to every front door + flower gardens!
           for (const b of buildings) {
             const doorCx = Math.floor(b.gx + b.w / 2);
@@ -1587,57 +1711,13 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               .setOrigin(0, 0);
             this.worldLayer.add(mat);
 
-            // Personalized Christmas decorations on EVERY house & shop!
-            if (CHRISTMAS_THEME) {
-              const bLeft = b.gx * TILE;
-              const bTop = b.gy * TILE;
-              const bW = b.w * TILE;
-              const bBottom = (b.gy + b.h) * TILE;
-              const roofDepth = bBottom + 10;
-
-              // Frosted snow blanket along the roof ridge
-              const snowRoof = this.add
-                .rectangle(bLeft + 2, bTop + 1, bW - 4, 6, 0xf8fafc, 0.92)
-                .setOrigin(0, 0)
-                .setDepth(roofDepth);
-              const snowLip = this.add
-                .rectangle(bLeft + 4, bTop + 7, bW - 8, 2, 0xe2e8f0, 0.8)
-                .setOrigin(0, 0)
-                .setDepth(roofDepth);
-              this.entityLayer.add([snowRoof, snowLip]);
-
-              // Twinkling string of Christmas lights along each building's eaves
-              const eveColors = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
-              for (let bx = bLeft + 6; bx < bLeft + bW - 4; bx += 8) {
-                const col = eveColors[Math.floor((bx + b.gy * 7) / 8) % eveColors.length];
-                const bulb = this.add
-                  .rectangle(bx, bTop + 16, 3, 3, col)
-                  .setDepth(roofDepth + 1);
-                this.entityLayer.add(bulb);
-                this.tweens.add({
-                  targets: bulb,
-                  alpha: { from: 0.3, to: 1 },
-                  duration: 480 + ((bx * 13) % 5) * 140,
-                  yoyo: true,
-                  repeat: -1,
-                });
-              }
-
-              // Cozy Christmas Wreath with red ribbon bow centered on every front door
-              const wx = bLeft + bW / 2;
-              const wy = bBottom - 9;
-              const wreathOuter = this.add
-                .circle(wx, wy, 3.5, 0x166534)
-                .setStrokeStyle(1, 0x14532d)
-                .setDepth(roofDepth + 2);
-              const wreathHole = this.add
-                .circle(wx, wy, 1.4, 0x6b3e2e)
-                .setDepth(roofDepth + 3);
-              const bow = this.add
-                .rectangle(wx, wy - 3.5, 3.5, 1.8, 0xef4444)
-                .setDepth(roofDepth + 4);
-              this.entityLayer.add([wreathOuter, wreathHole, bow]);
-            }
+            addDelicateBuildingXmasDecor(
+              b.gx * TILE,
+              b.gy * TILE,
+              b.w * TILE,
+              (b.gy + b.h) * TILE,
+              b.gx + b.gy * 3,
+            );
           }
 
           // Pixel-Art Signs outside all Commercial Buildings in town
@@ -1664,6 +1744,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           // 1. Farmhouse (enterable, gx: 3..7, gy: 3..6)
           const farmhouse = this.add.image(3 * TILE, 3 * TILE, 'bldg_farmhouse').setOrigin(0, 0).setDepth(6 * TILE);
           this.entityLayer.add(farmhouse);
+          addDelicateBuildingXmasDecor(3 * TILE, 3 * TILE, 4 * TILE, 6 * TILE, 17);
           this.solidBoxes.push({ minX: 3.1, maxX: 6.9, minY: 3.5, maxY: 5.9 });
           this.doorTriggers.push({ x: 5.0, y: 6.1, radius: 0.78, target: 'farmhouse' });
           this.worldLayer.add(
@@ -1673,6 +1754,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           // 2. Chicken Coop (enterable, gx: 8..11, gy: 3..5)
           const coop = this.add.image(8 * TILE, 3 * TILE, 'bldg_coop').setOrigin(0, 0).setDepth(5 * TILE);
           this.entityLayer.add(coop);
+          addDelicateBuildingXmasDecor(8 * TILE, 3 * TILE, 3 * TILE, 5 * TILE, 29);
           this.solidBoxes.push({ minX: 8.1, maxX: 10.9, minY: 3.3, maxY: 4.9 });
           this.doorTriggers.push({ x: 9.5, y: 5.1, radius: 0.78, target: 'chicken_coop' });
           this.worldLayer.add(
