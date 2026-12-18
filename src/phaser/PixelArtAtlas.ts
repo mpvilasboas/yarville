@@ -177,9 +177,28 @@ export function createTileFloorTile(): HTMLCanvasElement {
   return c;
 }
 
-/** 16x16 Hue-Shifted Park Lake Water Tile */
+/** 16x16 Hue-Shifted Park Lake Water Tile (frozen ice in Christmas/winter theme) */
 export function createWaterTile(isShoreEdge = false): HTMLCanvasElement {
   const [c, ctx] = createPixelCanvas(16, 16);
+  if (CHRISTMAS_THEME) {
+    // Frosted frozen lake ice
+    p(ctx, 0, 0, '#bae6fd', 16, 16);
+    p(ctx, 0, 0, '#e0f2fe', 8, 8);
+    p(ctx, 8, 8, '#a5d8fa', 8, 8);
+    // Crisp ice surface shine & subtle cracks
+    p(ctx, 2, 3, '#f0f9ff', 5, 1);
+    p(ctx, 3, 2, '#ffffff', 3, 1);
+    p(ctx, 9, 10, '#f0f9ff', 4, 1);
+    p(ctx, 5, 7, '#7dd3fc', 3, 1);
+    p(ctx, 7, 8, '#7dd3fc', 1, 2);
+    p(ctx, 11, 3, '#f8fafc', 3, 1);
+    p(ctx, 1, 12, '#93c5fd', 4, 1);
+    if (isShoreEdge) {
+      p(ctx, 0, 0, '#e2e8f0', 16, 2);
+      p(ctx, 0, 0, '#f8fafc', 16, 1);
+    }
+    return c;
+  }
   const [g0, g1, g2, g3] = RAMP.glass;
   p(ctx, 0, 0, g1, 16, 16);
   p(ctx, 2, 3, g2, 5, 1);
@@ -1431,10 +1450,20 @@ export function createLogPileSprite(): HTMLCanvasElement {
   return c;
 }
 
-/** 16x16 Pond Water Tile with Visible Swimming Fish */
+/** 16x16 Pond Water Tile with Visible Swimming Fish (frozen cracks during winter theme) */
 export function createWaterFishTile(): HTMLCanvasElement {
   const c = createWaterTile(false);
   const ctx = c.getContext('2d')!;
+  if (CHRISTMAS_THEME) {
+    // Diagonal ice glare & crystalline frost fracture instead of swimming fish
+    p(ctx, 4, 4, '#ffffff', 1, 1);
+    p(ctx, 5, 5, '#f0f9ff', 1, 1);
+    p(ctx, 6, 6, '#e0f2fe', 2, 1);
+    p(ctx, 8, 7, '#7dd3fc', 2, 1);
+    p(ctx, 10, 8, '#7dd3fc', 1, 2);
+    p(ctx, 7, 10, '#f8fafc', 3, 1);
+    return c;
+  }
   p(ctx, 5, 7, RAMP.gold[2], 4, 2);
   p(ctx, 9, 6, RAMP.gold[1], 2, 4);
   p(ctx, 6, 7, RAMP.gold[3], 2, 1);

@@ -586,11 +586,11 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           ctx.fillStyle = bulbCols[Math.floor((lx + by) / 8) % bulbCols.length];
           ctx.fillRect(lx, by + 11, 3, 3);
         }
-        // Wreath centered above door
+        // Wreath centered on door
         ctx.fillStyle = '#166534';
-        ctx.fillRect(bx + bw / 2 - 4, by + bh - 14, 8, 8);
+        ctx.fillRect(bx + bw / 2 - 3, by + bh - 11, 6, 6);
         ctx.fillStyle = '#ef4444';
-        ctx.fillRect(bx + bw / 2 - 2, by + bh - 15, 4, 3);
+        ctx.fillRect(bx + bw / 2 - 2, by + bh - 12, 4, 2);
       }
 
       // Giant public Christmas Tree marker in the plaza below the central sidewalk
@@ -598,10 +598,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       const ty = 48.2;
       const px = tx * TILE;
       const py = ty * TILE;
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
-      ctx.beginPath();
-      ctx.arc(px, py - 8, 22, 0, Math.PI * 2);
-      ctx.fill();
       ctx.fillStyle = '#166534';
       ctx.fillRect(px - 11, py - 20, 22, 18);
       ctx.fillStyle = '#22c55e';

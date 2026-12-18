@@ -1491,11 +1491,6 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               // Giant centerpiece public Christmas Tree in the open plaza below the central sidewalk (between Sanduba parking & Hospital)
               const px = 27.5 * TILE;
               const py = 48.2 * TILE;
-              const plazaPad = this.add
-                .circle(px, py - 8, 38, 0xf8fafc, 0.65)
-                .setStrokeStyle(2, 0xcf9359)
-                .setDepth(10);
-              this.worldLayer.add(plazaPad);
 
               const giantTree = this.add
                 .image(px, py, 'xmas_tree')
@@ -1505,24 +1500,7 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
               this.entityLayer.add(giantTree);
               this.solidBoxes.push({ minX: 26.5, maxX: 28.5, minY: 46.8, maxY: 48.3 });
 
-              // Twinkling fairy lights ringing the giant tree plaza
-              const ringCols = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
-              for (let i = 0; i < 12; i++) {
-                const ang = (Math.PI * 2 * i) / 12;
-                const bx = px + Math.cos(ang) * 38;
-                const by = py - 8 + Math.sin(ang) * 38;
-                const bulb = this.add.rectangle(bx, by, 4, 4, ringCols[i % ringCols.length]).setDepth(py + 2);
-                this.entityLayer.add(bulb);
-                this.tweens.add({
-                  targets: bulb,
-                  alpha: { from: 0.35, to: 1 },
-                  duration: 450 + (i % 4) * 160,
-                  yoyo: true,
-                  repeat: -1,
-                });
-              }
-
-              // Two cozy snowmen flanking the giant tree plaza (not scattered on the street)
+              // Two cozy snowmen flanking the giant tree (not scattered on the street)
               const snowmen: Array<[number, number]> = [
                 [24.9, 48.0],
                 [30.1, 48.0],
@@ -1637,18 +1615,18 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 });
               }
 
-              // Cozy Christmas Wreath with red ribbon bow above every front door
+              // Cozy Christmas Wreath with red ribbon bow centered on every front door
               const wx = bLeft + bW / 2;
-              const wy = bBottom - 16;
+              const wy = bBottom - 9;
               const wreathOuter = this.add
-                .circle(wx, wy, 4.5, 0x166534)
+                .circle(wx, wy, 3.5, 0x166534)
                 .setStrokeStyle(1, 0x14532d)
                 .setDepth(roofDepth + 2);
               const wreathHole = this.add
-                .circle(wx, wy, 1.8, 0x6b3e2e)
+                .circle(wx, wy, 1.4, 0x6b3e2e)
                 .setDepth(roofDepth + 3);
               const bow = this.add
-                .rectangle(wx, wy - 4, 4, 2, 0xef4444)
+                .rectangle(wx, wy - 3.5, 3.5, 1.8, 0xef4444)
                 .setDepth(roofDepth + 4);
               this.entityLayer.add([wreathOuter, wreathHole, bow]);
             }
@@ -4488,8 +4466,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           }
         }
 
-        // Water fish-jumping & splash ripple FX on Mirror Lake & Farm Pond
-        if (currentLocation === 'town') {
+        // Water fish-jumping & splash ripple FX on Mirror Lake & Farm Pond (paused when lakes are frozen)
+        if (currentLocation === 'town' && !CHRISTMAS_THEME) {
           fishJumpTimer -= dt;
           if (fishJumpTimer <= 0) {
             fishJumpTimer = 1.8 + Math.random() * 1.8;
