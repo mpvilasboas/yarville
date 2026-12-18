@@ -3177,3 +3177,117 @@ export function createFittingRoomSprite(): HTMLCanvasElement {
 
   return c;
 }
+
+/** 40x52 Decorated Christmas Tree Sprite with Snow, Ornaments, Star & Gifts */
+export function createChristmasTreeSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(40, 52);
+  const out = '#1e2136';
+  const pineDark = '#14532d';
+  const pineMid = '#166534';
+  const pineLight = '#22c55e';
+  const snow = '#f8fafc';
+  const snowShade = '#cbd5e1';
+
+  // Trunk
+  p(ctx, 16, 40, '#3e2226', 8, 9);
+  p(ctx, 17, 40, '#6b3e2e', 6, 8);
+
+  // Tier 3 (bottom)
+  p(ctx, 4, 30, out, 32, 12);
+  p(ctx, 6, 31, pineDark, 28, 10);
+  p(ctx, 7, 31, pineMid, 26, 7);
+  p(ctx, 8, 39, snowShade, 24, 2);
+  p(ctx, 7, 38, snow, 8, 2);
+  p(ctx, 25, 38, snow, 8, 2);
+
+  // Tier 2 (middle)
+  p(ctx, 8, 20, out, 24, 12);
+  p(ctx, 10, 21, pineDark, 20, 10);
+  p(ctx, 11, 21, pineMid, 18, 7);
+  p(ctx, 10, 28, snow, 7, 2);
+  p(ctx, 23, 28, snow, 7, 2);
+
+  // Tier 1 (top)
+  p(ctx, 12, 10, out, 16, 12);
+  p(ctx, 14, 11, pineDark, 12, 10);
+  p(ctx, 15, 11, pineMid, 10, 7);
+  p(ctx, 16, 11, pineLight, 4, 3);
+  p(ctx, 14, 18, snow, 5, 2);
+  p(ctx, 21, 18, snow, 5, 2);
+
+  // Glowing golden star on top
+  p(ctx, 18, 2, '#f59e0b', 4, 8);
+  p(ctx, 16, 4, '#f59e0b', 8, 4);
+  p(ctx, 18, 3, '#fef08a', 4, 6);
+  p(ctx, 17, 5, '#fef08a', 6, 2);
+
+  // Red, gold & cyan ornaments
+  const ornaments: Array<[number, number, string]> = [
+    [16, 15, '#ef4444'],
+    [22, 16, '#fde047'],
+    [13, 24, '#38bdf8'],
+    [20, 23, '#ef4444'],
+    [25, 25, '#fde047'],
+    [10, 34, '#ef4444'],
+    [17, 35, '#fde047'],
+    [23, 33, '#38bdf8'],
+    [28, 35, '#ef4444'],
+  ];
+  for (const [ox, oy, col] of ornaments) {
+    p(ctx, ox, oy, col, 3, 3);
+    p(ctx, ox, oy, '#ffffff', 1, 1);
+  }
+
+  // Wrapped presents under the tree
+  p(ctx, 6, 42, '#3e2226', 9, 8);
+  p(ctx, 7, 43, '#dc2626', 7, 6);
+  p(ctx, 10, 43, '#fde047', 1, 6);
+  p(ctx, 7, 45, '#fde047', 7, 1);
+
+  p(ctx, 25, 43, '#3e2226', 9, 7);
+  p(ctx, 26, 44, '#2563eb', 7, 5);
+  p(ctx, 29, 44, '#ffffff', 1, 5);
+  p(ctx, 26, 46, '#ffffff', 7, 1);
+
+  return c;
+}
+
+/** 22x28 Cozy Pixel-Art Snowman Sprite */
+export function createSnowmanSprite(): HTMLCanvasElement {
+  const [c, ctx] = createPixelCanvas(22, 28);
+  const out = '#334155';
+  const snow = '#f8fafc';
+  const shade = '#cbd5e1';
+
+  // Bottom snowball
+  p(ctx, 4, 15, out, 14, 12);
+  p(ctx, 5, 16, shade, 12, 10);
+  p(ctx, 5, 16, snow, 10, 8);
+  // Coal buttons
+  p(ctx, 10, 18, '#0f172a', 2, 2);
+  p(ctx, 10, 22, '#0f172a', 2, 2);
+
+  // Stick arms
+  p(ctx, 1, 16, '#6b3e2e', 3, 2);
+  p(ctx, 18, 16, '#6b3e2e', 3, 2);
+
+  // Head snowball
+  p(ctx, 6, 7, out, 10, 9);
+  p(ctx, 7, 8, shade, 8, 7);
+  p(ctx, 7, 8, snow, 7, 6);
+  // Eyes & carrot nose
+  p(ctx, 9, 10, '#0f172a', 1, 2);
+  p(ctx, 13, 10, '#0f172a', 1, 2);
+  p(ctx, 11, 11, '#f97316', 4, 2);
+
+  // Red scarf
+  p(ctx, 6, 15, '#dc2626', 10, 2);
+  p(ctx, 13, 17, '#b91c1c', 2, 4);
+
+  // Top hat with red band
+  p(ctx, 5, 6, '#0f172a', 12, 2);
+  p(ctx, 7, 1, '#0f172a', 8, 5);
+  p(ctx, 7, 5, '#dc2626', 8, 1);
+
+  return c;
+}

@@ -47,6 +47,7 @@ import {
   createCafeTableSprite,
   createCharacterSprite,
   createChickenSprite,
+  createChristmasTreeSprite,
   createCityBuildingSprite,
   createCoffeeBushSprite,
   createCoffeeGrinderSprite,
@@ -86,6 +87,7 @@ import {
   createSidewalkTile,
   createSignSprite,
   createSleepingCharacterSprite,
+  createSnowmanSprite,
   createSwineResearchSprite,
   createTailorMannequinSprite,
   createTileFloorTile,
@@ -561,6 +563,8 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
         this.registerCanvasTex('tailor_mannequin', createTailorMannequinSprite());
         this.registerCanvasTex('tailor_fitting_room', createFittingRoomSprite());
         this.registerCanvasTex('furn_wardrobe', createWardrobeSprite());
+        this.registerCanvasTex('xmas_tree', createChristmasTreeSprite());
+        this.registerCanvasTex('xmas_snowman', createSnowmanSprite());
         this.registerCanvasTex('sewing_table', createSewingTableSprite());
         this.registerCanvasTex('lumber_rack', createLumberRackSprite());
         this.registerCanvasTex('workbench', createWorkbenchSprite());
@@ -1461,8 +1465,59 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
                 }
               }
             }
+            // Christmas test overlay: soft snowy blanket across Yarville
+            if (bCtx) {
+              bCtx.fillStyle = 'rgba(235, 246, 255, 0.42)';
+              bCtx.fillRect(0, 0, bakedW, bakedH);
+            }
             bakedTex?.refresh();
             this.worldLayer.add(this.add.image(0, 0, bakedKey).setOrigin(0, 0));
+
+            // Festive Christmas Trees & Snowmen around Yarville (test branch preview)
+            const xmasTrees: Array<[number, number]> = [
+              [16.0, 31.4],
+              [29.8, 31.0],
+              [45.5, 31.4],
+              [72.2, 31.4],
+              [14.2, 13.0],
+              [76.2, 54.5],
+            ];
+            for (const [tx, ty] of xmasTrees) {
+              const xt = this.add
+                .image(tx * TILE, ty * TILE, 'xmas_tree')
+                .setOrigin(0.5, 0.92)
+                .setDepth(ty * TILE);
+              this.entityLayer.add(xt);
+            }
+            const snowmen: Array<[number, number]> = [
+              [14.6, 31.8],
+              [25.6, 31.8],
+              [46.8, 31.8],
+              [12.8, 13.3],
+            ];
+            for (const [sx, sy] of snowmen) {
+              const sm = this.add
+                .image(sx * TILE, sy * TILE, 'xmas_snowman')
+                .setOrigin(0.5, 0.9)
+                .setDepth(sy * TILE);
+              this.entityLayer.add(sm);
+            }
+            // Twinkling Christmas light bulbs along the main avenue sidewalk
+            const lightColors = [0xef4444, 0xfde047, 0x22c55e, 0x38bdf8];
+            for (let lx = 8; lx <= 78; lx += 2) {
+              const col = lightColors[lx % lightColors.length];
+              const bulb = this.add
+                .rectangle(lx * TILE, (14.4 + CY) * TILE, 3, 3, col)
+                .setDepth(500);
+              this.worldLayer.add(bulb);
+              this.tweens.add({
+                targets: bulb,
+                alpha: { from: 0.35, to: 1 },
+                duration: 500 + (lx % 5) * 180,
+                yoyo: true,
+                repeat: -1,
+              });
+            }
           }
 
           const buildings: Array<{ gx: number; gy: number; w: number; h: number; tex: string; target: GameLocation }> = [
@@ -4662,18 +4717,19 @@ export const CityGameView: React.FC<CityGameViewProps> = ({ initialState, previe
           this.dayNightOverlay.setVisible(false);
         }
 
-        if (weather === 'Chuvoso' && currentLocation === 'town') {
+        if (currentLocation === 'town') {
           this.rainGraphics.clear();
           this.rainGraphics.setVisible(true);
-          this.rainGraphics.lineStyle(1, 0x5da0c9, 0.7);
+          // Gentle falling Christmas snowflakes across Yarville
           for (const drop of this.rainDrops) {
-            drop.y += dt * 240;
-            drop.x -= dt * 40;
+            drop.y += dt * 42;
+            drop.x += Math.sin(time * 0.001 + drop.y * 0.02) * dt * 18;
             if (drop.y > 1080) {
               drop.y = 0;
               drop.x = Math.random() * 1920;
             }
-            this.rainGraphics.lineBetween(drop.x, drop.y, drop.x - 2, drop.y + 6);
+            this.rainGraphics.fillStyle(0xffffff, 0.85);
+            this.rainGraphics.fillRect(Math.round(drop.x), Math.round(drop.y), 2.5, 2.5);
           }
         } else if (this.rainGraphics.visible) {
           this.rainGraphics.clear();

@@ -554,6 +554,33 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       }
     }
 
+    // Christmas snowy parchment overlay on test branch
+    ctx.fillStyle = 'rgba(235, 246, 255, 0.45)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Mini Christmas tree markers on the map
+    const xmasMapSpots = [
+      [16.0, 31.4],
+      [29.8, 31.0],
+      [45.5, 31.4],
+      [72.2, 31.4],
+      [14.2, 13.0],
+      [76.2, 54.5],
+    ];
+    for (const [tx, ty] of xmasMapSpots) {
+      const px = tx * TILE;
+      const py = ty * TILE;
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(px - 7, py - 14, 14, 14);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(px - 5, py - 20, 10, 8);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(px - 2, py - 24, 4, 4);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(px - 4, py - 10, 3, 3);
+      ctx.fillRect(px + 2, py - 13, 3, 3);
+    }
+
     // Seasonal parchment tint overlay
     ctx.fillStyle = seasonMeta.overlayTint;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -580,6 +607,10 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               <h2 className="font-serif text-xs sm:text-lg font-bold tracking-wide text-[#3d2614]">
                 {isPt ? 'Mapa de Yarville' : 'Map of Yarville'}
               </h2>
+              <span className="inline-flex items-center gap-1 rounded-full border border-red-600 bg-red-100 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold text-red-900">
+                <span>🎄</span>
+                <span>{isPt ? 'Especial de Natal' : 'Christmas Edition'}</span>
+              </span>
               <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[11px] font-bold ${seasonMeta.badgeCls}`}>
                 <span>{seasonMeta.icon}</span>
                 <span>{isPt ? seasonMeta.labelPt : seasonMeta.labelEn}</span>
