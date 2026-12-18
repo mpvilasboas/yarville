@@ -396,6 +396,7 @@ export function getCatalogItemText(id: string, lang: Language, fallbackName: str
     en: {
       hat_bone: { name: 'Urban Cap', desc: 'Casual stylish cap for sunny city walks.' },
       hat_gorro: { name: 'Cozy Beanie', desc: 'Warm knit beanie with a pom-pom.' },
+      hat_natal: { name: 'Santa Hat', desc: 'Festive red & white Christmas hat.' },
       glasses_redondo: { name: 'Round Glasses', desc: 'Classic thin-framed round glasses.' },
       glasses_quadrado: { name: 'Square Glasses', desc: 'Modern dark-framed square glasses.' },
       coat_jaqueta: { name: 'Denim Jacket', desc: 'Open layered jacket for cool evenings.' },
@@ -407,6 +408,7 @@ export function getCatalogItemText(id: string, lang: Language, fallbackName: str
     'pt-BR': {
       hat_bone: { name: 'Boné Urbano', desc: 'Boné estiloso para passeios ao sol.' },
       hat_gorro: { name: 'Gorro Quentinho', desc: 'Gorro de tricô confortável com pompom.' },
+      hat_natal: { name: 'Chapéu de Natal', desc: 'Gorro festivo de Papai Noel com pompom branco.' },
       glasses_redondo: { name: 'Óculos Redondo', desc: 'Armação redonda clássica e leve.' },
       glasses_quadrado: { name: 'Óculos Quadrado', desc: 'Armação escura moderna.' },
       coat_jaqueta: { name: 'Jaqueta Jeans', desc: 'Jaqueta em camadas para fins de tarde.' },

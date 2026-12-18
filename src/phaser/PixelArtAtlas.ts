@@ -1726,7 +1726,14 @@ export function createCharacterSprite(
     }
 
     // Side-profile Hat with directional visor
-    if (appearance.hat !== 'none') {
+    if (appearance.hat === 'natal') {
+      // Santa hat side profile
+      p(ctx, 4, 4 + bob, '#f8fafc', 8, 1);
+      p(ctx, 4, 2 + bob, '#dc2626', 8, 2);
+      p(ctx, 5, 1 + bob, '#ef4444', 5, 1);
+      p(ctx, isLeft ? 10 : 3, 2 + bob, '#dc2626', 3, 2);
+      p(ctx, isLeft ? 12 : 2, 3 + bob, '#ffffff', 2, 2);
+    } else if (appearance.hat !== 'none') {
       p(ctx, 4, 2 + bob, hat[0], 8, 3);
       p(ctx, 5, 3 + bob, hat[2], 6, 2);
       if (appearance.hat === 'bone') {
@@ -1842,7 +1849,14 @@ export function createCharacterSprite(
   }
 
   // Hat
-  if (appearance.hat !== 'none') {
+  if (appearance.hat === 'natal') {
+    // Festive Santa hat (front & back)
+    p(ctx, 3, 4 + bob, '#f8fafc', 10, 1);
+    p(ctx, 4, 2 + bob, '#dc2626', 8, 2);
+    p(ctx, 5, 1 + bob, '#ef4444', 5, 1);
+    p(ctx, 10, 2 + bob, '#dc2626', 2, 2);
+    p(ctx, 11, 3 + bob, '#ffffff', 2, 2);
+  } else if (appearance.hat !== 'none') {
     p(ctx, 4, 2 + bob, hat[0], 8, 3);
     p(ctx, 5, 3 + bob, hat[2], 6, 2);
     if (appearance.hat === 'bone') {
