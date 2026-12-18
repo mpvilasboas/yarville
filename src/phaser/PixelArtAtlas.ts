@@ -1,3 +1,4 @@
+import { CHRISTMAS_THEME } from '../config/theme';
 import type { AvatarAppearance, Direction, NpcId } from '../types/game';
 
 /**
@@ -2531,6 +2532,21 @@ export function createDogSprite(dogId: 'capitu' | 'megan' | 'illa_maria', dir: '
     p(ctx, fx(14, 1), 7, '#f472b6', 1, 1);
   }
 
+  // Christmas Santa coat & tiny Santa hat for all 3 dogs (Capitu, Megan & Illa Maria)
+  if (CHRISTMAS_THEME) {
+    // Festive red Santa coat with white trim on back
+    p(ctx, fx(5, 6), 8, '#dc2626', 6, 3);
+    p(ctx, fx(5, 6), 10, '#f8fafc', 6, 1);
+    p(ctx, fx(10, 1), 8, '#facc15', 1, 2); // tiny gold buckle
+    // Tiny red Santa hat with white brim & pom-pom
+    const hx = dogId === 'capitu' ? 10 : dogId === 'megan' ? 10 : 10;
+    const hy = dogId === 'capitu' ? 1 : dogId === 'megan' ? 1 : 0;
+    p(ctx, fx(hx, 5), hy + 1, '#f8fafc', 5, 1);
+    p(ctx, fx(hx, 4), hy, '#dc2626', 4, 1);
+    p(ctx, fx(hx + 1, 2), Math.max(0, hy - 1), '#dc2626', 2, 1);
+    p(ctx, fx(hx - 1, 2), hy, '#f8fafc', 2, 1);
+  }
+
   return c;
 }
 
@@ -2756,6 +2772,16 @@ export function createCatSprite(): HTMLCanvasElement {
   // Tiny pink nose
   p(ctx, 10, 7, '#f472b6', 2, 1);
 
+  if (CHRISTMAS_THEME) {
+    // Festive red collar scarf + tiny Santa hat with white pom-pom for Emma
+    p(ctx, 6, 9, '#dc2626', 6, 2);
+    p(ctx, 9, 10, '#facc15', 2, 1);
+    p(ctx, 7, 2, '#f8fafc', 7, 1);
+    p(ctx, 8, 1, '#dc2626', 5, 1);
+    p(ctx, 9, 0, '#dc2626', 3, 1);
+    p(ctx, 12, 0, '#f8fafc', 2, 2);
+  }
+
   return c;
 }
 
@@ -2811,11 +2837,80 @@ export function createHorseSprite(dir: 'left' | 'right'): HTMLCanvasElement {
   p(ctx, fx(21, 1), 2, '#f5ebe0', 1, 2);
   p(ctx, fx(20, 1), 3, '#111827', 1, 1);
 
+  if (CHRISTMAS_THEME) {
+    // Reindeer antlers on Serrano!
+    p(ctx, fx(19, 1), 0, '#78350f', 1, 2);
+    p(ctx, fx(21, 1), 0, '#78350f', 1, 2);
+    p(ctx, fx(18, 3), 0, '#d97706', 3, 1);
+    // Glowing red Rudolph nose!
+    p(ctx, fx(24, 2), 4, '#ef4444', 2, 2);
+    p(ctx, fx(24, 1), 4, '#fca5a5', 1, 1);
+    // Festive red & gold reindeer harness/blanket
+    p(ctx, fx(8, 6), 8, '#dc2626', 6, 5);
+    p(ctx, fx(8, 6), 12, '#facc15', 6, 1);
+    p(ctx, fx(8, 6), 8, '#f8fafc', 6, 1);
+    p(ctx, fx(17, 2), 6, '#dc2626', 2, 4);
+    p(ctx, fx(18, 1), 8, '#facc15', 1, 1); // golden jingle bell
+  }
+
   return c;
 }
 
 /** 44x22 Silver Pickup Truck Sprite (Ford Ranger Prata) */
 export function createPickupTruckSprite(): HTMLCanvasElement {
+  if (CHRISTMAS_THEME) {
+    // Festive Santa's Sleigh (Trenó do Papai Noel) replacing Claudir's pickup truck for Christmas!
+    const [c, ctx] = createPixelCanvas(44, 22);
+    const out = '#3e2226';
+    const redDark = '#991b1b';
+    const redMid = '#dc2626';
+    const redLight = '#ef4444';
+    const goldDark = '#b45309';
+    const gold = '#facc15';
+    const goldLight = '#fef08a';
+
+    // Ground shadow
+    p(ctx, 2, 18, 'rgba(0,0,0,0.28)', 40, 3);
+
+    // Golden curved sleigh runners
+    p(ctx, 2, 17, goldDark, 38, 2);
+    p(ctx, 3, 17, gold, 36, 1);
+    p(ctx, 38, 13, gold, 3, 5);
+    p(ctx, 36, 12, goldLight, 3, 2);
+    p(ctx, 10, 14, goldDark, 2, 4);
+    p(ctx, 29, 14, goldDark, 2, 4);
+
+    // Piles of wrapped Christmas gifts in the back
+    p(ctx, 7, 3, '#166534', 8, 7);
+    p(ctx, 10, 3, gold, 2, 7);
+    p(ctx, 7, 6, gold, 8, 1);
+
+    p(ctx, 16, 4, '#2563eb', 7, 6);
+    p(ctx, 19, 4, '#f8fafc', 1, 6);
+    p(ctx, 16, 7, '#f8fafc', 7, 1);
+
+    p(ctx, 11, 1, '#a855f7', 5, 4);
+    p(ctx, 13, 1, '#fef08a', 1, 4);
+
+    // Velvet red sleigh body
+    p(ctx, 3, 7, out, 35, 9);
+    p(ctx, 4, 8, redDark, 33, 7);
+    p(ctx, 4, 8, redMid, 32, 5);
+    p(ctx, 5, 9, redLight, 26, 2);
+    // High curved backrest & front dashboard
+    p(ctx, 2, 4, out, 5, 6);
+    p(ctx, 3, 5, redMid, 3, 5);
+    p(ctx, 32, 5, out, 7, 5);
+    p(ctx, 33, 6, redMid, 5, 4);
+    // Gold trim along the sleigh edge
+    p(ctx, 3, 8, gold, 34, 1);
+    p(ctx, 4, 14, gold, 32, 1);
+    // Front lantern glow
+    p(ctx, 39, 9, '#fef08a', 2, 2);
+
+    return c;
+  }
+
   const [c, ctx] = createPixelCanvas(44, 22);
   const out = '#1e293b';
   const silverDark = '#64748b';

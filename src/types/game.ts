@@ -283,5 +283,6 @@ export interface PlayerSaveState {
   npcRelations: Record<NpcId, NpcRelation>;
   currentQuestIndex: number;
   completedQuests: string[];
+  xmasGiftedNpcs?: NpcId[];
   tutorialDismissed: boolean;
 }

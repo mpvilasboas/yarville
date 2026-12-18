@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Lock, ScrollText, Square } from 'lucide-react';
+import { CHRISTMAS_THEME } from '../config/theme';
 import { CHAPTERS } from '../data/chapters';
 import { getNpcLocationHint } from '../data/quests';
 import { getNpcDisplay, type Language, TEXT } from '../i18n/translations';
@@ -21,6 +22,8 @@ interface QuestHudProps {
   eggStreakDays?: number;
   milkStreakDays?: number;
   friendshipInteractions?: number;
+  xmasGiftedCount?: number;
+  xmasMissionDone?: boolean;
 }
 
 const CHAPTER_PT: Record<number, { title: string; tasks: Record<string, { label: string; desc: string }> }> = {
@@ -73,6 +76,8 @@ export function QuestHud({
   eggStreakDays = 0,
   milkStreakDays = 0,
   friendshipInteractions = 0,
+  xmasGiftedCount = 0,
+  xmasMissionDone = false,
 }: QuestHudProps) {
   const [expanded, setExpanded] = useState(!isMobile);
   const chapter = CHAPTERS.find((c) => c.chapter === currentChapter) ?? CHAPTERS[CHAPTERS.length - 1];
@@ -149,6 +154,35 @@ export function QuestHud({
                 : ''
             }`}
           >
+            {CHRISTMAS_THEME && (
+              <div
+                className={`border-2 p-2 flex items-start gap-2 ${
+                  xmasMissionDone
+                    ? 'border-[#166534] bg-[#dcfce7] text-[#14532d]'
+                    : 'border-[#991b1b] bg-[#fee2e2] text-[#7f1d1d]'
+                }`}
+              >
+                <span className="text-sm shrink-0 leading-none mt-0.5">
+                  {xmasMissionDone ? '✅' : '🎄'}
+                </span>
+                <div className="min-w-0">
+                  <div className="font-bold leading-tight">
+                    {lang === 'pt-BR'
+                      ? `Especial de Natal (${Math.min(5, xmasGiftedCount)}/5)`
+                      : `Christmas Special (${Math.min(5, xmasGiftedCount)}/5)`}
+                  </div>
+                  <div className="font-pixel-body text-[11px] leading-snug mt-0.5 opacity-90">
+                    {xmasMissionDone
+                      ? lang === 'pt-BR'
+                        ? 'Concluída! +$250 recebidos!'
+                        : 'Complete! +$250 earned!'
+                      : lang === 'pt-BR'
+                      ? 'Dê presentes para 5 moradores diferentes (+$250).'
+                      : 'Give gifts to 5 different residents (+$250).'}
+                  </div>
+                </div>
+              </div>
+            )}
             {currentChapter >= 2 ? (
               <div className="flex items-start gap-2 bg-[#cf9359]/25 border-2 border-[#6b3e2e] p-2.5 text-[#3e2226]">
                 <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#ab6527]" />

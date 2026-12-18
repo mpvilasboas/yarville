@@ -1,3 +1,4 @@
+import { CHRISTMAS_THEME } from '../config/theme';
 import { DEFAULT_AVATAR } from './catalog';
 import type { NpcDefinition, NpcId, QuestDefinition } from '../types/game';
 
@@ -52,19 +53,34 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     homeZ: 15.5,
     dayX: 5.5,
     dayZ: 5.5,
-    avatar: {
-      ...DEFAULT_AVATAR,
-      name: 'Will',
-      skinColor: '#d99b72',
-      hairStyle: 'curto',
-      hairColor: '#e6e2dc',
-      hat: 'none',
-      glasses: 'redondo',
-      shirtColor: '#e09f3e',
-      coat: 'jaqueta',
-      coatColor: '#6b4c35',
-      pantsColor: '#2c2c38',
-    },
+    avatar: CHRISTMAS_THEME
+      ? {
+          ...DEFAULT_AVATAR,
+          name: 'Will',
+          skinColor: '#d99b72',
+          hairStyle: 'curto',
+          hairColor: '#f8fafc',
+          hat: 'gorro',
+          hatColor: '#dc2626',
+          glasses: 'redondo',
+          shirtColor: '#dc2626',
+          coat: 'sobretudo',
+          coatColor: '#dc2626',
+          pantsColor: '#991b1b',
+        }
+      : {
+          ...DEFAULT_AVATAR,
+          name: 'Will',
+          skinColor: '#d99b72',
+          hairStyle: 'curto',
+          hairColor: '#e6e2dc',
+          hat: 'none',
+          glasses: 'redondo',
+          shirtColor: '#e09f3e',
+          coat: 'jaqueta',
+          coatColor: '#6b4c35',
+          pantsColor: '#2c2c38',
+        },
   },
   marina: {
     id: 'marina',

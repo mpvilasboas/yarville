@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
 import { AvatarModal } from './components/AvatarModal';
+import { CHRISTMAS_THEME } from './config/theme';
 import { CafeMenuModal } from './components/CafeMenuModal';
 import { ChapterOneEndingModal } from './components/ChapterOneEndingModal';
 import { CityMapModal } from './components/CityMapModal';
@@ -1388,9 +1389,24 @@ export function App() {
           prev.townHallChallengeAccepted &&
           nextFriendshipCount >= 10 &&
           !prevTasks.includes('ch1_friends');
-        const nextTasks = completedFriendsJustNow
+        const nextTasksBase = completedFriendsJustNow
           ? [...prevTasks, 'ch1_friends']
           : prevTasks;
+
+        // Special Christmas Mission: give gifts to 5 DIFFERENT NPCs (+$250 + 25 Rep)
+        const prevXmasGifted = prev.xmasGiftedNpcs ?? [];
+        const nextXmasGifted =
+          CHRISTMAS_THEME && !prevXmasGifted.includes(targetNpc)
+            ? [...prevXmasGifted, targetNpc]
+            : prevXmasGifted;
+        const completedXmasJustNow =
+          CHRISTMAS_THEME &&
+          nextXmasGifted.length >= 5 &&
+          !nextTasksBase.includes('xmas_gifts');
+        const nextTasks = completedXmasJustNow
+          ? [...nextTasksBase, 'xmas_gifts']
+          : nextTasksBase;
+
         if (completedFriendsJustNow) {
           audioService.playCoinSound();
           showToast(
@@ -1398,12 +1414,26 @@ export function App() {
               ? 'Missão de 10 amizades concluída! (+$200)'
               : '10 Friendship interactions mission complete! (+$200)'
           );
+        } else if (completedXmasJustNow) {
+          audioService.playCoinSound();
+          showToast(
+            lang === 'pt-BR'
+              ? '🎄 Missão Especial de Natal concluída! 5 moradores presenteados (+$250)!'
+              : '🎄 Christmas Special complete! Gifted 5 residents (+$250)!'
+          );
+        } else if (CHRISTMAS_THEME && !prevXmasGifted.includes(targetNpc) && !prevTasks.includes('xmas_gifts')) {
+          showToast(
+            lang === 'pt-BR'
+              ? `🎁 Presente de Natal entregue! (${nextXmasGifted.length}/5 moradores)`
+              : `🎁 Christmas gift delivered! (${nextXmasGifted.length}/5 residents)`
+          );
         }
         const nextState: PlayerSaveState = {
           ...prev,
-          coins: prev.coins + (completedFriendsJustNow ? 200 : 0),
-          reputation: prev.reputation + 3,
+          coins: prev.coins + (completedFriendsJustNow ? 200 : 0) + (completedXmasJustNow ? 250 : 0),
+          reputation: prev.reputation + 3 + (completedXmasJustNow ? 25 : 0),
           friendshipInteractions: nextFriendshipCount,
+          xmasGiftedNpcs: nextXmasGifted,
           chapterTasksDone: nextTasks,
           giftsInventory: {
             ...prev.giftsInventory,
@@ -1998,6 +2028,8 @@ export function App() {
           eggStreakDays={saveState.eggStreakDays ?? 0}
           milkStreakDays={saveState.milkStreakDays ?? 0}
           friendshipInteractions={saveState.friendshipInteractions ?? 0}
+          xmasGiftedCount={saveState.xmasGiftedNpcs?.length ?? 0}
+          xmasMissionDone={Boolean(saveState.chapterTasksDone?.includes('xmas_gifts'))}
         />
       )}
 
